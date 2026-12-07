@@ -123,12 +123,12 @@ describe('CalendarioPage', () => {
     });
   });
 
-  it('avisa cuando hay tareas sin repartir', async () => {
+  it('avisa cuando hay tareas para cualquiera de mantenimiento', async () => {
     // Mientras no tengan responsable, todos suponen que las hace otro.
     tareas = [{ ...TAREA, asignadoAId: null, asignadoANombre: null }];
     mostrar();
 
-    expect(await screen.findByText(/sin repartir en este mes/i)).toBeInTheDocument();
+    expect(await screen.findByText(/para cualquiera de mantenimiento este mes/i)).toBeInTheDocument();
   });
 
   it('el detalle de una tarea propia ofrece darla por hecha', async () => {

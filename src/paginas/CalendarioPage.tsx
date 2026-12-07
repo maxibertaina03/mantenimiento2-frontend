@@ -319,11 +319,11 @@ export function CalendarioPage() {
           {cancelar.error && <MensajeError error={cancelar.error} />}
 
           {sinRepartir.length > 0 && (
-            <p className="aviso-escaneo es-error no-imprimir">
+            <p className="aviso-escaneo no-imprimir">
               {sinRepartir.length === 1
-                ? 'Hay una tarea sin repartir en este mes.'
-                : `Hay ${sinRepartir.length} tareas sin repartir en este mes.`}{' '}
-              Mientras no tengan responsable, todos suponen que las hace otro.
+                ? 'Hay una tarea para cualquiera de mantenimiento este mes.'
+                : `Hay ${sinRepartir.length} tareas para cualquiera de mantenimiento este mes.`}{' '}
+              Les aparecen en Hoy a todos los operarios, y la hace el primero que la toma.
             </p>
           )}
 
@@ -338,7 +338,7 @@ export function CalendarioPage() {
               {hayHuerfanas && (
                 <span className="calendario-referencia">
                   <span className="calendario-marca calendario-marca-sin-asignar" />
-                  sin repartir
+                  cualquiera de mantenimiento
                 </span>
               )}
             </div>
@@ -509,7 +509,7 @@ function TareaEnCalendario({
             {' · '}
           </>
         )}
-        {t.asignadoANombre ?? 'sin repartir'}
+        {t.asignadoANombre ?? 'cualquiera de mantenimiento'}
       </span>
     </button>
   );
@@ -650,7 +650,7 @@ function DetalleTarea({
 
         <p>
           <span className="texto-suave">Asignada a: </span>
-          <strong>{tarea.asignadoANombre ?? 'nadie todavía'}</strong>
+          <strong>{tarea.asignadoANombre ?? 'cualquiera de mantenimiento'}</strong>
           {esMia && tarea.asignadoAId && <span className="texto-suave"> (vos)</span>}
         </p>
 

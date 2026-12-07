@@ -5830,3 +5830,61 @@ label.casilla .icono {
 .vence-manana > p {
   margin: 0 0 0.5rem;
 }
+
+/* ── Varios sectores en una orden de trabajo ── */
+.elegir-sectores {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.fichas-sectores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ficha-sector {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.25rem 0.2rem 0.8rem;
+  border: 1px solid var(--primario-borde);
+  border-radius: 999px;
+  background: var(--primario-suave);
+  color: var(--primario-texto);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+}
+.ficha-sector-quitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ficha-sector-quitar:hover,
+.ficha-sector-quitar:focus-visible {
+  background: var(--primario-borde);
+}
+.agregar-sector {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.agregar-sector > .icono {
+  flex-shrink: 0;
+  color: var(--texto-suave);
+}
+.agregar-sector select {
+  flex: 1;
+  min-width: 0;
+}
+

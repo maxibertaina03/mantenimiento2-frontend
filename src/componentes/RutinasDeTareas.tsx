@@ -71,7 +71,7 @@ export function RutinasDeTareas({ onCerrar }: { onCerrar: () => void }) {
           <label>
             Quién
             <select value={asignadoA} onChange={(e) => setAsignadoA(e.target.value)}>
-              <option value="">Sin repartir</option>
+              <option value="">Cualquiera de mantenimiento</option>
               {(asignables ?? []).map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.nombre}
@@ -118,7 +118,7 @@ export function RutinasDeTareas({ onCerrar }: { onCerrar: () => void }) {
               <strong>{r.titulo}</strong>
               <div className="texto-suave texto-chico">
                 {comoSeRepite(r.cadaDias)} · {describirDias(r.diasSemana).toLowerCase()}
-                {r.asignadoANombre ? ` · ${r.asignadoANombre}` : ' · sin repartir'}
+                {r.asignadoANombre ? ` · ${r.asignadoANombre}` : ' · cualquiera de mantenimiento'}
                 {r.equipoNombre ? ` · ${r.equipoNombre}` : ''}
                 {!r.activa && ' · apagada'}
               </div>

@@ -64,6 +64,7 @@ export function useOrdenesTrabajo(
           ubicacionId: filtros.ubicacionId || undefined,
           deSusMaquinas: filtros.ubicacionId && filtros.deSusMaquinas ? 'true' : undefined,
           asignadoAId: filtros.asignadoAId || undefined,
+          sinAsignar: filtros.sinAsignar ? 'true' : undefined,
           ejecutor: filtros.ejecutor || undefined,
           fechaDesde: filtros.fechaDesde || undefined,
           fechaHasta: filtros.fechaHasta || undefined,
@@ -90,10 +91,35 @@ export function useAsignables(habilitado = true) {
   });
 }
 
+/**
+ * Las órdenes abiertas de la pantalla Hoy: las mías y, si soy operario, las
+ * que son para cualquiera de mantenimiento.
+ */
+export function useOrdenesDeHoy(habilitado = true) {
+  return useQuery({
+    enabled: habilitado,
+    queryKey: ['ordenes-trabajo', 'de-hoy'],
+    queryFn: () => apiRequest<OrdenTrabajo[]>('/ordenes-trabajo/de-hoy'),
+    // Como el resto de Hoy: si otro la toma, que se note sin recargar.
+    refetchInterval: 60_000,
+  });
+}
+
+/** Tomar una orden que es para cualquiera de mantenimiento: queda a mi nombre. */
+export function useTomarOrdenTrabajo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<OrdenTrabajo>(`/ordenes-trabajo/${id}/tomar`, { method: 'POST' }),
+    onSuccess: () => invalidarTodo(qc),
+  });
+}
+
 export function useReasignarOrdenTrabajo() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, asignadoAId }: { id: string; asignadoAId: string }) =>
+    /** `asignadoAId: null` la deja para cualquiera de mantenimiento. */
+    mutationFn: ({ id, asignadoAId }: { id: string; asignadoAId: string | null }) =>
       apiRequest<OrdenTrabajo>(`/ordenes-trabajo/${id}/reasignar`, {
         method: 'POST',
         body: { asignadoAId },

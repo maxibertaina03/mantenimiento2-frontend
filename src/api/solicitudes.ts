@@ -85,7 +85,9 @@ export function useGenerarOrdenDeSolicitud() {
       id: string;
       titulo: string;
       descripcion?: string;
-      asignadoAId: string;
+      asignadoAId?: string;
+      /** Para cualquiera de mantenimiento: el primer operario que la toma. */
+      paraCualquiera?: boolean;
     }) =>
       apiRequest<Solicitud>(`/solicitudes/${id}/orden-trabajo`, { method: 'POST', body: datos }),
     onSuccess: () => invalidar(qc),

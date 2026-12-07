@@ -124,11 +124,11 @@ describe('Servicios — dar un service por hecho', () => {
 });
 
 describe('Hoy — lo que hay que hacer', () => {
-  it('muestra las sin responsable, dice que las puede hacer cualquiera, y se dan por hechas desde ahí', async () => {
+  it('muestra las de cualquiera de mantenimiento, lo dice, y se dan por hechas desde ahí', async () => {
     const usuario = userEvent.setup();
     mostrar(<MisTareasDeHoy />);
 
-    expect(await screen.findByText(/la puede hacer cualquiera/)).toBeInTheDocument();
+    expect(await screen.findByText('Cualquiera de mantenimiento')).toBeInTheDocument();
     await usuario.click(screen.getByRole('button', { name: 'Darla por hecha' }));
 
     // Se abre la hoja de dos toques: «Hecha, sin novedad» o «Hubo algo».

@@ -256,7 +256,7 @@ function FilaTarea({
             nadie piense que la ve por error. */}
         {t.asignadoAId === null && (
           <span className="etiqueta etiqueta-sin-responsable">
-            Sin responsable: la puede hacer cualquiera
+            Cualquiera de mantenimiento
           </span>
         )}
       </span>

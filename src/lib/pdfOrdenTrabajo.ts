@@ -113,7 +113,11 @@ async function construirPdf(orden: OrdenTrabajo, extras: ExtrasOrdenTrabajo) {
     `Tipo de trabajo: ${ETIQUETA_TIPO_TRABAJO[orden.tipo]}`,
     `Estado: ${ETIQUETA_ESTADO_TRABAJO[orden.estado]}`,
     orden.abiertaPorNombre ? `Pidió: ${orden.abiertaPorNombre}` : '',
-    orden.asignadoANombre ? `Responsable: ${orden.asignadoANombre}` : '',
+    orden.asignadoANombre
+      ? `Responsable: ${orden.asignadoANombre}`
+      : orden.asignadoAId === null
+        ? 'Responsable: cualquiera de mantenimiento'
+        : '',
     orden.planNombre ? `Plan: ${orden.planNombre}` : '',
   ].filter(Boolean);
 

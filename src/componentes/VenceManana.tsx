@@ -17,8 +17,8 @@ function manana(): string {
 }
 
 /**
- * El aviso del día anterior: lo que vence mañana, a quien le toca (o a todos,
- * si no tiene responsable).
+ * El aviso del día anterior: lo que vence mañana, a quien le toca (o a todos
+ * los operarios, si es para cualquiera de mantenimiento).
  *
  * Lo de un plan o una rutina que pasa su día sin hacerse ni postergarse queda
  * incompleto y ya no se hace. Este es el momento de postergarlo si no se va a
@@ -34,13 +34,16 @@ export function VenceManana() {
   const [postergando, setPostergando] = useState<Tarea | null>(null);
   const [haciendo, setHaciendo] = useState<Tarea | null>(null);
   const puedeHacerlas = puede(P.TAREAS_EDITAR);
+  // Lo de cualquiera de mantenimiento, solo a los operarios: el encargado lo
+  // reparte desde el tablero.
+  const operario = puedeHacerlas && !puede(P.TAREAS_ASIGNAR);
 
   if (!habilitado || !data || !yo) return null;
   const mias = data.tareas.filter(
     (t) =>
       t.estado === 'PENDIENTE' &&
       (t.planId !== null || t.rutinaId !== null) &&
-      (t.asignadoAId === null || t.asignadoAId === yo.id),
+      ((operario && t.asignadoAId === null) || t.asignadoAId === yo.id),
   );
   if (mias.length === 0) return null;
   const importantes = mias.filter((t) => !esDeTodosLosDias(t));
@@ -69,7 +72,7 @@ export function VenceManana() {
                   <strong>{principal}</strong>
                   <span className="texto-suave texto-chico">
                     {secundario}
-                    {t.asignadoAId === null && ' · sin responsable: la puede hacer cualquiera'}
+                    {t.asignadoAId === null && ' · cualquiera de mantenimiento'}
                   </span>
                 </span>
                 {puedeHacerlas && (

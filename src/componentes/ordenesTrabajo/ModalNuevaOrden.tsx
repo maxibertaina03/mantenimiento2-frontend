@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useAsignables, useCrearOrdenTrabajo } from '@/api/ordenesTrabajo';
-import { useSectores } from '@/api/sectores';
 import { ComboEquipo } from '@/componentes/ComboEquipo';
+import { ElegirSectores } from '@/componentes/ElegirSectores';
 import { MensajeError } from '@/componentes/Estados';
 import { Modal } from '@/componentes/Modal';
 import { P, usePuede } from '@/lib/permisos';
 import { ETIQUETA_TIPO_TRABAJO, TIPOS_TRABAJO } from '@/tipos/ordenTrabajo';
 import type { TipoTrabajo } from '@/tipos/ordenTrabajo';
+
+/** El valor del desplegable para «Cualquiera de mantenimiento». */
+const CUALQUIERA = 'cualquiera';
 
 export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
   const puede = usePuede();
@@ -15,12 +18,19 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
   const [tipo, setTipo] = useState<TipoTrabajo>('CORRECTIVO');
   const [descripcion, setDescripcion] = useState('');
   const [equipo, setEquipo] = useState<{ id: string; nombre: string } | null>(null);
-  /** Sobre qué es: una máquina, un sector de la planta, o no se dice. Uno solo. */
+  /** Sobre qué es: una máquina, uno o varios sectores de la planta, o no se dice. */
   const [sobre, setSobre] = useState<'nada' | 'maquina' | 'sector'>('nada');
-  const [sectorId, setSectorId] = useState('');
-  const { data: sectores } = useSectores(abierto && puede(P.TRABAJOS_VER));
-  /** Vacío quiere decir "para mí": el backend lo resuelve así. */
-  const [asignadoA, setAsignadoA] = useState('');
+  const [sectorIds, setSectorIds] = useState<string[]>([]);
+  /**
+   * Vacío quiere decir "para mí": el backend lo resuelve así. Quien reparte el
+   * trabajo (el encargado) arranca en «cualquiera de mantenimiento», que es lo
+   * que más carga; un operario, en «para mí».
+   */
+  // Se calcula al mostrar y no al montar: el modal se monta antes de que
+  // lleguen los permisos, y entonces el encargado arrancaba en «para mí».
+  const reparte = puede(P.TRABAJOS_ASIGNAR);
+  const [elegido, setAsignadoA] = useState<string | null>(null);
+  const asignadoA = elegido ?? (reparte ? CUALQUIERA : '');
   const { data: asignables } = useAsignables(abierto);
 
   const limpiar = () => {
@@ -29,8 +39,8 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
     setDescripcion('');
     setEquipo(null);
     setSobre('nada');
-    setSectorId('');
-    setAsignadoA('');
+    setSectorIds([]);
+    setAsignadoA(null);
   };
 
   const enviar = async (e: React.FormEvent) => {
@@ -40,8 +50,10 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
       tipo,
       descripcion: descripcion || undefined,
       equipoId: sobre === 'maquina' ? (equipo?.id ?? undefined) : undefined,
-      ubicacionId: sobre === 'sector' ? sectorId || undefined : undefined,
-      asignadoAId: asignadoA || undefined,
+      sectorIds: sobre === 'sector' && sectorIds.length > 0 ? sectorIds : undefined,
+      ...(asignadoA === CUALQUIERA
+        ? { paraCualquiera: true }
+        : { asignadoAId: asignadoA || undefined }),
     });
     limpiar();
     onCerrar();
@@ -73,13 +85,14 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
           </select>
         </label>
 
-        {/* Si no se elige a nadie queda para uno mismo, que es el caso de
-            abrirse una orden propia. Elegir a otro es el caso del encargado
-            que reparte el trabajo. */}
+        {/* «Para mí» es abrirse una orden propia. «Cualquiera de
+            mantenimiento» les aparece en Hoy a todos los operarios y el primero
+            que la toma queda a cargo. Elegir a alguien es repartir. */}
         <label className="campo">
           Asignar a
           <select value={asignadoA} onChange={(e) => setAsignadoA(e.target.value)}>
             <option value="">Para mí</option>
+            <option value={CUALQUIERA}>Cualquiera de mantenimiento</option>
             {(asignables ?? []).map((u) => (
               <option key={u.id} value={u.id}>
                 {u.nombre}
@@ -99,7 +112,7 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
           >
             <option value="nada">No lo digo</option>
             {puede(P.EQUIPOS_VER) && <option value="maquina">Una máquina</option>}
-            <option value="sector">Un sector de la planta</option>
+            <option value="sector">Uno o varios sectores de la planta</option>
           </select>
         </label>
         {sobre === 'maquina' && (
@@ -109,17 +122,17 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
           </label>
         )}
         {sobre === 'sector' && (
-          <label className="campo">
-            Sector
-            <select value={sectorId} onChange={(e) => setSectorId(e.target.value)} required>
-              <option value="">Elegí un sector…</option>
-              {(sectores ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="campo">
+            Sectores
+            <ElegirSectores
+              valor={sectorIds}
+              onCambio={setSectorIds}
+              habilitado={abierto && puede(P.TRABAJOS_VER)}
+            />
+            <span className="texto-suave texto-chico">
+              Si el mismo trabajo es para varios sectores, agregalos todos: va una sola orden.
+            </span>
+          </div>
         )}
 
         <label className="campo">
@@ -142,7 +155,11 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
           <button
             type="submit"
             className="btn btn-primario"
-            disabled={crear.isPending || titulo.trim() === ''}
+            disabled={
+              crear.isPending ||
+              titulo.trim() === '' ||
+              (sobre === 'sector' && sectorIds.length === 0)
+            }
           >
             {crear.isPending ? 'Abriendo…' : 'Abrir orden'}
           </button>
