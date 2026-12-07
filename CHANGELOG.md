@@ -4,6 +4,16 @@ Lo que cambia en cada versión de las pantallas, escrito para quien usa el siste
 sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones,
 [versionado semántico](https://semver.org/lang/es/) (ver [CONTRIBUTING.md](CONTRIBUTING.md#las-versiones)).
 
+## [1.29.0] — 2026-12-07
+
+### Agregado
+- **«Cualquiera de mantenimiento»** al abrir una orden de trabajo o aprobar una solicitud: no hace falta elegir a una persona. El primero que la toma con **«La hago yo»** queda como responsable. Filtro «Cualquiera de mantenimiento (sin tomar)» en Órdenes de trabajo, y en el detalle se puede devolver una orden a cualquiera.
+- **Órdenes de trabajo en «Hoy»**: las órdenes abiertas tuyas y, si sos operario, las que son para cualquiera de mantenimiento, con «La hago yo».
+- **Varios sectores en una orden**: un mismo trabajo (pintura, pisos) para Saladero, Envase y Cuadra va en una sola orden. Los sectores se agregan y se sacan como fichas, también desde el detalle.
+
+### Cambiado
+- «Sin asignar» y «Sin repartir» ahora dicen «Cualquiera de mantenimiento». Las tareas para cualquiera aparecen en «Hoy» solo a los operarios.
+
 ## [1.28.0] — 2026-11-06
 
 ### Agregado
@@ -470,6 +480,7 @@ todo lo que se le fue sumando. A partir de acá, cada publicación tiene su núm
 - **Modales** que preguntan antes de cerrarse si hay algo cargado.
 - Funciona en la computadora y en el celular.
 
+[1.29.0]: https://github.com/maxibertaina03/mantenimiento2-frontend/releases/tag/v1.29.0
 [1.28.0]: https://github.com/maxibertaina03/mantenimiento2-frontend/releases/tag/v1.28.0
 [1.27.0]: https://github.com/maxibertaina03/mantenimiento2-frontend/releases/tag/v1.27.0
 [1.26.0]: https://github.com/maxibertaina03/mantenimiento2-frontend/releases/tag/v1.26.0
