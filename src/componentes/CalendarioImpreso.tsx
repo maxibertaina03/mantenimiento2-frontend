@@ -70,7 +70,7 @@ export function CalendarioImpreso({
       ))}
       <span className="impreso-referencia">
         <span className="impreso-marca impreso-marca-sin-asignar" />
-        sin repartir
+        cualquiera de mantenimiento
       </span>
     </div>
   );
@@ -97,7 +97,7 @@ export function CalendarioImpreso({
         <span className="impreso-tarea-texto">
           <strong>{t.titulo}</strong>
           <span className="impreso-tarea-datos">
-            {[donde, t.asignadoANombre ?? 'sin repartir'].filter(Boolean).join(' · ')}
+            {[donde, t.asignadoANombre ?? 'cualquiera de mantenimiento'].filter(Boolean).join(' · ')}
           </span>
         </span>
       </li>
@@ -125,7 +125,7 @@ export function CalendarioImpreso({
           {hecha ? '☑' : '☐'}
         </span>
         <span className="impreso-tarea-datos">
-          {[t.equipoNombre ?? t.equipoItNombre, t.asignadoANombre ?? 'sin repartir']
+          {[t.equipoNombre ?? t.equipoItNombre, t.asignadoANombre ?? 'cualquiera de mantenimiento']
             .filter(Boolean)
             .join(' · ')}
         </span>

@@ -187,7 +187,7 @@ describe('OrdenesTrabajoPage', () => {
       );
       expect(alta?.[1].body).toMatchObject({
         titulo: 'Instalación eléctrica',
-        ubicacionId: 's1',
+        sectorIds: ['s1'],
         equipoId: undefined,
       });
     });
@@ -694,5 +694,89 @@ describe('una orden que se hace en un taller de afuera', () => {
     await usuario.click(await screen.findByRole('button', { name: /^ver$/i }));
     expect(await screen.findByLabelText(/Pasarle el trabajo/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /volvió del taller/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('cualquiera de mantenimiento y varios sectores', () => {
+  /** Lo mismo que arriba, con tres sectores y la orden que se pida. */
+  const conTresSectores = (orden: Record<string, unknown> = ORDEN) => {
+    const anterior = apiRequestMock.getMockImplementation()!;
+    apiRequestMock.mockImplementation((rutaCruda: string, opciones?: unknown) => {
+      const ruta = String(rutaCruda ?? '');
+      if (ruta === '/sectores') {
+        return Promise.resolve([
+          { id: 's1', nombre: 'Saladero' },
+          { id: 's2', nombre: 'Envase' },
+          { id: 's3', nombre: 'Cuadra' },
+        ]);
+      }
+      if (/^\/ordenes-trabajo\/[^/]+$/.test(ruta) && !ruta.endsWith('asignables')) {
+        return Promise.resolve({ ...orden, resumen: { materialesDistintos: 0, unidadesTotales: 0 } });
+      }
+      if (ruta === '/ordenes-trabajo' && !(opciones as { method?: string })?.method) {
+        return Promise.resolve({ datos: [orden], total: 1, pagina: 1, limite: 20 });
+      }
+      return anterior(rutaCruda, opciones);
+    });
+  };
+
+  const altaEnviada = () =>
+    apiRequestMock.mock.calls.find((c) => c[0] === '/ordenes-trabajo' && c[1]?.method === 'POST')?.[1]
+      .body;
+
+  it('el encargado arranca en «cualquiera de mantenimiento», y una orden va a tres sectores', async () => {
+    permisos = ['trabajos.ver', 'trabajos.editar', 'trabajos.asignar'];
+    conTresSectores();
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.click(await screen.findByRole('button', { name: /nueva orden/i }));
+    expect(screen.getByLabelText('Asignar a')).toHaveValue('cualquiera');
+    await usuario.click(screen.getByLabelText(/Qué pasó/i));
+    await usuario.paste('Pintar pisos');
+    await usuario.selectOptions(screen.getByLabelText(/Sobre qué es/i), 'sector');
+    await usuario.selectOptions(await screen.findByLabelText('Sector'), 's1');
+    await usuario.selectOptions(screen.getByLabelText('Agregar otro sector'), 's2');
+    await usuario.selectOptions(screen.getByLabelText('Agregar otro sector'), 's3');
+    // Uno de más: se saca con la cruz y se vuelve a poner.
+    await usuario.click(screen.getByRole('button', { name: 'Sacar Envase' }));
+    await usuario.selectOptions(screen.getByLabelText('Agregar otro sector'), 's2');
+    await usuario.click(screen.getByRole('button', { name: /abrir orden/i }));
+
+    await waitFor(() =>
+      expect(altaEnviada()).toMatchObject({
+        titulo: 'Pintar pisos',
+        sectorIds: ['s1', 's3', 's2'],
+        paraCualquiera: true,
+      }),
+    );
+    expect(altaEnviada()).not.toHaveProperty('asignadoAId');
+  });
+
+  it('un operario arranca en «para mí»', async () => {
+    conTresSectores();
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.click(await screen.findByRole('button', { name: /nueva orden/i }));
+    expect(screen.getByLabelText('Asignar a')).toHaveValue('');
+  });
+
+  it('una orden sin tomar se ofrece con «La hago yo» y avisa de qué se trata', async () => {
+    conTresSectores({ ...ORDEN, asignadoAId: null, asignadoANombre: null, materiales: [] });
+    const usuario = userEvent.setup();
+    mostrar();
+
+    expect(await screen.findByText('Cualquiera de mantenimiento')).toBeInTheDocument();
+    await usuario.click(screen.getByRole('button', { name: /^ver$/i }));
+    await usuario.click(await screen.findByRole('button', { name: /La hago yo/ }));
+
+    await waitFor(() =>
+      expect(apiRequestMock).toHaveBeenCalledWith(`/ordenes-trabajo/${ORDEN.id}/tomar`, {
+        method: 'POST',
+      }),
+    );
+    expect(screen.getByText(/nadie la tomó todavía/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /cerrar orden/i })).not.toBeInTheDocument();
   });
 });

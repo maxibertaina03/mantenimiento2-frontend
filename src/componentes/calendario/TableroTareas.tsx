@@ -368,7 +368,7 @@ function contenido(item: Item, colores: Map<string, string>) {
         <>
           {secundario && <span className="texto-chico">{secundario}</span>}
           <span className="texto-suave texto-chico">
-            {t.asignadoANombre ?? 'Sin repartir'}
+            {t.asignadoANombre ?? 'Cualquiera de mantenimiento'}
             {' · '}
             {atrasada ? (
               <span className="texto-alerta">Atrasada, era del {diaCorto(t.fecha)}</span>
@@ -402,7 +402,7 @@ function contenido(item: Item, colores: Map<string, string>) {
         <>
           {o.sobre && <span className="texto-chico">{o.titulo}</span>}
           <span className="texto-suave texto-chico">
-            {o.asignadoANombre ?? 'Sin asignar'}
+            {o.asignadoANombre ?? 'Cualquiera de mantenimiento'}
             {o.cerradaEn
               ? ` · cerrada ${cuando(o.cerradaEn)}`
               : ` · abierta desde ${cuando(o.abiertaEn)}`}

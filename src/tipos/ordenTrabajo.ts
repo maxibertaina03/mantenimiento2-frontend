@@ -59,9 +59,12 @@ export interface OrdenTrabajo {
   equipoItId: string | null;
   equipoItNombre: string | null;
   equipoItCodigo: string | null;
-  /** El sector, si el trabajo es de un lugar y no de una máquina. Uno solo de los tres. */
+  /** El sector (el primero, si son varios), si el trabajo es de un lugar y no de una máquina. */
   ubicacionId: string | null;
+  /** El sector, o todos separados por coma: «Saladero, Envase, Cuadra». */
   ubicacionNombre: string | null;
+  /** Los sectores uno por uno, el principal primero. Vacío si es de una máquina. */
+  sectores?: { id: string; nombre: string }[];
   /** Cuándo se hizo el trabajo, que no es cuándo se abrió la orden. */
   fecha: string;
   ejecutor: Ejecutor;
@@ -74,8 +77,11 @@ export interface OrdenTrabajo {
   abiertaEn: string;
   abiertaPorId: string | null;
   abiertaPorNombre: string | null;
-  /** Quién tiene que hacer el trabajo. Solo esa persona puede terminarlo. */
-  asignadoAId: string;
+  /**
+   * Quién tiene que hacer el trabajo. Solo esa persona puede terminarlo.
+   * Vacío: es para cualquiera de mantenimiento y nadie la tomó todavía.
+   */
+  asignadoAId: string | null;
   asignadoANombre: string | null;
   resolucion: string | null;
   cerradaEn: string | null;
@@ -101,8 +107,12 @@ export interface CrearOrdenTrabajoInput {
   equipoItId?: string | null;
   /** O un sector de la planta. Una sola de las tres cosas. */
   ubicacionId?: string | null;
+  /** O varios sectores: pintar Saladero, Envase y Cuadra es una sola orden. */
+  sectorIds?: string[];
   /** Si no viene, la orden queda para quien la abre. */
   asignadoAId?: string | null;
+  /** Para cualquiera de mantenimiento: el primer operario que la toma. */
+  paraCualquiera?: boolean;
 
   /** Cuándo se hizo. Si no viene, ahora. */
   fecha?: string;
@@ -161,6 +171,8 @@ export interface FiltrosOrdenesTrabajo {
   /** ...o, con esto, los de las máquinas que están en él. */
   deSusMaquinas?: boolean;
   asignadoAId?: string;
+  /** Solo las que son para cualquiera de mantenimiento y nadie tomó. */
+  sinAsignar?: boolean;
   /** EXTERNO: las de talleres de afuera. */
   ejecutor?: Ejecutor;
   /** Abiertas desde / hasta (AAAA-MM-DD). */
@@ -181,6 +193,9 @@ export function sobreQue(
 ): string | null {
   if (o.equipoNombre) return o.equipoNombre;
   if (o.equipoItNombre) return o.equipoItNombre;
-  if (o.ubicacionNombre) return `Sector ${o.ubicacionNombre}`;
+  if (o.ubicacionNombre) {
+    // Varios vienen separados por coma: «Saladero, Envase, Cuadra».
+    return `${o.ubicacionNombre.includes(', ') ? 'Sectores' : 'Sector'} ${o.ubicacionNombre}`;
+  }
   return null;
 }

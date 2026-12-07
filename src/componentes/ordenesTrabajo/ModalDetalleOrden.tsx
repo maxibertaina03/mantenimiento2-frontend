@@ -1,5 +1,6 @@
 import {
   Check,
+  Hand,
   Mail,
   MessageCircle,
   Plus,
@@ -17,11 +18,13 @@ import {
   useQuitarMaterialUsado,
   useReabrirOrdenTrabajo,
   useReasignarOrdenTrabajo,
+  useTomarOrdenTrabajo,
   useUsarMaterial,
 } from '@/api/ordenesTrabajo';
 import { CampoNumero } from '@/componentes/CampoNumero';
 import { ComboEquipo } from '@/componentes/ComboEquipo';
 import { ComboMaterial } from '@/componentes/ComboMaterial';
+import { ElegirSectores } from '@/componentes/ElegirSectores';
 import { EnviarOrdenTrabajo } from '@/componentes/EnviarOrdenTrabajo';
 import { Cargando, MensajeError } from '@/componentes/Estados';
 import { Modal } from '@/componentes/Modal';
@@ -49,6 +52,9 @@ import type { Material } from '@/tipos/material';
 import { CLASE_ESTADO } from './estado';
 
 type Pestana = 'materiales' | 'detalle' | 'envios';
+
+/** El valor del desplegable de reasignar para «Cualquiera de mantenimiento». */
+const CUALQUIERA = 'cualquiera';
 
 /**
  * El detalle de una orden de trabajo.
@@ -80,6 +86,8 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
   const [masDatos, setMasDatos] = useState<DatosDelTrabajo>(DATOS_DEL_TRABAJO_VACIOS);
   const [equipoNuevo, setEquipoNuevo] = useState<{ id: string; nombre: string } | null>(null);
   const [nuevoAsignado, setNuevoAsignado] = useState('');
+  /** Los sectores mientras se corrigen; `null` es «como están guardados». */
+  const [sectoresNuevos, setSectoresNuevos] = useState<string[] | null>(null);
   const [enviandoAlTaller, setEnviandoAlTaller] = useState(false);
   const [volviendo, setVolviendo] = useState(false);
   const [cerrando, setCerrando] = useState(false);
@@ -87,6 +95,7 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
 
   const { data: yo } = useUsuarioActual();
   const reasignar = useReasignarOrdenTrabajo();
+  const tomar = useTomarOrdenTrabajo();
   const externa = orden?.ejecutor === 'EXTERNO';
   const envios = useEnviosDeTrabajo(id, Boolean(orden) && externa);
 
@@ -97,6 +106,8 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
    * ofrecer botones que van a dar error.
    */
   const esMia = !!yo && orden?.asignadoAId === yo.id;
+  // Para cualquiera de mantenimiento: nadie la tomó todavía.
+  const sinDueno = orden?.asignadoAId === null && orden?.estado === 'ABIERTA';
   const editable = orden?.estado === 'ABIERTA' && puede(P.TRABAJOS_EDITAR) && esMia;
   // En una externa, pasársela a otro sirve solo para destrabarla cuando quien
   // la tiene no está: a esa persona no se le ofrece.
@@ -175,10 +186,18 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
               <span>Equipo: {orden.equipoNombre ?? orden.equipoItNombre}</span>
             )}
             {orden.ubicacionNombre && (
-              <span>Sector: {orden.ubicacionNombre}</span>
+              <span>
+                {(orden.sectores?.length ?? 0) > 1 ? 'Sectores' : 'Sector'}:{' '}
+                {orden.ubicacionNombre}
+              </span>
             )}
             <span>
-              Asignada a: <strong>{orden.asignadoANombre ?? '—'}</strong>
+              Asignada a:{' '}
+              <strong>
+                {orden.asignadoAId === null
+                  ? 'Cualquiera de mantenimiento'
+                  : (orden.asignadoANombre ?? '—')}
+              </strong>
               {esMia && ' (vos)'}
             </span>
           </div>
@@ -195,6 +214,17 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
 
           {!cerrando && (
             <div className="detalle-oc-acciones">
+              {sinDueno && puede(P.TRABAJOS_EDITAR) && (
+                <button
+                  type="button"
+                  className="btn btn-primario"
+                  disabled={tomar.isPending}
+                  onClick={() => tomar.mutate(id)}
+                >
+                  <Hand className="icono" aria-hidden />
+                  {tomar.isPending ? 'Tomando…' : 'La hago yo'}
+                </button>
+              )}
               {editable && externa && (
                 <button
                   type="button"
@@ -278,6 +308,9 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
                 onChange={(e) => setNuevoAsignado(e.target.value)}
               >
                 <option value="">Pasarle el trabajo a…</option>
+                {orden.asignadoAId !== null && (
+                  <option value={CUALQUIERA}>Cualquiera de mantenimiento</option>
+                )}
                 {(asignables ?? [])
                   .filter((u) => u.id !== orden.asignadoAId)
                   .map((u) => (
@@ -292,7 +325,7 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
                 disabled={!nuevoAsignado || reasignar.isPending}
                 onClick={() =>
                   reasignar.mutate(
-                    { id, asignadoAId: nuevoAsignado },
+                    { id, asignadoAId: nuevoAsignado === CUALQUIERA ? null : nuevoAsignado },
                     { onSuccess: () => setNuevoAsignado('') },
                   )
                 }
@@ -302,10 +335,17 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
             </div>
           )}
           {reasignar.error && <MensajeError error={reasignar.error} />}
+          {tomar.error && <MensajeError error={tomar.error} />}
         </div>
 
         {/* Dicho de frente, para que nadie se quede buscando el botón. */}
-        {!esMia && orden.estado === 'ABIERTA' && (
+        {sinDueno && (
+          <p className="aviso-escaneo">
+            Es para cualquiera de mantenimiento y nadie la tomó todavía. Quien la hace la toma
+            con «La hago yo»: queda a su nombre y a los demás deja de aparecerles.
+          </p>
+        )}
+        {!esMia && !sinDueno && orden.estado === 'ABIERTA' && (
           <p className="aviso-escaneo es-error">
             Este trabajo es de {orden.asignadoANombre ?? 'otra persona'}. Podés verlo, pero lo
             termina quien lo tiene a cargo.
@@ -494,6 +534,42 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
 
                   {orden.estado === 'ANULADA' && (
                     <p className="texto-suave">Anulada: {orden.motivoAnulacion}</p>
+                  )}
+
+                  {/* Los sectores de un trabajo que no es de una máquina: se
+                      corrigen enteros (agregar Cuadra, sacar Envase). */}
+                  {editable && !orden.equipoId && !orden.equipoItId && (
+                    <div className="campo">
+                      Sectores
+                      <ElegirSectores
+                        valor={sectoresNuevos ?? (orden.sectores ?? []).map((x) => x.id)}
+                        onCambio={setSectoresNuevos}
+                      />
+                      {sectoresNuevos !== null && (
+                        <div className="fila-acciones">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primario"
+                            disabled={editar.isPending}
+                            onClick={() =>
+                              editar.mutate(
+                                { id, sectorIds: sectoresNuevos },
+                                { onSuccess: () => setSectoresNuevos(null) },
+                              )
+                            }
+                          >
+                            Guardar sectores
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setSectoresNuevos(null)}
+                          >
+                            Deshacer
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   )}
 
                   {/* Relacionar la máquina después: es el caso del administrador

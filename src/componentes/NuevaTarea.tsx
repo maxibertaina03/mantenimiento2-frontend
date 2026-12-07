@@ -114,7 +114,7 @@ export function NuevaTarea({ fecha, onCerrar }: { fecha: string; onCerrar: () =>
           <label className="campo">
             Quién la hace
             <select value={asignadoA} onChange={(e) => setAsignadoA(e.target.value)}>
-              <option value="">Sin repartir</option>
+              <option value="">Cualquiera de mantenimiento</option>
               {(asignables ?? []).map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.nombre}

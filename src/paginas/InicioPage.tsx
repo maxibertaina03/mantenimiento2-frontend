@@ -23,6 +23,7 @@ import { Cargando } from '@/componentes/Estados';
 import { textoVencimiento } from '@/componentes/PlanesEquipo';
 import { formatearFechaSola, formatearNumero } from '@/lib/formato';
 import { ETIQUETA_ESTADO_EQUIPO } from '@/tipos/equipo';
+import { MisOrdenesDeHoy } from '@/componentes/MisOrdenesDeHoy';
 import { MisTareasDeHoy } from '@/componentes/MisTareasDeHoy';
 import { VenceManana } from '@/componentes/VenceManana';
 import { P, usePuede } from '@/lib/permisos';
@@ -377,6 +378,7 @@ export function InicioPage() {
       <div className="hoy">
         <div className="hoy-tareas">
           <MisTareasDeHoy />
+          <MisOrdenesDeHoy />
           <VenceManana />
         </div>
 

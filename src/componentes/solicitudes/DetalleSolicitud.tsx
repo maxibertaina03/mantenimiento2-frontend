@@ -34,6 +34,9 @@ const tituloPropuesto = (s: Solicitud) => {
  * la resuelve sin orden si era algo menor, o la rechaza diciendo por qué. El
  * sector ve lo mismo, sin los botones.
  */
+/** El valor del desplegable para «Cualquiera de mantenimiento». */
+const CUALQUIERA = 'cualquiera';
+
 export function DetalleSolicitud({
   solicitud: s,
   accionInicial = null,
@@ -57,10 +60,14 @@ export function DetalleSolicitud({
   const rechazar = useRechazarSolicitud();
   const resolver = useResolverSolicitud();
 
-  // Quien la revisa suele ser quien la va a hacer: viene elegido.
+  // Quien reparte (el encargado) arranca en «cualquiera de mantenimiento»;
+  // si no, quien la revisa suele ser quien la va a hacer: viene elegido.
+  const reparte = puede(P.TRABAJOS_ASIGNAR);
   useEffect(() => {
-    if (!asignadoAId && yo && asignables?.some((a) => a.id === yo.id)) setAsignadoAId(yo.id);
-  }, [asignables, yo, asignadoAId]);
+    if (asignadoAId || !asignables) return;
+    if (reparte) setAsignadoAId(CUALQUIERA);
+    else if (yo && asignables.some((a) => a.id === yo.id)) setAsignadoAId(yo.id);
+  }, [asignables, yo, asignadoAId, reparte]);
 
   // Los enlaces de las fotos vencen: se piden al abrir.
   useEffect(() => {
@@ -162,6 +169,7 @@ export function DetalleSolicitud({
               Quién la hace
               <select value={asignadoAId} onChange={(e) => setAsignadoAId(e.target.value)}>
                 <option value="">Elegí a quién</option>
+                <option value={CUALQUIERA}>Cualquiera de mantenimiento</option>
                 {asignables?.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.nombre}
@@ -183,7 +191,11 @@ export function DetalleSolicitud({
                 disabled={titulo.trim().length < 3 || !asignadoAId || ocupado}
                 onClick={() =>
                   generar.mutate(
-                    { id: s.id, titulo: titulo.trim(), asignadoAId },
+                    {
+                      id: s.id,
+                      titulo: titulo.trim(),
+                      ...(asignadoAId === CUALQUIERA ? { paraCualquiera: true } : { asignadoAId }),
+                    },
                     { onSuccess: onCerrar },
                   )
                 }

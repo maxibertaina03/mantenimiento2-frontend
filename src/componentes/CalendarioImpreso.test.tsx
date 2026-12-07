@@ -68,7 +68,7 @@ describe('CalendarioImpreso', () => {
     expect(screen.getByText('Purga 9')).toBeInTheDocument();
     expect(screen.getByText('Agregar líquidos')).toBeInTheDocument();
     // Dónde y quién, en el renglón.
-    expect(screen.getAllByText('Compresor 1 · sin repartir')).toHaveLength(10);
+    expect(screen.getAllByText('Compresor 1 · cualquiera de mantenimiento')).toHaveLength(10);
   });
 
   it('las hechas salen tildadas; con «solo lo que falta», no salen. Las canceladas nunca', () => {
@@ -112,8 +112,8 @@ describe('CalendarioImpreso', () => {
     imprimir({ tipo: 'semana', semana: 2 }, [...purgas, tarea('2026-10-12', 'Limpieza de filtro')]);
 
     expect(screen.getAllByText('Purgar separador de agua')).toHaveLength(1);
-    expect(screen.getByText('Silo 6 · sin repartir').closest('li')).toHaveTextContent('☐');
-    expect(screen.getByText('Piston 1 · sin repartir')).toBeInTheDocument();
+    expect(screen.getByText('Silo 6 · cualquiera de mantenimiento').closest('li')).toHaveTextContent('☐');
+    expect(screen.getByText('Piston 1 · cualquiera de mantenimiento')).toBeInTheDocument();
     expect(screen.getByText('Limpieza de filtro')).toBeInTheDocument();
   });
 

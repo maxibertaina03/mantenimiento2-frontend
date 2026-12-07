@@ -30,6 +30,9 @@ const LIMITE = 20;
  * Antes una salida por trabajo era una fila de stock con una nota suelta y ahí
  * terminaba el rastro. Acá el trabajo, lo que se usó y la máquina quedan juntos.
  */
+/** El valor del filtro de responsable para las que nadie tomó. */
+const SIN_TOMAR = 'sin-tomar';
+
 export function OrdenesTrabajoPage() {
   const puede = usePuede();
   const [pagina, setPagina] = useState(1);
@@ -68,7 +71,13 @@ export function OrdenesTrabajoPage() {
     estado: afuera ? 'ABIERTA' : estado || undefined,
     tipo: tipo || undefined,
     ubicacionId: sector || undefined,
-    asignadoAId: soloMias ? (yo?.id ?? undefined) : responsable || undefined,
+    asignadoAId: soloMias
+      ? (yo?.id ?? undefined)
+      : responsable && responsable !== SIN_TOMAR
+        ? responsable
+        : undefined,
+    // Lo que es para cualquiera de mantenimiento y nadie tomó todavía.
+    sinAsignar: !soloMias && responsable === SIN_TOMAR,
     ejecutor: afuera ? 'EXTERNO' : undefined,
     fechaDesde: fechaDesde || undefined,
     fechaHasta: fechaHasta || undefined,
@@ -173,7 +182,7 @@ export function OrdenesTrabajoPage() {
             ))}
           </select>
         )}
-        {asignables && asignables.length > 1 && (
+        {asignables && asignables.length > 0 && (
           <select
             value={soloMias ? '' : responsable}
             disabled={soloMias}
@@ -184,6 +193,7 @@ export function OrdenesTrabajoPage() {
             aria-label="Filtrar por responsable"
           >
             <option value="">Todos los responsables</option>
+            <option value={SIN_TOMAR}>Cualquiera de mantenimiento (sin tomar)</option>
             {asignables.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.nombre}
@@ -300,7 +310,7 @@ export function OrdenesTrabajoPage() {
                   <td data-etiqueta="Trabajo">{o.titulo}</td>
                   <td data-etiqueta="Tipo">{ETIQUETA_TIPO_TRABAJO[o.tipo]}</td>
                   <td data-etiqueta="Asignada a">
-                    {o.asignadoANombre ?? '—'}
+                    {o.asignadoAId === null ? 'Cualquiera de mantenimiento' : (o.asignadoANombre ?? '—')}
                     {yo && o.asignadoAId === yo.id && (
                       <span className="texto-suave texto-chico"> (vos)</span>
                     )}
