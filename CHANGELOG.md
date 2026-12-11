@@ -4,6 +4,13 @@ Lo que cambia en cada versión de las pantallas, escrito para quien usa el siste
 sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones,
 [versionado semántico](https://semver.org/lang/es/) (ver [CONTRIBUTING.md](CONTRIBUTING.md#las-versiones)).
 
+## [1.30.0] — 2026-12-11
+
+### Agregado
+- **Motivo obligatorio** al crear una orden de compra: para qué se compra. Es interno, no sale en la orden que va al proveedor. Se ve en el detalle, debajo de los datos de la orden.
+- **Pedida por**: quién pidió la compra, que puede ser otro que quien la carga. De entrada es quien la carga. El detalle dice «Pidió …» y, si la cargó otro, «Cargó …».
+- **Quién recibió, a la vista**: en la lista de órdenes (debajo del comprobante), en el encabezado del detalle y en el PDF. Con varias entregas, la pestaña «Entregas» dice quién recibió cada una.
+
 ## [1.29.0] — 2026-12-07
 
 ### Agregado
@@ -480,6 +487,7 @@ todo lo que se le fue sumando. A partir de acá, cada publicación tiene su núm
 - **Modales** que preguntan antes de cerrarse si hay algo cargado.
 - Funciona en la computadora y en el celular.
 
+[1.30.0]: https://github.com/maxibertaina03/mantenimiento2-frontend/releases/tag/v1.30.0
 [1.29.0]: https://github.com/maxibertaina03/mantenimiento2-frontend/releases/tag/v1.29.0
 [1.28.0]: https://github.com/maxibertaina03/mantenimiento2-frontend/releases/tag/v1.28.0
 [1.27.0]: https://github.com/maxibertaina03/mantenimiento2-frontend/releases/tag/v1.27.0
