@@ -73,6 +73,13 @@ verde (lint, tests y build), también para el administrador.
    git checkout develop && git merge --ff-only origin/main && git push origin develop
    ```
 
+   **Traer `main` a `develop` recién cuando Vercel terminó de publicar.** Después
+   del merge, `main` y `develop` quedan en el mismo commit. Si `develop` se sube
+   antes de que Vercel arranque el despliegue de producción, Vercel puede tomar
+   ese commit solo como *preview* (que falla) y no publicar nada, sin ningún
+   error a la vista: la web sigue en la versión anterior. Mirar que el commit de
+   `main` tenga el estado «Deployment has completed» antes del último paso.
+
 ## Los commits
 
 Cada commit dice qué cambia, con este formato
