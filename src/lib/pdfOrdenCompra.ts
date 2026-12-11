@@ -1,7 +1,7 @@
 import { dibujarMembrete, EMPRESA, GRIS, NEGRO, ROJO } from './pdfMembrete';
 import { formatearFechaSola, formatearNumero } from './formato';
 import { PEDIDO_FACTURA_PDF } from './pedidoFactura';
-import { nombreDelRenglon, type OrdenCompra } from '@/tipos/ordenCompra';
+import { nombreDelRenglon, quienesRecibieron, type OrdenCompra } from '@/tipos/ordenCompra';
 
 function moneda(valor: number | null): string {
   if (valor === null) return '—';
@@ -53,11 +53,14 @@ async function construirPdf(orden: OrdenCompra) {
 
   const derecha: string[] = [
     `Fecha de emisión: ${formatearFechaSola(orden.fecha)}`,
-    orden.creadoPorNombre ? `Solicitó: ${orden.creadoPorNombre}` : '',
+    orden.pedidaPorNombre || orden.creadoPorNombre
+      ? `Solicitó: ${orden.pedidaPorNombre ?? orden.creadoPorNombre}`
+      : '',
     // El comprobante con el que llegó: es lo que se compara contra el papel.
     orden.remito ? `Remito: ${orden.remito}` : '',
     orden.factura ? `Factura: ${orden.factura}` : '',
     orden.recibidaEn ? `Recibida: ${formatearFechaSola(orden.recibidaEn)}` : '',
+    quienesRecibieron(orden).length > 0 ? `Recibió: ${quienesRecibieron(orden).join(', ')}` : '',
   ].filter(Boolean);
 
   const filas = Math.max(izquierda.length, derecha.length);

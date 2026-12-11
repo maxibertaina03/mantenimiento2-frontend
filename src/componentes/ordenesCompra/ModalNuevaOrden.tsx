@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { useCrearOrden, useEmitirOrdenPorId } from '@/api/ordenesCompra';
+import { useCrearOrden, useEmitirOrdenPorId, useSolicitantes } from '@/api/ordenesCompra';
+import { useUsuarioActual } from '@/api/usuarios';
 import { CampoNumero } from '@/componentes/CampoNumero';
 import { ComboMaterial } from '@/componentes/ComboMaterial';
 import { NuevoMaterialRapido } from '@/componentes/NuevoMaterialRapido';
@@ -28,6 +29,15 @@ export function ModalNuevaOrden({
 }) {
   const [proveedorId, setProveedorId] = useState('');
   const [observaciones, setObservaciones] = useState('');
+  // Para qué se compra: obligatorio e interno (no sale impreso).
+  const [motivo, setMotivo] = useState('');
+  // Quién la pidió. Sin elegir, quien la carga.
+  const [pedidaPor, setPedidaPor] = useState<string | null>(null);
+  const { data: yo } = useUsuarioActual();
+  const { data: solicitantes } = useSolicitantes(abierto);
+  const listaSolicitantes = Array.isArray(solicitantes) ? solicitantes : [];
+  const pedidaPorElegida = pedidaPor ?? yo?.id ?? '';
+  const sinMotivo = motivo.trim() === '';
   const [renglones, setRenglones] = useState<RenglonBorrador[]>([]);
 
   // El alta de un equipo o herramienta, que va por un camino aparte del pañol.
@@ -54,6 +64,8 @@ export function ModalNuevaOrden({
   const limpiar = () => {
     setProveedorId('');
     setObservaciones('');
+    setMotivo('');
+    setPedidaPor(null);
     setRenglones([]);
     setMaterial(null);
     // Si no se limpia, el combo remontado volveria a preseleccionar el material
@@ -178,9 +190,12 @@ export function ModalNuevaOrden({
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
     // El botón ya está deshabilitado, pero un Enter suelto no pasa por el botón.
-    if (sinCantidad.length > 0) return;
+    if (sinCantidad.length > 0 || sinMotivo) return;
     const orden = await crear.mutateAsync({
       proveedorId,
+      motivo: motivo.trim(),
+      // Solo si la pidió otro: si no, el servidor pone a quien la carga.
+      ...(pedidaPorElegida && pedidaPorElegida !== yo?.id ? { pedidaPorId: pedidaPorElegida } : {}),
       observaciones: observaciones || undefined,
       renglones: renglonesParaEnviar(renglones),
     });
@@ -214,6 +229,35 @@ export function ModalNuevaOrden({
           Proveedor *
           <ComboProveedor onCambio={(p) => setProveedorId(p?.id ?? '')} />
         </label>
+
+        <label className="campo">
+          Motivo *
+          <textarea
+            rows={2}
+            maxLength={500}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Para qué se compra: «rulemanes para la bomba del saladero»"
+            required
+          />
+          <span className="texto-suave texto-chico">
+            Es interno: no sale en la orden que va al proveedor.
+          </span>
+        </label>
+
+        {listaSolicitantes.length > 0 && (
+          <label className="campo">
+            Pedida por
+            <select value={pedidaPorElegida} onChange={(e) => setPedidaPor(e.target.value)}>
+              {!yo && <option value="">Yo</option>}
+              {listaSolicitantes.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.id === yo?.id ? `${u.nombre} (yo)` : u.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <h3 className="subtitulo-form">Materiales del pañol</h3>
 
@@ -452,7 +496,11 @@ export function ModalNuevaOrden({
             type="submit"
             className="btn btn-primario"
             disabled={
-              crear.isPending || !proveedorId || renglones.length === 0 || sinCantidad.length > 0
+              crear.isPending ||
+              !proveedorId ||
+              sinMotivo ||
+              renglones.length === 0 ||
+              sinCantidad.length > 0
             }
           >
             {crear.isPending ? 'Creando…' : 'Crear orden'}

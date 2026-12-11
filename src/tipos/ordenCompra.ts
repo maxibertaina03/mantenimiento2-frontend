@@ -113,6 +113,12 @@ export interface OrdenCompra {
   proveedorTelefono: string | null;
   fecha: string;
   observaciones: string | null;
+  /** Para qué se compra. Interno: no sale en la orden impresa. Null en las de antes. */
+  motivo?: string | null;
+  /** Quién pidió la compra. En las de antes, quien la cargó. */
+  pedidaPorId?: string | null;
+  pedidaPorNombre?: string | null;
+  /** Quién la cargó en el sistema. */
   creadoPorNombre: string | null;
   emitidaEn: string | null;
   recibidaEn: string | null;
@@ -146,6 +152,10 @@ export interface RenglonInput {
 
 export interface CrearOrdenInput {
   proveedorId: string;
+  /** Para qué se compra. Obligatorio. */
+  motivo: string;
+  /** Quién la pidió. Sin esto, quien la carga. */
+  pedidaPorId?: string;
   observaciones?: string;
   renglones: RenglonInput[];
 }
@@ -160,4 +170,18 @@ export interface RecibirOrdenInput {
   notas?: string;
   /** Lo que llegó de cada renglón. Sin esto, llegó todo lo que faltaba. */
   renglones?: { renglonId: string; cantidad: number }[];
+}
+
+/**
+ * Quién recibió la mercadería: el de cada entrega, sin repetir. Si no hay
+ * entregas cargadas (órdenes viejas), el de la orden.
+ */
+export function quienesRecibieron(
+  orden: Pick<OrdenCompra, 'recepciones' | 'recibidaPorNombre'>,
+): string[] {
+  const nombres = (orden.recepciones ?? [])
+    .map((e) => e.recibidaPorNombre)
+    .filter((n): n is string => Boolean(n));
+  if (nombres.length === 0 && orden.recibidaPorNombre) return [orden.recibidaPorNombre];
+  return [...new Set(nombres)];
 }
