@@ -26,7 +26,7 @@ import { Modal } from '@/componentes/Modal';
 import { formatearFecha, formatearNumero } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
 import { descargarPdfOrdenCompra } from '@/lib/pdfOrdenCompra';
-import { ETIQUETA_ESTADO_ORDEN, nombreDelRenglon } from '@/tipos/ordenCompra';
+import { ETIQUETA_ESTADO_ORDEN, nombreDelRenglon, quienesRecibieron } from '@/tipos/ordenCompra';
 import type { OrdenCompra } from '@/tipos/ordenCompra';
 import { CLASE_ESTADO, moneda } from './formato';
 import { DevolverMercaderia } from './DevolverMercaderia';
@@ -179,12 +179,22 @@ export function ModalDetalleOrden({
           </div>
           <div className="texto-suave texto-chico detalle-oc-datos">
             <span>{formatearFecha(orden.fecha)}</span>
-            {orden.creadoPorNombre && <span>Solicitó {orden.creadoPorNombre}</span>}
+            {(orden.pedidaPorNombre ?? orden.creadoPorNombre) && (
+              <span>Pidió {orden.pedidaPorNombre ?? orden.creadoPorNombre}</span>
+            )}
+            {/* Si la cargó otro, también: «la pidió Facundo, la cargó la oficina». */}
+            {orden.creadoPorNombre &&
+              orden.pedidaPorNombre &&
+              orden.creadoPorNombre !== orden.pedidaPorNombre && (
+                <span>Cargó {orden.creadoPorNombre}</span>
+              )}
             {orden.proveedorCuit && <span>CUIT {orden.proveedorCuit}</span>}
             {orden.recibidaEn && (
               <span>
                 Recibida {formatearFecha(orden.recibidaEn)}
-                {orden.recibidaPorNombre ? ` · ${orden.recibidaPorNombre}` : ''}
+                {quienesRecibieron(orden).length > 0
+                  ? ` · recibió ${quienesRecibieron(orden).join(', ')}`
+                  : ''}
               </span>
             )}
             {/* El comprobante con el que llegó: se compara contra el papel. */}
@@ -199,6 +209,13 @@ export function ModalDetalleOrden({
               </span>
             )}
           </div>
+
+          {orden.motivo && (
+            <p className="detalle-oc-motivo">
+              <span className="texto-suave texto-chico">Motivo · </span>
+              {orden.motivo}
+            </p>
+          )}
 
           {!formularioAbierto && (
             <div className="detalle-oc-acciones">
@@ -566,7 +583,7 @@ export function ModalDetalleOrden({
                       <strong>{formatearFecha(e.fecha)}</strong>
                       {e.remito ? ` · Remito ${e.remito}` : ''}
                       {e.factura ? ` · Factura ${e.factura}` : ''}
-                      {e.recibidaPorNombre ? ` · ${e.recibidaPorNombre}` : ''}
+                      {e.recibidaPorNombre ? ` · recibió ${e.recibidaPorNombre}` : ''}
                       <div className="texto-suave texto-chico">
                         {e.renglones
                           .map((x) => {

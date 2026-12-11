@@ -195,6 +195,16 @@ export interface ConfiguracionEnvio {
   correoConfigurado: boolean;
 }
 
+/** A quién se puede poner como el que pidió la compra. */
+export function useSolicitantes(habilitado = true) {
+  return useQuery({
+    queryKey: ['ordenes-compra', 'solicitantes'] as const,
+    queryFn: () => apiRequest<{ id: string; nombre: string }[]>('/ordenes-compra/solicitantes'),
+    staleTime: 5 * 60_000,
+    enabled: habilitado,
+  });
+}
+
 export function useConfiguracionEnvio() {
   return useQuery({
     queryKey: ['ordenes-compra', 'configuracion-envio'] as const,

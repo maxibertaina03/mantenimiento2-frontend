@@ -8,7 +8,7 @@ import { Cargando, EstadoVacio, MensajeError } from '@/componentes/Estados';
 import { formatearFecha } from '@/lib/formato';
 import { descargarPdfOrdenCompra } from '@/lib/pdfOrdenCompra';
 import { EnviarOrden } from '@/componentes/EnviarOrden';
-import { ETIQUETA_ESTADO_ORDEN } from '@/tipos/ordenCompra';
+import { ETIQUETA_ESTADO_ORDEN, quienesRecibieron } from '@/tipos/ordenCompra';
 import type { EstadoOrdenCompra, OrdenCompra } from '@/tipos/ordenCompra';
 import { P, usePuede } from '@/lib/permisos';
 import { CLASE_ESTADO, moneda } from '@/componentes/ordenesCompra/formato';
@@ -323,7 +323,14 @@ export function OrdenesCompraPage() {
                     <strong>{orden.numero}</strong>
                   </td>
                   <td data-etiqueta="Proveedor">{orden.proveedorNombre ?? '—'}</td>
-                  <td data-etiqueta="Fecha">{formatearFecha(orden.fecha)}</td>
+                  <td data-etiqueta="Fecha">
+                    {formatearFecha(orden.fecha)}
+                    {(orden.pedidaPorNombre ?? orden.creadoPorNombre) && (
+                      <div className="texto-suave texto-chico">
+                        Pidió {orden.pedidaPorNombre ?? orden.creadoPorNombre}
+                      </div>
+                    )}
+                  </td>
                   <td data-etiqueta="Ítems">{orden.renglones.length}</td>
                   <td data-etiqueta="Total">{moneda(orden.total)}</td>
                   <td data-etiqueta="Estado">
@@ -331,7 +338,14 @@ export function OrdenesCompraPage() {
                       {ETIQUETA_ESTADO_ORDEN[orden.estado]}
                     </span>
                   </td>
-                  <td data-etiqueta="Comprobante">{comprobanteDe(orden)}</td>
+                  <td data-etiqueta="Comprobante">
+                    {comprobanteDe(orden)}
+                    {quienesRecibieron(orden).length > 0 && (
+                      <div className="texto-suave texto-chico">
+                        Recibió {quienesRecibieron(orden).join(', ')}
+                      </div>
+                    )}
+                  </td>
                   <td className="celda-acciones">
                     <div className="fila-acciones">
                       <button className="btn btn-sm" onClick={() => setOrdenAbierta(orden)}>

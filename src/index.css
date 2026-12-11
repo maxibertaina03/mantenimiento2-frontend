@@ -3901,6 +3901,10 @@ tr:hover .nombre-material {
 .detalle-oc-observaciones {
   margin: 0.75rem 0 0;
 }
+.detalle-oc-motivo {
+  margin: 0.35rem 0 0;
+  overflow-wrap: anywhere;
+}
 /* En el celular: la acción principal ocupa todo el ancho, las demás de a dos. */
 @media (max-width: 600px) {
   .detalle-oc-acciones > .btn {
