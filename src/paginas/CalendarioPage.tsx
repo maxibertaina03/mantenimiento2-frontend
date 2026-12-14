@@ -323,7 +323,7 @@ export function CalendarioPage() {
               {sinRepartir.length === 1
                 ? 'Hay una tarea para cualquiera de mantenimiento este mes.'
                 : `Hay ${sinRepartir.length} tareas para cualquiera de mantenimiento este mes.`}{' '}
-              Les aparecen en Hoy a todos los operarios, y la hace el primero que la toma.
+              Les aparecen en Hoy a todo mantenimiento, y la hace el primero que la toma.
             </p>
           )}
 
