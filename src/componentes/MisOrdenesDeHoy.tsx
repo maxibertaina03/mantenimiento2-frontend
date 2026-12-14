@@ -19,8 +19,8 @@ export function haceCuanto(abiertaEn: string, ahora = new Date()): string {
 }
 
 /**
- * Las órdenes de trabajo abiertas en la pantalla Hoy: las mías y, si soy
- * operario, las que son para cualquiera de mantenimiento.
+ * Las órdenes de trabajo abiertas en la pantalla Hoy: las mías y las que son
+ * para cualquiera de mantenimiento.
  *
  * Lo de cualquiera va primero y con «La hago yo»: el primero que la toma queda
  * a cargo y a los demás deja de aparecerles. Lo mío se abre para cargarle
@@ -114,8 +114,8 @@ export function MisOrdenesDeHoy() {
       </ul>
       {deCualquiera.length > 0 && (
         <p className="texto-suave texto-chico">
-          Las de «cualquiera de mantenimiento» le aparecen a todos los
-          operarios: el primero que toca «La hago yo» queda a cargo.
+          Las de «cualquiera de mantenimiento» le aparecen a todo
+          mantenimiento: el primero que toca «La hago yo» queda a cargo.
         </p>
       )}
       {abierta && (
