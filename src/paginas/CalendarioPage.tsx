@@ -20,8 +20,7 @@ import {
 import { TableroTareas } from '@/componentes/calendario/TableroTareas';
 import { useAsignables } from '@/api/ordenesTrabajo';
 import { colorDeTarea, coloresPorPersona } from '@/lib/coloresUsuario';
-import { useUsuarios } from '@/api/usuarios';
-import { useUsuarioActual } from '@/api/usuarios';
+import { useCapacidades, useUsuarioActual, useUsuarios } from '@/api/usuarios';
 import { CalendarioImpreso, type ModoImpresion } from '@/componentes/CalendarioImpreso';
 import { HacerTareas } from '@/componentes/HacerTareas';
 import { PostergarTarea } from '@/componentes/PostergarTarea';
@@ -140,7 +139,7 @@ export function CalendarioPage() {
     soloMias ? (yo?.id ?? undefined) : undefined,
   );
   const cancelar = useCancelarTarea();
-  const { data: asignables } = useAsignables(puede(P.TAREAS_ASIGNAR));
+  const { data: asignables } = useAsignables(useCapacidades().reparteTareas);
 
   // El padron, solo para repartir los colores sin que se repitan. Quien no
   // puede listarlo igual ve colores: `colorDeTarea` cae al color por id.
@@ -584,6 +583,7 @@ function DetalleTarea({
 }) {
   const puede = usePuede();
   const { data: yo } = useUsuarioActual();
+  const { reparteTareas } = useCapacidades();
   const [completando, setCompletando] = useState(false);
   const [postergando, setPostergando] = useState(false);
   const cancelar = useCancelarTarea();
@@ -596,7 +596,7 @@ function DetalleTarea({
   // el encargado, que reparte el trabajo y mueve el de todos.
   const esMia = !!yo && (tarea.asignadoAId === null || tarea.asignadoAId === yo.id);
   const porHacer = estaPorHacer(tarea.estado);
-  const laMueve = puede(P.TAREAS_EDITAR) && (esMia || puede(P.TAREAS_ASIGNAR));
+  const laMueve = puede(P.TAREAS_EDITAR) && (esMia || reparteTareas);
   const sePuedeHacer = porHacer && laMueve;
 
   if (completando) {
@@ -673,14 +673,14 @@ function DetalleTarea({
           </p>
         )}
 
-        {porHacer && !esMia && !puede(P.TAREAS_ASIGNAR) && (
+        {porHacer && !esMia && !reparteTareas && (
           <p className="aviso-escaneo es-error">
             Esta tarea es de {tarea.asignadoANombre}. Podés verla, pero la hace quien la tiene a
             cargo.
           </p>
         )}
 
-        {porHacer && puede(P.TAREAS_ASIGNAR) && (
+        {porHacer && reparteTareas && (
           <label className="campo">
             Darle la tarea a alguien
             <div className="fila-acciones">

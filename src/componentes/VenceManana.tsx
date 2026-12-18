@@ -1,7 +1,7 @@
 import { AlarmClock, Check } from 'lucide-react';
 import { useState } from 'react';
 import { useCalendario } from '@/api/calendario';
-import { useUsuarioActual } from '@/api/usuarios';
+import { useCapacidades, useUsuarioActual } from '@/api/usuarios';
 import { HacerTareas } from '@/componentes/HacerTareas';
 import { PostergarTarea } from '@/componentes/PostergarTarea';
 import { P, usePuede } from '@/lib/permisos';
@@ -34,13 +34,15 @@ export function VenceManana() {
   const [postergando, setPostergando] = useState<Tarea | null>(null);
   const [haciendo, setHaciendo] = useState<Tarea | null>(null);
   const puedeHacerlas = puede(P.TAREAS_EDITAR);
+  // Lo de cualquiera, solo a quien el backend dice que lo toma.
+  const { tomaTareasDeCualquiera } = useCapacidades();
 
   if (!habilitado || !data || !yo) return null;
   const mias = data.tareas.filter(
     (t) =>
       t.estado === 'PENDIENTE' &&
       (t.planId !== null || t.rutinaId !== null) &&
-      ((puedeHacerlas && t.asignadoAId === null) || t.asignadoAId === yo.id),
+      ((tomaTareasDeCualquiera && t.asignadoAId === null) || t.asignadoAId === yo.id),
   );
   if (mias.length === 0) return null;
   const importantes = mias.filter((t) => !esDeTodosLosDias(t));

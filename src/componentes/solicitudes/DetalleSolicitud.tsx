@@ -7,7 +7,7 @@ import {
   useRechazarSolicitud,
   useResolverSolicitud,
 } from '@/api/solicitudes';
-import { useUsuarioActual } from '@/api/usuarios';
+import { useCapacidades, useUsuarioActual } from '@/api/usuarios';
 import { MensajeError } from '@/componentes/Estados';
 import { Modal } from '@/componentes/Modal';
 import { formatearFecha } from '@/lib/formato';
@@ -62,7 +62,7 @@ export function DetalleSolicitud({
 
   // Quien reparte (el encargado) arranca en «cualquiera de mantenimiento»;
   // si no, quien la revisa suele ser quien la va a hacer: viene elegido.
-  const reparte = puede(P.TRABAJOS_ASIGNAR);
+  const { reparteOrdenes: reparte } = useCapacidades();
   useEffect(() => {
     if (asignadoAId || !asignables) return;
     if (reparte) setAsignadoAId(CUALQUIERA);

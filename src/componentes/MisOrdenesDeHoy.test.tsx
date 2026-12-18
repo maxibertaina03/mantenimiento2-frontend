@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { haceCuanto, MisOrdenesDeHoy } from './MisOrdenesDeHoy';
+import { capacidadesSegun } from '@/test/capacidades';
 
 /** Hoy: las órdenes mías y las de cualquiera de mantenimiento, con «La hago yo». */
 const apiRequestMock = vi.fn();
@@ -37,7 +38,12 @@ beforeEach(() => {
   deHoy = [orden('1', 'Pintar pisos', null), orden('2', 'Cambiar rodamiento', 'u1')];
   apiRequestMock.mockImplementation((ruta: string) => {
     if (ruta.startsWith('/usuarios/me')) {
-      return Promise.resolve({ id: 'u1', nombre: 'Facundo', rol: 'MANTENIMIENTO' });
+      return Promise.resolve({
+        id: 'u1',
+        nombre: 'Facundo',
+        rol: 'MANTENIMIENTO',
+        capacidades: capacidadesSegun(['trabajos.ver', 'trabajos.editar']),
+      });
     }
     if (ruta.startsWith('/permisos/mios')) {
       return Promise.resolve({
@@ -77,6 +83,29 @@ describe('MisOrdenesDeHoy', () => {
     await waitFor(() =>
       expect(apiRequestMock).toHaveBeenCalledWith('/ordenes-trabajo/1/tomar', { method: 'POST' }),
     );
+  });
+
+  // Quién toma lo de cualquiera lo decide el backend: la pantalla no lo
+  // vuelve a deducir de los permisos (así nació el error de «Hoy» de la 1.30.1).
+  it('«La hago yo» sale de las capacidades de /usuarios/me, no de los permisos', async () => {
+    const anterior = apiRequestMock.getMockImplementation()!;
+    apiRequestMock.mockImplementation((ruta: string) => {
+      if (ruta.startsWith('/usuarios/me')) {
+        return Promise.resolve({
+          id: 'u1',
+          nombre: 'Facundo',
+          rol: 'MANTENIMIENTO',
+          capacidades: capacidadesSegun([]),
+        });
+      }
+      return anterior(ruta);
+    });
+    mostrar();
+
+    const filas = await screen.findAllByRole('listitem');
+    expect(filas[0]).toHaveTextContent('Pintar pisos');
+    // Tiene trabajos.editar, pero el backend dice que no toma lo de cualquiera.
+    expect(screen.queryByRole('button', { name: /La hago yo/ })).toBeNull();
   });
 
   it('sin órdenes abiertas no ocupa lugar', async () => {

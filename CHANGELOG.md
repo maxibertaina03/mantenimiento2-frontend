@@ -4,6 +4,11 @@ Lo que cambia en cada versión de las pantallas, escrito para quien usa el siste
 sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones,
 [versionado semántico](https://semver.org/lang/es/) (ver [CONTRIBUTING.md](CONTRIBUTING.md#las-versiones)).
 
+## [1.30.2] — 2026-12-18
+
+### Cambiado
+- Quién ve y toma en «Hoy» lo que es para cualquiera de mantenimiento, y quién reparte tareas y órdenes, ahora lo dice el servidor (`capacidades` de `/usuarios/me`, API 1.26.0) en vez de deducirlo cada pantalla de los permisos. Se ve igual que antes; la regla vive en un solo lugar. Lo usan Hoy, «Vence mañana», el calendario, el tablero, el detalle y el alta de órdenes de trabajo, y las solicitudes.
+
 ## [1.30.1] — 2026-12-14
 
 ### Corregido

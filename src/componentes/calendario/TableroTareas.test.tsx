@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TableroTareas } from './TableroTareas';
 import type { Tarea } from '@/tipos/tarea';
+import { capacidadesSegun } from '@/test/capacidades';
 
 /**
  * El tablero: qué se puede mover y adónde va cada movimiento. Arrastrar con el
@@ -52,7 +53,12 @@ beforeEach(() => {
   permisos = ['tareas.ver', 'tareas.editar'];
   apiRequestMock.mockImplementation((ruta: string, opciones?: { method?: string }) => {
     if (ruta.startsWith('/usuarios/me')) {
-      return Promise.resolve({ id: 'u1', nombre: 'Facundo', rol: 'MANTENIMIENTO' });
+      return Promise.resolve({
+        id: 'u1',
+        nombre: 'Facundo',
+        rol: 'MANTENIMIENTO',
+        capacidades: capacidadesSegun(permisos),
+      });
     }
     if (ruta.startsWith('/permisos/mios')) {
       return Promise.resolve({ rol: 'MANTENIMIENTO', permisos });
