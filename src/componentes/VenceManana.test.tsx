@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VenceManana } from './VenceManana';
+import { capacidadesSegun } from '@/test/capacidades';
 
 /**
  * «Vence mañana» y lo que es para cualquiera de mantenimiento.
@@ -35,7 +36,12 @@ function preparar(permisos: string[]) {
   apiRequestMock.mockImplementation((rutaCruda?: string) => {
     const ruta = String(rutaCruda ?? '');
     if (ruta.startsWith('/usuarios/me')) {
-      return Promise.resolve({ id: 'u-facu', nombre: 'Facundo', rol: 'MANTENIMIENTO' });
+      return Promise.resolve({
+        id: 'u-facu',
+        nombre: 'Facundo',
+        rol: 'MANTENIMIENTO',
+        capacidades: capacidadesSegun(permisos),
+      });
     }
     if (ruta.startsWith('/permisos/mios')) {
       return Promise.resolve({ rol: 'MANTENIMIENTO', permisos });

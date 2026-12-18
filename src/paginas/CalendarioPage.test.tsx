@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CalendarioPage } from './CalendarioPage';
 import type { Tarea } from '@/tipos/tarea';
+import { capacidadesSegun } from '@/test/capacidades';
 
 /**
  * El calendario.
@@ -65,7 +66,12 @@ beforeEach(() => {
   apiRequestMock.mockImplementation((rutaCruda: string) => {
     const ruta = String(rutaCruda ?? '');
     if (ruta.startsWith('/usuarios/me')) {
-      return Promise.resolve({ id: 'u1', nombre: 'Facundo', rol: 'MANTENIMIENTO' });
+      return Promise.resolve({
+        id: 'u1',
+        nombre: 'Facundo',
+        rol: 'MANTENIMIENTO',
+        capacidades: capacidadesSegun(permisos),
+      });
     }
     if (ruta.startsWith('/permisos/mios')) {
       return Promise.resolve({ rol: 'MANTENIMIENTO', permisos });

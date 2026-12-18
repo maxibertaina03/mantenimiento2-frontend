@@ -12,7 +12,7 @@ import {
 import { useState } from 'react';
 import { useSoltarTarea, useTablero, useTomarTarea } from '@/api/calendario';
 import { useSolicitud } from '@/api/solicitudes';
-import { useUsuarioActual } from '@/api/usuarios';
+import { useCapacidades, useUsuarioActual } from '@/api/usuarios';
 import { Cargando, MensajeError } from '@/componentes/Estados';
 import { HacerTareas } from '@/componentes/HacerTareas';
 import { ModalDetalleOrden } from '@/componentes/ordenesTrabajo/ModalDetalleOrden';
@@ -105,7 +105,8 @@ export function TableroTareas({ colores }: { colores: Map<string, string> }) {
     useSensor(KeyboardSensor),
   );
 
-  const puedeTodas = puede(P.TAREAS_ASIGNAR);
+  // Quien reparte mueve las de todos (lo decide el backend).
+  const puedeTodas = useCapacidades().reparteTareas;
   const esMia = (asignadoAId: string | null) =>
     asignadoAId === null || asignadoAId === yo?.id;
 

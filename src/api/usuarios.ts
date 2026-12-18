@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/apiClient';
 import type { RespuestaPaginada } from '@/tipos/comunes';
-import type { RolUsuario, Usuario } from '@/tipos/usuario';
+import type { Capacidades, RolUsuario, Usuario } from '@/tipos/usuario';
 
 /** Usuario autenticado actual (o null si no hay sesión). Sirve para saber qué puede editar. */
 export function useUsuarioActual() {
@@ -10,6 +10,27 @@ export function useUsuarioActual() {
     queryFn: () => apiRequest<Usuario | null>('/usuarios/me'),
     staleTime: 5 * 60_000,
   });
+}
+
+/** Sin capacidades: lo que vale mientras carga, o si no hay sesión. */
+export const SIN_CAPACIDADES: Capacidades = {
+  tomaTareasDeCualquiera: false,
+  tomaOrdenesDeCualquiera: false,
+  reparteTareas: false,
+  reparteOrdenes: false,
+};
+
+/**
+ * Qué puede hacer quien mira, como lo decidió el backend.
+ *
+ * Mientras carga, nada: mismo criterio que `usePuede`, es preferible que un
+ * botón aparezca un instante después a que aparezca y desaparezca. Igual que
+ * con los permisos, esconder algo acá nunca es lo único que impide hacerlo:
+ * el servidor aplica la misma regla.
+ */
+export function useCapacidades(): Capacidades {
+  const { data } = useUsuarioActual();
+  return data?.capacidades ?? SIN_CAPACIDADES;
 }
 
 /** Padrón de usuarios: se usa para asignar equipos IT. */

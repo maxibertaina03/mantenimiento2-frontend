@@ -2,7 +2,7 @@ import { ClipboardList, Hand } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useOrdenesDeHoy, useTomarOrdenTrabajo } from "@/api/ordenesTrabajo";
-import { useUsuarioActual } from "@/api/usuarios";
+import { useCapacidades, useUsuarioActual } from "@/api/usuarios";
 import { MensajeError } from "@/componentes/Estados";
 import { ModalDetalleOrden } from "@/componentes/ordenesTrabajo/ModalDetalleOrden";
 import { P, usePuede } from "@/lib/permisos";
@@ -34,7 +34,8 @@ export function MisOrdenesDeHoy() {
   const { data: yo } = useUsuarioActual();
   const tomar = useTomarOrdenTrabajo();
   const [abierta, setAbierta] = useState<string | null>(null);
-  const puedeTomar = puede(P.TRABAJOS_EDITAR);
+  // Lo decide el backend: quién toma lo de cualquiera (ver useCapacidades).
+  const puedeTomar = useCapacidades().tomaOrdenesDeCualquiera;
 
   if (!habilitado) return null;
   if (error) return <MensajeError error={error} />;

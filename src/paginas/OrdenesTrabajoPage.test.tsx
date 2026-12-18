@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OrdenesTrabajoPage } from './OrdenesTrabajoPage';
+import { capacidadesSegun } from '@/test/capacidades';
 
 /**
  * Órdenes de trabajo.
@@ -88,7 +89,12 @@ beforeEach(() => {
       return Promise.resolve([{ id: 's1', nombre: 'Saladero' }]);
     }
     if (ruta.startsWith('/usuarios/me')) {
-      return Promise.resolve({ id: 'u1', nombre: 'Facundo', rol: 'MANTENIMIENTO' });
+      return Promise.resolve({
+        id: 'u1',
+        nombre: 'Facundo',
+        rol: 'MANTENIMIENTO',
+        capacidades: capacidadesSegun(permisos),
+      });
     }
     if (ruta.startsWith('/permisos/mios')) {
       return Promise.resolve({ rol: 'MANTENIMIENTO', permisos });
@@ -223,7 +229,12 @@ describe('OrdenesTrabajoPage', () => {
     apiRequestMock.mockImplementation((rutaCruda: string) => {
       const ruta = String(rutaCruda ?? '');
       if (ruta.startsWith('/usuarios/me')) {
-        return Promise.resolve({ id: 'u1', nombre: 'Facundo', rol: 'MANTENIMIENTO' });
+        return Promise.resolve({
+          id: 'u1',
+          nombre: 'Facundo',
+          rol: 'MANTENIMIENTO',
+          capacidades: capacidadesSegun(permisos),
+        });
       }
       if (ruta.startsWith('/permisos/mios')) {
         return Promise.resolve({ rol: 'MANTENIMIENTO', permisos });
@@ -266,7 +277,12 @@ describe('el trabajo es de quien lo tiene asignado', () => {
     apiRequestMock.mockImplementation((rutaCruda: string) => {
       const ruta = String(rutaCruda ?? '');
       if (ruta.startsWith('/usuarios/me')) {
-        return Promise.resolve({ id: 'u1', nombre: 'Facundo', rol: 'MANTENIMIENTO' });
+        return Promise.resolve({
+          id: 'u1',
+          nombre: 'Facundo',
+          rol: 'MANTENIMIENTO',
+          capacidades: capacidadesSegun(permisos),
+        });
       }
       if (ruta.startsWith('/permisos/mios')) {
         return Promise.resolve({ rol: 'MANTENIMIENTO', permisos });
@@ -413,7 +429,12 @@ describe('eliminar una orden', () => {
     apiRequestMock.mockImplementation((rutaCruda: string, opciones?: { method?: string }) => {
       const ruta = String(rutaCruda ?? '');
       if (ruta.startsWith('/usuarios/me')) {
-        return Promise.resolve({ id: 'u1', nombre: 'Maximo', rol: 'ADMIN' });
+        return Promise.resolve({
+          id: 'u1',
+          nombre: 'Maximo',
+          rol: 'ADMIN',
+          capacidades: capacidadesSegun(permisos),
+        });
       }
       if (ruta.startsWith('/permisos/mios')) return Promise.resolve({ rol: 'ADMIN', permisos });
       if (opciones?.method === 'DELETE') return Promise.resolve(undefined);
@@ -650,7 +671,12 @@ describe('una orden que se hace en un taller de afuera', () => {
     const orden = { ...externa, asignadoAId, asignadoANombre: asignadoAId === 'u1' ? 'Facundo' : 'Leandro' };
     apiRequestMock.mockImplementation((rutaCruda: string) => {
       const ruta = String(rutaCruda ?? '');
-      if (ruta.startsWith('/usuarios/me')) return Promise.resolve({ id: 'u1', nombre: 'Facundo', rol });
+      if (ruta.startsWith('/usuarios/me')) return Promise.resolve({
+          id: 'u1',
+          nombre: 'Facundo',
+          rol,
+          capacidades: capacidadesSegun(permisos),
+        });
       if (ruta.startsWith('/permisos/mios')) return Promise.resolve({ rol, permisos });
       if (ruta.startsWith('/ordenes-trabajo/asignables')) {
         return Promise.resolve([

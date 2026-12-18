@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAsignables, useCrearOrdenTrabajo } from '@/api/ordenesTrabajo';
+import { useCapacidades } from '@/api/usuarios';
 import { ComboEquipo } from '@/componentes/ComboEquipo';
 import { ElegirSectores } from '@/componentes/ElegirSectores';
 import { MensajeError } from '@/componentes/Estados';
@@ -27,8 +28,8 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
    * que más carga; un operario, en «para mí».
    */
   // Se calcula al mostrar y no al montar: el modal se monta antes de que
-  // lleguen los permisos, y entonces el encargado arrancaba en «para mí».
-  const reparte = puede(P.TRABAJOS_ASIGNAR);
+  // lleguen las capacidades, y entonces el encargado arrancaba en «para mí».
+  const { reparteOrdenes: reparte } = useCapacidades();
   const [elegido, setAsignadoA] = useState<string | null>(null);
   const asignadoA = elegido ?? (reparte ? CUALQUIERA : '');
   const { data: asignables } = useAsignables(abierto);

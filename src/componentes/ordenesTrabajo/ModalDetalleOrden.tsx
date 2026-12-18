@@ -6,7 +6,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useUsuarioActual } from '@/api/usuarios';
+import { useCapacidades, useUsuarioActual } from '@/api/usuarios';
 import {
   useAnularOrdenTrabajo,
   useAsignables,
@@ -111,8 +111,9 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
   const editable = orden?.estado === 'ABIERTA' && puede(P.TRABAJOS_EDITAR) && esMia;
   // En una externa, pasársela a otro sirve solo para destrabarla cuando quien
   // la tiene no está: a esa persona no se le ofrece.
+  const capacidades = useCapacidades();
   const puedeReasignar =
-    puede(P.TRABAJOS_ASIGNAR) && orden?.estado === 'ABIERTA' && (!externa || !esMia);
+    capacidades.reparteOrdenes && orden?.estado === 'ABIERTA' && (!externa || !esMia);
   const { data: asignables } = useAsignables(puedeReasignar);
 
   // Si ya se dijo a qué taller va, el cierre arranca con eso cargado: que no
@@ -214,7 +215,7 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
 
           {!cerrando && (
             <div className="detalle-oc-acciones">
-              {sinDueno && puede(P.TRABAJOS_EDITAR) && (
+              {sinDueno && capacidades.tomaOrdenesDeCualquiera && (
                 <button
                   type="button"
                   className="btn btn-primario"
