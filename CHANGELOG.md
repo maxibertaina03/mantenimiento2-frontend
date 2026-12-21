@@ -4,6 +4,13 @@ Lo que cambia en cada versión de las pantallas, escrito para quien usa el siste
 sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones,
 [versionado semántico](https://semver.org/lang/es/) (ver [CONTRIBUTING.md](CONTRIBUTING.md#las-versiones)).
 
+## [1.30.3] — 2026-12-21
+
+### Cambiado
+- **El sistema abre más rápido, sobre todo en el celular.** Cada pantalla se baja recién al entrar, en vez de bajarse todas juntas al abrir: lo que se baja al principio pasó de 997 KB a 461 KB (de 286 KB a 138 KB comprimido). Al apoyar el dedo o pasar el mouse por una opción del menú, esa pantalla ya empieza a bajarse. Mientras llega se ve «Cargando…» con el menú a la vista.
+- Después de cada publicación, el navegador vuelve a bajar solo lo que cambió: React, Clerk y React Query van en archivos aparte que casi nunca cambian.
+- Sentry (el aviso de errores de pantalla) se baja solo si está configurado. Hoy no lo está, y se bajaba igual en cada celular.
+
 ## [1.30.2] — 2026-12-18
 
 ### Cambiado

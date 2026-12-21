@@ -34,6 +34,27 @@ export default defineConfig(function (_a) {
         server: {
             port: 5173,
         },
+        build: {
+            rollupOptions: {
+                output: {
+                    // Las librerías grandes, cada una en su archivo. Casi no cambian de
+                    // una publicación a otra, así que el navegador las sigue teniendo
+                    // guardadas y después de un deploy solo baja el código propio.
+                    manualChunks: function (id) {
+                        if (!id.includes('node_modules'))
+                            return undefined;
+                        if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) {
+                            return 'react';
+                        }
+                        if (id.includes('@clerk'))
+                            return 'clerk';
+                        if (id.includes('@tanstack'))
+                            return 'react-query';
+                        return undefined;
+                    },
+                },
+            },
+        },
         test: {
             environment: 'jsdom',
             globals: true,
