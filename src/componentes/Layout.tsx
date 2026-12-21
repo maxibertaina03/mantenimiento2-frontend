@@ -25,15 +25,26 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BannerServidor } from './Estados';
+import { BannerServidor, Cargando } from './Estados';
 import { useContadorSolicitudes } from '@/api/solicitudes';
 import { P, usePuede, type Permiso } from '@/lib/permisos';
+import { precargarRuta } from '@/paginas/cargas';
 import { PanelLogo } from './PanelLogo';
 import { VersionSistema } from './VersionSistema';
 
 const claseNav = ({ isActive }: { isActive: boolean }) => (isActive ? 'activo' : '');
+
+/**
+ * Bajar la pantalla de un enlace apenas se apoya el dedo, se pasa el mouse o
+ * se llega con el teclado: para cuando se suelta, ya está, o casi.
+ */
+const precargar = (ruta: string) => ({
+  onPointerEnter: () => precargarRuta(ruta),
+  onTouchStart: () => precargarRuta(ruta),
+  onFocus: () => precargarRuta(ruta),
+});
 
 // Solo mostramos el control de sesión si Clerk está configurado.
 const authActiva = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
@@ -316,7 +327,7 @@ export function Layout() {
                 {abierta && (
                   <div id={idOpciones}>
                     {visibles.map(({ a, texto, Icono, exacta, contador }) => (
-                      <NavLink key={a} to={a} end={exacta} className={claseNav}>
+                      <NavLink key={a} to={a} end={exacta} className={claseNav} {...precargar(a)}>
                         <Icono className="icono" aria-hidden />
                         {texto}
                         {contador && <ContadorSolicitudes />}
@@ -342,7 +353,11 @@ export function Layout() {
       <main className="contenido">
         {/* Arranque en frio del backend: visible en cualquier pantalla. */}
         <BannerServidor />
-        <Outlet />
+        {/* Las pantallas se bajan al entrar (paginas/cargas.ts): mientras
+            llega, el menú sigue a la vista. */}
+        <Suspense fallback={<Cargando />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <nav className="barra-inferior" aria-label="Accesos rápidos">
@@ -350,7 +365,7 @@ export function Layout() {
           (o) => (!o.permiso || puede(o.permiso)) && !(o.ocultarCon && puede(o.ocultarCon)),
         ).map(
           ({ a, texto, Icono }) => (
-            <NavLink key={a} to={a} className={claseNav}>
+            <NavLink key={a} to={a} className={claseNav} {...precargar(a)}>
               <Icono className="icono" aria-hidden />
               {texto}
             </NavLink>

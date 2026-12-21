@@ -1,42 +1,45 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, type ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { Cargando } from './componentes/Estados';
-import { EquiposPage } from '@/paginas/EquiposPage';
-import { EquipoPage } from '@/paginas/EquipoPage';
 import { InicioPage } from '@/paginas/InicioPage';
-import { InventarioPage } from '@/paginas/InventarioPage';
-import { TomaInventarioPage } from '@/paginas/TomaInventarioPage';
-import { ServiciosPage } from '@/paginas/ServiciosPage';
 import { Layout } from './componentes/Layout';
 import { RutaConPermiso } from './componentes/RutaConPermiso';
-import { PermisosPage } from './paginas/PermisosPage';
 import { P } from './lib/permisos';
-import { CredencialesPage } from './paginas/CredencialesPage';
-import { EquiposItPage } from './paginas/EquiposItPage';
-import { MaterialesPage } from './paginas/MaterialesPage';
-import { MaterialDetallePage } from './paginas/MaterialDetallePage';
-import { MovimientosPage } from './paginas/MovimientosPage';
-import { NuevoMovimientoPage } from './paginas/NuevoMovimientoPage';
-import { OrdenesCompraPage } from './paginas/OrdenesCompraPage';
-import { PreciosFacturaPage } from './paginas/PreciosFacturaPage';
-import { CalendarioPage } from './paginas/CalendarioPage';
-import { PendientesPage } from './paginas/PendientesPage';
-import { SolicitudesPage } from './paginas/SolicitudesPage';
-import { SectorPage } from './paginas/SectorPage';
-import { SectoresPage } from './paginas/SectoresPage';
-import { OrdenesTrabajoPage } from './paginas/OrdenesTrabajoPage';
-import { ProveedoresPage } from './paginas/ProveedoresPage';
-import { UsuariosPage } from './paginas/UsuariosPage';
+import { CARGAS } from './paginas/cargas';
 
-// Los informes se bajan recién al entrar: traen la librería de gráficos, que
-// pesa, y el que entra a cargar un movimiento no tiene por qué esperarla.
-const InformesPage = lazy(() =>
-  import('./paginas/InformesPage').then((m) => ({ default: m.InformesPage })),
-);
-const MisResultadosPage = lazy(() =>
-  import('./paginas/MisResultadosPage').then((m) => ({ default: m.MisResultadosPage })),
-);
-const aPedido = (pagina: ReactNode) => <Suspense fallback={<Cargando />}>{pagina}</Suspense>;
+/**
+ * Una pantalla que se baja recién al entrar (ver `paginas/cargas.ts`). Mientras
+ * llega, el Layout muestra «Cargando…» en el lugar de la pantalla, con el menú
+ * a la vista.
+ */
+function aPedido<M>(carga: () => Promise<M>, nombre: keyof M) {
+  return lazy(() => carga().then((m) => ({ default: m[nombre] as ComponentType })));
+}
+
+// Inicio va en el archivo principal: es lo primero que se ve.
+const MaterialesPage = aPedido(CARGAS.materiales, 'MaterialesPage');
+const MaterialDetallePage = aPedido(CARGAS.materialDetalle, 'MaterialDetallePage');
+const PendientesPage = aPedido(CARGAS.pendientes, 'PendientesPage');
+const SectoresPage = aPedido(CARGAS.sectores, 'SectoresPage');
+const SectorPage = aPedido(CARGAS.sector, 'SectorPage');
+const InventarioPage = aPedido(CARGAS.inventario, 'InventarioPage');
+const TomaInventarioPage = aPedido(CARGAS.tomaInventario, 'TomaInventarioPage');
+const MovimientosPage = aPedido(CARGAS.movimientos, 'MovimientosPage');
+const NuevoMovimientoPage = aPedido(CARGAS.nuevoMovimiento, 'NuevoMovimientoPage');
+const InformesPage = aPedido(CARGAS.informes, 'InformesPage');
+const MisResultadosPage = aPedido(CARGAS.misResultados, 'MisResultadosPage');
+const CalendarioPage = aPedido(CARGAS.calendario, 'CalendarioPage');
+const OrdenesTrabajoPage = aPedido(CARGAS.ordenesTrabajo, 'OrdenesTrabajoPage');
+const SolicitudesPage = aPedido(CARGAS.solicitudes, 'SolicitudesPage');
+const OrdenesCompraPage = aPedido(CARGAS.ordenesCompra, 'OrdenesCompraPage');
+const PreciosFacturaPage = aPedido(CARGAS.preciosFactura, 'PreciosFacturaPage');
+const EquiposItPage = aPedido(CARGAS.equiposIt, 'EquiposItPage');
+const CredencialesPage = aPedido(CARGAS.credenciales, 'CredencialesPage');
+const EquiposPage = aPedido(CARGAS.equipos, 'EquiposPage');
+const EquipoPage = aPedido(CARGAS.equipo, 'EquipoPage');
+const ServiciosPage = aPedido(CARGAS.servicios, 'ServiciosPage');
+const ProveedoresPage = aPedido(CARGAS.proveedores, 'ProveedoresPage');
+const UsuariosPage = aPedido(CARGAS.usuarios, 'UsuariosPage');
+const PermisosPage = aPedido(CARGAS.permisos, 'PermisosPage');
 
 export function App() {
   return (
@@ -122,11 +125,13 @@ export function App() {
         <Route
           path="/informes"
           element={
-            <RutaConPermiso permisos={[P.INFORMES_VER]}>{aPedido(<InformesPage />)}</RutaConPermiso>
+            <RutaConPermiso permisos={[P.INFORMES_VER]}>
+              <InformesPage />
+            </RutaConPermiso>
           }
         />
         {/* Sin permiso: cada uno ve lo suyo. */}
-        <Route path="/mis-resultados" element={aPedido(<MisResultadosPage />)} />
+        <Route path="/mis-resultados" element={<MisResultadosPage />} />
         <Route
           path="/calendario"
           element={
