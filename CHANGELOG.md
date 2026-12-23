@@ -4,6 +4,11 @@ Lo que cambia en cada versión de las pantallas, escrito para quien usa el siste
 sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones,
 [versionado semántico](https://semver.org/lang/es/) (ver [CONTRIBUTING.md](CONTRIBUTING.md#las-versiones)).
 
+## [1.30.4] — 2026-12-23
+
+### Cambiado (para quien desarrolla)
+- **Cada paquete que corre un script al instalarse está decidido en `allowScripts`** del `package.json`. Corre `esbuild`, que usa Vite para compilar; no corren el aviso de telemetría de `@clerk/shared` ni los pedidos de donación de `core-js` y `tesseract.js`. Las autorizaciones van con la versión exacta, y el CI frena si aparece un paquete sin decidir («Scripts de instalación revisados»). Se explica en CONTRIBUTING, en «Las dependencias». Para quien usa el sistema no cambia nada.
+
 ## [1.30.3] — 2026-12-21
 
 ### Cambiado
