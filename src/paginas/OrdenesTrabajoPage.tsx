@@ -12,12 +12,14 @@ import { formatearFecha } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
 import {
   ESTADOS_ORDEN_TRABAJO,
+  ETIQUETA_OBJETO_DE_TRABAJO,
+  OBJETOS_DE_TRABAJO,
   ETIQUETA_ESTADO_TRABAJO,
   ETIQUETA_TIPO_TRABAJO,
   TIPOS_TRABAJO,
   sobreQue,
 } from '@/tipos/ordenTrabajo';
-import type { EstadoOrdenTrabajo, TipoTrabajo } from '@/tipos/ordenTrabajo';
+import type { EstadoOrdenTrabajo, ObjetoDeTrabajo, TipoTrabajo } from '@/tipos/ordenTrabajo';
 import { CLASE_ESTADO } from '@/componentes/ordenesTrabajo/estado';
 import { ModalNuevaOrden } from '@/componentes/ordenesTrabajo/ModalNuevaOrden';
 import { ModalDetalleOrden } from '@/componentes/ordenesTrabajo/ModalDetalleOrden';
@@ -30,6 +32,11 @@ const LIMITE = 20;
  * Antes una salida por trabajo era una fila de stock con una nota suelta y ahí
  * terminaba el rastro. Acá el trabajo, lo que se usó y la máquina quedan juntos.
  */
+/** El `?sobre=` de la URL, si es uno que existe. */
+function leerSobre(valor: string | null): ObjetoDeTrabajo | '' {
+  return OBJETOS_DE_TRABAJO.find((o) => o === valor) ?? '';
+}
+
 /** El valor del filtro de responsable para las que nadie tomó. */
 const SIN_TOMAR = 'sin-tomar';
 
@@ -56,6 +63,9 @@ export function OrdenesTrabajoPage() {
   // Lo que está en un taller de afuera. Desde «Hoy» se llega ya filtrado.
   const [parametros] = useSearchParams();
   const [afuera, setAfuera] = useState(parametros.get('afuera') === '1');
+  // Sobre qué es: máquinas, informática o sectores. Informática entra así a ver
+  // solo lo suyo (`?sobre=INFORMATICA`).
+  const [sobre, setSobre] = useState<ObjetoDeTrabajo | ''>(leerSobre(parametros.get('sobre')));
   const { data: yo } = useUsuarioActual();
 
   useEffect(() => {
@@ -71,6 +81,7 @@ export function OrdenesTrabajoPage() {
     estado: afuera ? 'ABIERTA' : estado || undefined,
     tipo: tipo || undefined,
     ubicacionId: sector || undefined,
+    sobre: sobre || undefined,
     asignadoAId: soloMias
       ? (yo?.id ?? undefined)
       : responsable && responsable !== SIN_TOMAR
@@ -162,6 +173,21 @@ export function OrdenesTrabajoPage() {
           {TIPOS_TRABAJO.map((t) => (
             <option key={t} value={t}>
               {ETIQUETA_TIPO_TRABAJO[t]}
+            </option>
+          ))}
+        </select>
+        <select
+          value={sobre}
+          onChange={(e) => {
+            setSobre(leerSobre(e.target.value));
+            setPagina(1);
+          }}
+          aria-label="Filtrar por máquina, informática o sector"
+        >
+          <option value="">Sobre cualquier cosa</option>
+          {OBJETOS_DE_TRABAJO.map((o) => (
+            <option key={o} value={o}>
+              {ETIQUETA_OBJETO_DE_TRABAJO[o]}
             </option>
           ))}
         </select>

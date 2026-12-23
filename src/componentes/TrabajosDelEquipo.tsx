@@ -10,6 +10,7 @@ import {
 } from '@/tipos/ordenTrabajo';
 import type { OrdenTrabajo } from '@/tipos/ordenTrabajo';
 import { Cargando, MensajeError } from './Estados';
+import { ModalNuevaOrden } from './ordenesTrabajo/ModalNuevaOrden';
 import { RegistrarTrabajoEquipo } from './RegistrarTrabajoEquipo';
 
 interface Props {
@@ -60,6 +61,7 @@ export function TrabajosDelEquipo({
   const esInformatica = Boolean(equipoItId);
   const puede = usePuede();
   const [registrando, setRegistrando] = useState(false);
+  const [abriendoOrden, setAbriendoOrden] = useState(false);
 
   // Sin permiso no se pide. Un hook no se puede llamar condicionalmente, así
   // que la consulta se apaga con `enabled`: si no, esta sección saldría a
@@ -84,10 +86,21 @@ export function TrabajosDelEquipo({
       <div className="cabecera-historial">
         <h3 className="subtitulo-form">Historial de trabajos</h3>
         {permiteNuevos && puede(P.TRABAJOS_EDITAR) && (
-          <button className="btn btn-chico btn-primario" onClick={() => setRegistrando(true)}>
-            <Plus className="icono" aria-hidden />
-            Registrar trabajo
-          </button>
+          <div className="fila-acciones">
+            {/* Una PC rota se pide arreglar (o mandar al service) con una orden
+                abierta, que se asigna y se sigue; «Registrar trabajo» es para
+                lo que ya se hizo. */}
+            {esInformatica && (
+              <button className="btn btn-chico" onClick={() => setAbriendoOrden(true)}>
+                <Plus className="icono" aria-hidden />
+                Nueva orden
+              </button>
+            )}
+            <button className="btn btn-chico btn-primario" onClick={() => setRegistrando(true)}>
+              <Plus className="icono" aria-hidden />
+              Registrar trabajo
+            </button>
+          </div>
         )}
       </div>
 
@@ -175,6 +188,14 @@ export function TrabajosDelEquipo({
           )}
         </div>
       ))}
+
+      {abriendoOrden && equipoItId && (
+        <ModalNuevaOrden
+          abierto
+          onCerrar={() => setAbriendoOrden(false)}
+          equipoItInicial={{ id: equipoItId, nombre: equipoNombre }}
+        />
+      )}
 
       {registrando && (
         <RegistrarTrabajoEquipo

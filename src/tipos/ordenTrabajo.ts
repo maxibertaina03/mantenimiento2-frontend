@@ -158,6 +158,29 @@ export interface UsuarioAsignable {
   nombre: string;
 }
 
+/** Sobre qué es un trabajo, para filtrar el listado. */
+export const OBJETOS_DE_TRABAJO = ['MAQUINA', 'INFORMATICA', 'SECTOR'] as const;
+export type ObjetoDeTrabajo = (typeof OBJETOS_DE_TRABAJO)[number];
+export const ETIQUETA_OBJETO_DE_TRABAJO: Record<ObjetoDeTrabajo, string> = {
+  MAQUINA: 'Máquinas',
+  INFORMATICA: 'Informática',
+  SECTOR: 'Sectores',
+};
+
+/**
+ * Un equipo de informática como lo ve quien lo va a arreglar: qué es, dónde
+ * está y de quién es. Sin especificaciones, red ni contraseñas.
+ */
+export interface EquipoItParaElegir {
+  id: string;
+  nombre: string;
+  codigo: string | null;
+  tipo: string | null;
+  sector: string | null;
+  estado: string;
+  responsable: string | null;
+}
+
 export interface FiltrosOrdenesTrabajo {
   buscar?: string;
   estado?: EstadoOrdenTrabajo;
@@ -166,6 +189,8 @@ export interface FiltrosOrdenesTrabajo {
   /** Con `equipoId`: suma lo de sus componentes, mientras estuvieron montados ahí. */
   incluirComponentes?: boolean;
   equipoItId?: string;
+  /** Solo las de máquinas, las de informática o las de sectores. */
+  sobre?: ObjetoDeTrabajo;
   /** Los trabajos del sector... */
   ubicacionId?: string;
   /** ...o, con esto, los de las máquinas que están en él. */

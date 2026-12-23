@@ -105,6 +105,19 @@ beforeEach(() => {
         { id: 'u2', nombre: 'Leandro' },
       ]);
     }
+    if (ruta === '/ordenes-trabajo/equipos-it') {
+      return Promise.resolve([
+        {
+          id: 'pc2',
+          nombre: 'Dell Optiplex',
+          codigo: 'PC2',
+          tipo: 'PC escritorio',
+          sector: 'Administración',
+          estado: 'EN_USO',
+          responsable: 'Laura',
+        },
+      ]);
+    }
     if (/^\/ordenes-trabajo\/[^/]+$/.test(ruta)) {
       return Promise.resolve({
         ...ORDEN,
@@ -195,6 +208,64 @@ describe('OrdenesTrabajoPage', () => {
         titulo: 'Instalación eléctrica',
         sectorIds: ['s1'],
         equipoId: undefined,
+      });
+    });
+  });
+
+  it('REGRESION: sin permiso sobre informatica no se ofrece una PC', async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.click(await screen.findByRole('button', { name: /nueva orden/i }));
+    await screen.findByRole('heading', { name: /Nueva orden de trabajo/i });
+
+    expect(screen.queryByRole('option', { name: /equipo de informática/i })).not.toBeInTheDocument();
+  });
+
+  it('mantenimiento abre una orden sobre una PC sin ver la ficha de informatica', async () => {
+    // Tiene trabajos.informatica pero no it.ver: elige la PC por el endpoint
+    // de trabajos, que no trae especificaciones ni contraseñas.
+    permisos = ['trabajos.ver', 'trabajos.editar', 'trabajos.informatica'];
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.click(await screen.findByRole('button', { name: /nueva orden/i }));
+    await usuario.click(screen.getByLabelText(/Qué pasó/i));
+    await usuario.paste('No arranca la PC de administración');
+    await usuario.selectOptions(screen.getByLabelText(/Sobre qué es/i), 'informatica');
+
+    // Sin elegir el equipo no se puede abrir: sería una orden sobre nada.
+    expect(screen.getByRole('button', { name: /abrir orden/i })).toBeDisabled();
+
+    await usuario.click(screen.getByLabelText('Equipo de informática'));
+    await usuario.click(await screen.findByRole('button', { name: /Dell Optiplex/ }));
+    await usuario.click(screen.getByRole('button', { name: /abrir orden/i }));
+
+    await waitFor(() => {
+      const alta = apiRequestMock.mock.calls.find(
+        (c) => c[0] === '/ordenes-trabajo' && c[1]?.method === 'POST',
+      );
+      expect(alta?.[1].body).toMatchObject({
+        titulo: 'No arranca la PC de administración',
+        equipoItId: 'pc2',
+        equipoId: undefined,
+      });
+    });
+    expect(apiRequestMock.mock.calls.some(([r]) => String(r).startsWith('/equipos-it'))).toBe(
+      false,
+    );
+  });
+
+  it('el filtro de sobre que es viaja al servidor', async () => {
+    mostrar();
+    await userEvent.selectOptions(
+      await screen.findByLabelText('Filtrar por máquina, informática o sector'),
+      'INFORMATICA',
+    );
+    await waitFor(() => {
+      const listados = apiRequestMock.mock.calls.filter(([r]) => r === '/ordenes-trabajo');
+      expect((listados.at(-1)?.[1] as { query: object }).query).toMatchObject({
+        sobre: 'INFORMATICA',
       });
     });
   });

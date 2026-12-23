@@ -8,6 +8,7 @@ import type {
   CerrarOrdenTrabajoInput,
   CrearOrdenTrabajoInput,
   EnvioDeTrabajo,
+  EquipoItParaElegir,
   FiltrosOrdenesTrabajo,
   OrdenTrabajo,
   OrdenTrabajoConResumen,
@@ -61,6 +62,7 @@ export function useOrdenesTrabajo(
           equipoId: filtros.equipoId || undefined,
           incluirComponentes: filtros.incluirComponentes ? 'true' : undefined,
           equipoItId: filtros.equipoItId || undefined,
+          sobre: filtros.sobre || undefined,
           ubicacionId: filtros.ubicacionId || undefined,
           deSusMaquinas: filtros.ubicacionId && filtros.deSusMaquinas ? 'true' : undefined,
           asignadoAId: filtros.asignadoAId || undefined,
@@ -88,6 +90,25 @@ export function useAsignables(habilitado = true) {
     queryKey: ['ordenes-trabajo', 'asignables'],
     queryFn: () => apiRequest<UsuarioAsignable[]>('/ordenes-trabajo/asignables'),
     staleTime: 5 * 60_000,
+  });
+}
+
+/**
+ * Los equipos de informática para elegir sobre cuál es una orden.
+ *
+ * Es otro endpoint que el del inventario a propósito: mantenimiento no ve las
+ * fichas de informática, pero tiene que poder decir qué PC arregla. Trae lo
+ * justo para reconocerla.
+ */
+export function useEquiposItParaTrabajo(busq: string, habilitado = true) {
+  return useQuery({
+    enabled: habilitado,
+    queryKey: ['ordenes-trabajo', 'equipos-it', busq],
+    queryFn: () =>
+      apiRequest<EquipoItParaElegir[]>('/ordenes-trabajo/equipos-it', {
+        query: { busq: busq || undefined },
+      }),
+    staleTime: 60_000,
   });
 }
 
