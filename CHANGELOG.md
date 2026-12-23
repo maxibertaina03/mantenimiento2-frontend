@@ -4,6 +4,11 @@ Lo que cambia en cada versión de las pantallas, escrito para quien usa el siste
 sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones,
 [versionado semántico](https://semver.org/lang/es/) (ver [CONTRIBUTING.md](CONTRIBUTING.md#las-versiones)).
 
+## [1.30.5] — 2026-12-23
+
+### Seguridad
+- **Ninguna alerta en las dependencias** (eran 28, 5 críticas). En las pantallas suben `react-router` (7.18.8) y `dompurify` (3.5.2), sin cambio de versión mayor. Las herramientas para compilar y probar pasan a Vite 7, Vitest 4, jsdom 31 y typescript-eslint 8; el esbuild nuevo queda autorizado en `allowScripts`. Para quien usa el sistema no cambia nada.
+
 ## [1.30.4] — 2026-12-23
 
 ### Cambiado (para quien desarrolla)

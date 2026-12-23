@@ -97,7 +97,7 @@ async function fetchConReintentos(
       // Llegamos al servidor: ya no está despertando.
       marcarDespertando(false);
       return respuesta;
-    } catch (error) {
+    } catch {
       // fetch lanza TypeError cuando no puede llegar al servidor. Es también lo
       // que se ve cuando el navegador bloquea la respuesta por falta de headers
       // CORS, que es exactamente lo que pasa con un error del proxy de Render.

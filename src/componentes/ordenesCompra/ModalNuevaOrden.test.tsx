@@ -48,6 +48,10 @@ beforeEach(() => {
       creadas.push(opciones.body);
       return Promise.resolve({ id: 'oc-1', numero: 'OC-2026-0106' });
     }
+    // El buscador de materiales pide una página, como la API real.
+    if (ruta === '/materiales') {
+      return Promise.resolve({ datos: [], total: 0, pagina: 1, limite: 20 });
+    }
     return Promise.resolve([]);
   });
 });
