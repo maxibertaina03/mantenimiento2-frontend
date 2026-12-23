@@ -119,6 +119,27 @@ El CI rechaza un push o pull request con commits que no siguen el formato
 node scripts/verificar-commits.mjs origin/develop..HEAD
 ```
 
+## Las dependencias
+
+Algunos paquetes corren un script al instalarse (`preinstall`, `install` o
+`postinstall`). Cada uno está decidido en `allowScripts` del `package.json`: `true`
+lo deja correr y `false` no. Hoy:
+
+- **Corre:** `esbuild`, que deja listo el binario con el que Vite compila.
+- **No corre:** `@clerk/shared` (solo avisa de la telemetría de Clerk),
+  `core-js` y `tesseract.js` (solo muestran pedidos de donación).
+
+Las autorizaciones van con la versión exacta. Si al agregar o subir un paquete
+aparece uno sin decidir, el CI frena («Scripts de instalación revisados»). Antes
+de autorizarlo, mirá qué hace el script en `node_modules/<paquete>/package.json`:
+
+```bash
+npx -y npm@11.19.0 install-scripts ls                 # qué falta decidir
+npx -y npm@11.19.0 install-scripts approve <paquete>  # lo deja correr
+npx -y npm@11.19.0 install-scripts deny <paquete>     # no lo deja correr
+node scripts/verificar-scripts-de-instalacion.mjs     # lo mismo que mira el CI
+```
+
 ## Las versiones
 
 Cada vez que algo llega a producción se marca una versión `vMAYOR.MENOR.PARCHE`
