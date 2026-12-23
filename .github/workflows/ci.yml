@@ -46,6 +46,9 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      - name: Scripts de instalación revisados
+        run: node scripts/verificar-scripts-de-instalacion.mjs
+
       - name: Revisar el código (lint)
         run: npx eslint . --ext ts,tsx
 
