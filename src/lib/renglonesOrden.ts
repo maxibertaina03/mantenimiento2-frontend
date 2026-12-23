@@ -37,7 +37,14 @@ export function renglonesParaEnviar(renglones: RenglonBorrador[]): RenglonInput[
     if (r.cantidad === undefined) return [];
     const base = { cantidad: r.cantidad, precioUnitario: r.precioUnitario };
     return r.descripcionEquipo
-      ? [{ ...base, descripcionEquipo: r.descripcionEquipo, clasificacion: r.clasificacion }]
+      ? [
+          {
+            ...base,
+            descripcionEquipo: r.descripcionEquipo,
+            clasificacion: r.clasificacion,
+            ...(r.equipoItTipoId ? { equipoItTipoId: r.equipoItTipoId } : {}),
+          },
+        ]
       : [{ ...base, materialId: r.materialId }];
   });
 }

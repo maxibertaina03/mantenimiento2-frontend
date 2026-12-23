@@ -184,9 +184,13 @@ export function useImportarEquipos() {
 
 export const clavesTipos = ['tipos-equipo'] as const;
 
-/** Catálogo de tipos. `soloActivos` para el formulario de alta. */
-export function useTiposEquipo(soloActivos = false) {
+/**
+ * Catálogo de tipos. `soloActivos` para el formulario de alta; `habilitado`
+ * para no pedirlo hasta que haga falta (la compra solo lo usa si es informática).
+ */
+export function useTiposEquipo(soloActivos = false, habilitado = true) {
   return useQuery({
+    enabled: habilitado,
     queryKey: [...clavesTipos, soloActivos],
     queryFn: () =>
       apiRequest<TipoEquipo[]>('/tipos-equipo', {

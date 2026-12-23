@@ -80,11 +80,15 @@ export function ModalDetalleEquipo({
           </>
         )}
 
-        {(equipo.proveedorNombre || equipo.fechaCompra || equipo.garantiaHasta) && (
+        {(equipo.proveedorNombre || equipo.fechaCompra || equipo.garantiaHasta || equipo.compra) && (
           <>
             <h3 className="subtitulo-form">Compra</h3>
             <div className="grilla-datos">
               <Dato etiqueta="Proveedor" valor={equipo.proveedorNombre} />
+              <Dato
+                etiqueta="Orden de compra"
+                valor={equipo.compra ? `Comprado en la ${equipo.compra.numero}` : null}
+              />
               <Dato
                 etiqueta="Fecha de compra"
                 valor={equipo.fechaCompra ? formatearFechaSola(equipo.fechaCompra) : null}

@@ -9,6 +9,7 @@ import { ComboProveedor } from '@/componentes/ComboProveedor';
 import { MensajeError } from '@/componentes/Estados';
 import { Modal } from '@/componentes/Modal';
 import { useTraerMaterial } from '@/api/materiales';
+import { useTiposEquipo } from '@/api/equiposIt';
 import { useEscaneoSuelto } from '@/lib/escaneo';
 import { descargarPdfOrdenCompra } from '@/lib/pdfOrdenCompra';
 import { CLASIFICACIONES_EQUIPO, ETIQUETA_CLASIFICACION } from '@/tipos/ordenCompra';
@@ -45,6 +46,11 @@ export function ModalNuevaOrden({
   const [equipoClase, setEquipoClase] = useState<ClasificacionEquipo>('HERRAMIENTA');
   const [equipoCantidad, setEquipoCantidad] = useState<number | undefined>(undefined);
   const [equipoPrecio, setEquipoPrecio] = useState<number | undefined>(undefined);
+  // Un equipo de informática llega a Informática, y ahí el tipo es obligatorio
+  // (decide si lleva procesador, RAM y disco): se pide ya al comprarlo.
+  const [equipoItTipoId, setEquipoItTipoId] = useState('');
+  const esInformatica = equipoClase === 'INFORMATICA';
+  const tiposIt = useTiposEquipo(true, esInformatica);
 
   // Renglón que se está armando.
   const [material, setMaterial] = useState<Material | null>(null);
@@ -149,6 +155,8 @@ export function ModalNuevaOrden({
   const agregarEquipo = () => {
     const descripcion = equipoTexto.trim();
     if (descripcion === '') return;
+    if (esInformatica && !equipoItTipoId) return;
+    const tipoIt = esInformatica ? tiposIt.data?.find((t) => t.id === equipoItTipoId) : undefined;
 
     setRenglones((rs) => [
       ...rs,
@@ -159,7 +167,8 @@ export function ModalNuevaOrden({
         clave: `eq-${Date.now()}-${rs.length}`,
         descripcionEquipo: descripcion,
         clasificacion: equipoClase,
-        materialNombre: descripcion,
+        ...(esInformatica ? { equipoItTipoId } : {}),
+        materialNombre: tipoIt ? `${descripcion} (${tipoIt.nombre})` : descripcion,
         unidad: equipoClase === 'HERRAMIENTA' ? 'herramienta' : 'equipo',
         cantidad: equipoCantidad,
         precioUnitario: equipoPrecio,
@@ -315,8 +324,9 @@ export function ModalNuevaOrden({
         <h3 className="subtitulo-form">Equipos y herramientas</h3>
         <p className="texto-suave texto-chico">
           No llevan stock. Al cerrar la compra, cada unidad queda como una ficha aparte en
-          Equipos, para completarle el número de serie y el resto. Las herramientas chicas y
-          de consumo —brocas, llaves— van arriba, como material.
+          Equipos (o en Informática, si es una PC, una impresora…), para completarle el número
+          de serie y el resto. Las herramientas chicas y de consumo —brocas, llaves— van
+          arriba, como material.
         </p>
 
         <div className="panel alta-renglon alta-renglon-equipo">
@@ -343,6 +353,28 @@ export function ModalNuevaOrden({
               ))}
             </select>
           </label>
+          {esInformatica && (
+            <label>
+              Tipo
+              <select
+                value={equipoItTipoId}
+                onChange={(e) => setEquipoItTipoId(e.target.value)}
+                disabled={!tiposIt.data}
+              >
+                <option value="">{tiposIt.isLoading ? 'Cargando…' : 'Elegí el tipo'}</option>
+                {(tiposIt.data ?? []).map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nombre}
+                  </option>
+                ))}
+              </select>
+              {tiposIt.error && (
+                <span className="texto-chico alerta-error" role="alert">
+                  No se pudieron traer los tipos de informática.
+                </span>
+              )}
+            </label>
+          )}
           <label>
             Unidades
             {/* Enteras: cada una va a ser una ficha, y media amoladora no existe. */}
@@ -368,7 +400,7 @@ export function ModalNuevaOrden({
             type="button"
             className="btn btn-primario alta-renglon-boton"
             onClick={agregarEquipo}
-            disabled={equipoTexto.trim() === ''}
+            disabled={equipoTexto.trim() === '' || (esInformatica && !equipoItTipoId)}
           >
             <Plus className="icono" aria-hidden />
             Agregar

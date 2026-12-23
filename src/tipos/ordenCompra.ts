@@ -22,19 +22,24 @@ export const ETIQUETA_ESTADO_ORDEN: Record<EstadoOrdenCompra, string> = {
   ANULADA: 'Anulada',
 };
 
-/** Una maquina de planta, o una herramienta que merece ficha propia. */
-export const CLASIFICACIONES_EQUIPO = ['EQUIPO', 'HERRAMIENTA'] as const;
+/**
+ * Una maquina de planta, una herramienta que merece ficha propia, o un equipo
+ * de informática (PC, impresora…), que al llegar se da de alta en Informática.
+ */
+export const CLASIFICACIONES_EQUIPO = ['EQUIPO', 'HERRAMIENTA', 'INFORMATICA'] as const;
 export type ClasificacionEquipo = (typeof CLASIFICACIONES_EQUIPO)[number];
 
 export const ETIQUETA_CLASIFICACION: Record<ClasificacionEquipo, string> = {
   EQUIPO: 'Equipo',
   HERRAMIENTA: 'Herramienta',
+  INFORMATICA: 'Equipo de informática',
 };
 
 /** En plural, para las pestanias y los titulos de listas. */
 export const ETIQUETA_CLASIFICACION_PLURAL: Record<ClasificacionEquipo, string> = {
   EQUIPO: 'Equipos',
   HERRAMIENTA: 'Herramientas',
+  INFORMATICA: 'Informática',
 };
 
 export interface RenglonOrden {
@@ -52,6 +57,10 @@ export interface RenglonOrden {
   /** Que equipo se compra, cuando el renglon no es de material. */
   descripcionEquipo: string | null;
   clasificacion: ClasificacionEquipo | null;
+  /** El tipo de informática (PC, impresora…), si el renglón es INFORMATICA. */
+  equipoItTipoNombre?: string | null;
+  /** Las fichas de informática que se dieron de alta al recibirlo. */
+  equiposItGenerados?: { id: string; nombre: string }[];
   /** Lo que ya llegó, sumando las entregas. */
   cantidadRecibida: number;
   /** Lo que falta entregar. */
@@ -145,6 +154,8 @@ export interface RenglonInput {
   materialId?: string;
   descripcionEquipo?: string;
   clasificacion?: ClasificacionEquipo;
+  /** Obligatorio si la clasificación es INFORMATICA: el tipo del catálogo de informática. */
+  equipoItTipoId?: string;
   cantidad: number;
   precioUnitario?: number;
   notas?: string;
