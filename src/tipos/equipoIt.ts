@@ -87,6 +87,11 @@ export interface EquipoIt {
   /** Quién tiene el equipo. Es un responsable, NO un usuario del sistema. */
   responsableId: string | null;
   responsableNombre: string | null;
+  /**
+   * Lo que se compró, numerado («Notebook Lenovo (1 de 2)»), si llegó con una
+   * orden de compra. Es su nombre mientras no tenga marca, modelo ni código.
+   */
+  descripcionCompra?: string | null;
   /** La orden de compra con la que llegó, si se dio de alta al recibirla. */
   compra: { ordenId: string; numero: string } | null;
   creadoEn: string;

@@ -1,7 +1,7 @@
-import QRCode from 'qrcode';
-import type { Equipo } from '@/tipos/equipo';
-import type { EquipoIt } from '@/tipos/equipoIt';
-import type { Material } from '@/tipos/material';
+import QRCode from "qrcode";
+import type { Equipo } from "@/tipos/equipo";
+import type { EquipoIt } from "@/tipos/equipoIt";
+import type { Material } from "@/tipos/material";
 
 /**
  * Etiquetas con código QR para pegar en las máquinas.
@@ -26,17 +26,22 @@ import type { Material } from '@/tipos/material';
  */
 export function baseDeLasEtiquetas(): string {
   const configurada = import.meta.env.VITE_URL_PUBLICA as string | undefined;
-  return (configurada?.trim() || window.location.origin).replace(/\/+$/, '');
+  return (configurada?.trim() || window.location.origin).replace(/\/+$/, "");
 }
 
 /** Una dirección que solo funciona en la computadora que la generó. */
 export function esDireccionLocal(url: string): boolean {
-  return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:|\/|$)/i.test(url);
+  return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:|\/|$)/i.test(
+    url,
+  );
 }
 
 /** A dónde apunta el QR de un equipo. */
-export function urlDeLaFicha(equipoId: string, origen = baseDeLasEtiquetas()): string {
-  return `${origen.replace(/\/+$/, '')}/equipos?equipo=${equipoId}`;
+export function urlDeLaFicha(
+  equipoId: string,
+  origen = baseDeLasEtiquetas(),
+): string {
+  return `${origen.replace(/\/+$/, "")}/equipos?equipo=${equipoId}`;
 }
 
 /**
@@ -46,8 +51,11 @@ export function urlDeLaFicha(equipoId: string, origen = baseDeLasEtiquetas()): s
  * contra otra pantalla. La palabra "it" en la dirección es lo que después deja
  * distinguir las dos etiquetas al escanearlas (ver `leerEscaneo`).
  */
-export function urlDeLaFichaEquipoIt(equipoId: string, origen = baseDeLasEtiquetas()): string {
-  return `${origen.replace(/\/+$/, '')}/equipos-it?equipo=${equipoId}`;
+export function urlDeLaFichaEquipoIt(
+  equipoId: string,
+  origen = baseDeLasEtiquetas(),
+): string {
+  return `${origen.replace(/\/+$/, "")}/equipos-it?equipo=${equipoId}`;
 }
 
 /**
@@ -56,8 +64,11 @@ export function urlDeLaFichaEquipoIt(equipoId: string, origen = baseDeLasEtiquet
  * La ficha del material es una página propia, no un parámetro sobre el listado
  * como en los equipos, así que la dirección es más directa.
  */
-export function urlDeLaFichaMaterial(materialId: string, origen = baseDeLasEtiquetas()): string {
-  return `${origen.replace(/\/+$/, '')}/materiales/${materialId}`;
+export function urlDeLaFichaMaterial(
+  materialId: string,
+  origen = baseDeLasEtiquetas(),
+): string {
+  return `${origen.replace(/\/+$/, "")}/materiales/${materialId}`;
 }
 
 /**
@@ -74,13 +85,13 @@ export function urlDeLaFichaMaterial(materialId: string, origen = baseDeLasEtiqu
 export function qrComoImagen(
   texto: string,
   lado = 320,
-  correccion: 'H' | 'M' = 'H',
+  correccion: "H" | "M" = "H",
 ): Promise<string> {
   return QRCode.toDataURL(texto, {
     errorCorrectionLevel: correccion,
     margin: 1,
     width: lado,
-    color: { dark: '#000000', light: '#ffffff' },
+    color: { dark: "#000000", light: "#ffffff" },
   });
 }
 
@@ -101,17 +112,33 @@ export interface FormatoEtiqueta {
   cuerpoSub: number;
 }
 
-export const FORMATOS: Record<'equipo' | 'material', FormatoEtiqueta> = {
-  equipo: { ancho: 60, alto: 34, qr: 26, columnas: 3, cuerpoNombre: 10, cuerpoSub: 8 },
+export const FORMATOS: Record<"equipo" | "material", FormatoEtiqueta> = {
+  equipo: {
+    ancho: 60,
+    alto: 34,
+    qr: 26,
+    columnas: 3,
+    cuerpoNombre: 10,
+    cuerpoSub: 8,
+  },
   // 80 × 27 entra en una caja de 85 × 30 con unos dos milímetros y medio de
   // aire por lado, que es lo que hace falta para pegarla sin pelearse.
-  material: { ancho: 80, alto: 27, qr: 22, columnas: 2, cuerpoNombre: 11, cuerpoSub: 9 },
+  material: {
+    ancho: 80,
+    alto: 27,
+    qr: 22,
+    columnas: 2,
+    cuerpoNombre: 11,
+    cuerpoSub: 9,
+  },
 };
 
 /** Cuántas etiquetas de este formato entran en una hoja A4 con margen de 10 mm. */
 export function etiquetasPorHoja(formato: FormatoEtiqueta): number {
   const SEPARACION = 4;
-  const filas = Math.floor((297 - 20 + SEPARACION) / (formato.alto + SEPARACION));
+  const filas = Math.floor(
+    (297 - 20 + SEPARACION) / (formato.alto + SEPARACION),
+  );
   return filas * formato.columnas;
 }
 
@@ -139,7 +166,7 @@ export async function armarEtiquetas(
     equipos.map(async (equipo) => ({
       // Corrección alta: la etiqueta de una máquina se ensucia con grasa y se
       // raya, y con `H` sigue leyéndose con hasta un 30% de la superficie tapada.
-      qr: await qrComoImagen(urlDeLaFicha(equipo.id, origen), 320, 'H'),
+      qr: await qrComoImagen(urlDeLaFicha(equipo.id, origen), 320, "H"),
       titulo: equipo.nombre,
       subtitulo: equipo.ubicacionNombre,
       pie: equipo.codigoInterno,
@@ -156,7 +183,7 @@ export async function armarEtiquetas(
  */
 function unidadQueAporta(unidad: string | null | undefined): string | null {
   if (!unidad) return null;
-  return unidad.trim().toLowerCase() === 'unidad' ? null : unidad;
+  return unidad.trim().toLowerCase() === "unidad" ? null : unidad;
 }
 
 /**
@@ -179,7 +206,11 @@ export async function armarEtiquetasMateriales(
 ): Promise<Etiqueta[]> {
   return Promise.all(
     materiales.map(async (material) => ({
-      qr: await qrComoImagen(urlDeLaFichaMaterial(material.id, origen), 320, 'M'),
+      qr: await qrComoImagen(
+        urlDeLaFichaMaterial(material.id, origen),
+        320,
+        "M",
+      ),
       titulo: material.nombre,
       subtitulo: material.categoriaNombre,
       pie: unidadQueAporta(material.unidadNombre),
@@ -204,7 +235,7 @@ export async function armarEtiquetasEquiposIt(
 ): Promise<Etiqueta[]> {
   return Promise.all(
     equipos.map(async (equipo) => ({
-      qr: await qrComoImagen(urlDeLaFichaEquipoIt(equipo.id, origen), 320, 'M'),
+      qr: await qrComoImagen(urlDeLaFichaEquipoIt(equipo.id, origen), 320, "M"),
       titulo: nombreDeEquipoIt(equipo),
       subtitulo: equipo.ubicacionNombre,
       pie: equipo.codigoInterno,
@@ -223,18 +254,30 @@ export function nombreDeEquipoIt(e: {
   marcaNombre?: string | null;
   modeloNombre?: string | null;
   codigoInterno?: string | null;
+  /** Lo que se compró, numerado, si entró por una orden de compra. */
+  descripcionCompra?: string | null;
   tipoNombre?: string | null;
 }): string {
-  const marcaYModelo = [e.marcaNombre, e.modeloNombre].filter(Boolean).join(' ');
-  return marcaYModelo || e.codigoInterno || e.tipoNombre || 'Equipo sin identificar';
+  const marcaYModelo = [e.marcaNombre, e.modeloNombre]
+    .filter(Boolean)
+    .join(" ");
+  // REGRESION: dos notebooks de la misma compra, sin marca ni código, se
+  // llamaban las dos «Notebook». Lo que se compró va antes que el tipo.
+  return (
+    marcaYModelo ||
+    e.codigoInterno ||
+    e.descripcionCompra ||
+    e.tipoNombre ||
+    "Equipo sin identificar"
+  );
 }
 
 function escapar(texto: string): string {
   return texto
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 /**
@@ -252,24 +295,24 @@ export function imprimirEtiquetas(
   etiquetas: Etiqueta[],
   formato: FormatoEtiqueta = FORMATOS.equipo,
 ): boolean {
-  const ventana = window.open('', '_blank', 'width=900,height=700');
+  const ventana = window.open("", "_blank", "width=900,height=700");
   if (!ventana) return false;
 
   const celdas = etiquetas
     .map(({ qr, titulo, subtitulo, pie }) => {
-      const sub = subtitulo ? escapar(subtitulo) : '';
-      const abajo = pie ? escapar(pie) : '';
+      const sub = subtitulo ? escapar(subtitulo) : "";
+      const abajo = pie ? escapar(pie) : "";
       return `
       <div class="etiqueta">
         <img src="${qr}" alt="Código QR de ${escapar(titulo)}">
         <div class="datos">
           <p class="nombre">${escapar(titulo)}</p>
-          ${sub ? `<p class="sector">${sub}</p>` : ''}
-          ${abajo ? `<p class="codigo">${abajo}</p>` : ''}
+          ${sub ? `<p class="sector">${sub}</p>` : ""}
+          ${abajo ? `<p class="codigo">${abajo}</p>` : ""}
         </div>
       </div>`;
     })
-    .join('');
+    .join("");
 
   ventana.document.write(`<!doctype html>
 <html lang="es">
