@@ -1,5 +1,9 @@
 # Configuración de pnpm. Desde la 11 vive acá y no en el package.json.
 
+# Con un Node que no cumpla `engines` del package.json (24.x), la instalación
+# se corta en vez de avisar. Reemplaza al engine-strict del viejo .npmrc.
+engineStrict: true
+
 # Los scripts que corren al instalar un paquete, decididos uno por uno. pnpm
 # corta la instalación si aparece uno sin decidir: nada corre sin que alguien
 # lo haya mirado. Lo que se autoriza va con la versión exacta, para volver a
