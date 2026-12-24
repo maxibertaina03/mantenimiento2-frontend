@@ -5,7 +5,7 @@
  * Usa nombres reales del depósito, incluido el más largo que hay, que es el
  * caso que decide si el cuerpo de letra entra o no.
  *
- *   npm run muestra:etiquetas
+ *   pnpm run muestra:etiquetas
  *   (abre dist-muestra/etiquetas-materiales.html e imprimí a escala 100%)
  */
 import { mkdirSync, writeFileSync } from 'fs';

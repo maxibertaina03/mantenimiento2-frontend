@@ -32,9 +32,9 @@ verde (lint, tests y build), también para el administrador.
 
    ```bash
    # en el repo de la API: npm run local:api
-   npm run dev       # contra http://localhost:3000/api (.env.local)
-   npm test
-   npm run build
+   pnpm run dev      # contra http://localhost:3000/api (.env.local)
+   pnpm test
+   pnpm run build
    ```
 
 3. **Que lo apruebe quien lo pidió.** No alcanza con que los tests pasen: los
@@ -121,23 +121,34 @@ node scripts/verificar-commits.mjs origin/develop..HEAD
 
 ## Las dependencias
 
+Se instalan con **pnpm**, en la versión de `packageManager` del `package.json`.
+Con npm la instalación se corta a propósito (`scripts/solo-pnpm.mjs`): armaría
+otro lock y no respetaría las decisiones de abajo.
+
+```bash
+npx -y pnpm@12.30.1 install                # o `pnpm install`, si ya lo tenés
+pnpm add <paquete>                         # agrega uno (y lo anota en pnpm-lock.yaml)
+```
+
+pnpm no instala una versión publicada hace menos de un día (`minimumReleaseAge`):
+si recién salió, esperá o elegí la anterior.
+
 Algunos paquetes corren un script al instalarse (`preinstall`, `install` o
-`postinstall`). Cada uno está decidido en `allowScripts` del `package.json`: `true`
-lo deja correr y `false` no. Hoy:
+`postinstall`). Cada uno está decidido en `allowBuilds` de `pnpm-workspace.yaml`:
+`true` lo deja correr y `false` no. Hoy:
 
 - **Corre:** `esbuild`, que deja listo el binario con el que Vite compila.
 - **No corre:** `@clerk/shared` (solo avisa de la telemetría de Clerk),
   `core-js` y `tesseract.js` (solo muestran pedidos de donación).
 
-Las autorizaciones van con la versión exacta. Si al agregar o subir un paquete
-aparece uno sin decidir, el CI frena («Scripts de instalación revisados»). Antes
-de autorizarlo, mirá qué hace el script en `node_modules/<paquete>/package.json`:
+Las autorizaciones van con la versión exacta (`esbuild@0.28.2: true`). Si al
+agregar o subir un paquete aparece uno sin decidir, `pnpm install` falla
+(`ERR_PNPM_IGNORED_BUILDS`) acá y en el CI. Antes de autorizarlo, mirá qué hace el
+script en `node_modules/<paquete>/package.json` y agregalo a mano en `allowBuilds`:
 
 ```bash
-npx -y npm@11.19.0 install-scripts ls                 # qué falta decidir
-npx -y npm@11.19.0 install-scripts approve <paquete>  # lo deja correr
-npx -y npm@11.19.0 install-scripts deny <paquete>     # no lo deja correr
-node scripts/verificar-scripts-de-instalacion.mjs     # lo mismo que mira el CI
+pnpm ignored-builds                                 # qué falta decidir
+node scripts/verificar-scripts-de-instalacion.mjs   # lo mismo que mira el CI
 ```
 
 ## Las versiones
@@ -153,7 +164,7 @@ Cada vez que algo llega a producción se marca una versión `vMAYOR.MENOR.PARCHE
 
 Los dos repos se versionan por separado. En el mismo pull request:
 
-1. `npm version <nueva> --no-git-tag-version` (actualiza `package.json` y el lock);
+1. la versión nueva en `version` del `package.json` (`pnpm-lock.yaml` no la guarda);
 2. una entrada nueva arriba de todo en `CHANGELOG.md`, con lo que cambió **para
    quien usa el sistema**, no la lista de commits.
 
@@ -167,9 +178,9 @@ existe y falla.
 
 ## Antes de mergear a `main`
 
-- [ ] Los tests pasan (`npm test`)
-- [ ] Compila (`npx tsc -b` y `npm run build`)
-- [ ] Sin errores de lint (`npx eslint . --ext ts,tsx`)
+- [ ] Los tests pasan (`pnpm test`)
+- [ ] Compila (`pnpm run build`, que corre `tsc -b` y Vite)
+- [ ] Sin errores de lint (`pnpm run lint`)
 - [ ] Probado a mano en el navegador contra el backend local
 - [ ] Probado en pantalla de celular: el sistema se usa desde el teléfono
 - [ ] Si depende del backend, ese cambio ya está en producción

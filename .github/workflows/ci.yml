@@ -38,25 +38,30 @@ jobs:
           fi
           node scripts/verificar-commits.mjs "$DESDE..$HASTA"
 
-      - uses: actions/setup-node@v4
+      # pnpm y Node en un paso. La acción va fijada por SHA (es v3.1.2): un tag
+      # se puede mover, un commit no. La versión de pnpm sale de packageManager
+      # de package.json, la misma que usan Vercel y la máquina de cada uno.
+      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
         with:
-          node-version: '24'
-          cache: npm
+          runtime: node@24
+          cache: true
 
       - name: Instalar dependencias
-        run: npm ci
+        # --frozen-lockfile: si pnpm-lock.yaml no coincide con package.json, falla
+        # en vez de arreglarlo solo.
+        run: pnpm install --frozen-lockfile
 
       - name: Scripts de instalación revisados
         run: node scripts/verificar-scripts-de-instalacion.mjs
 
       - name: Revisar el código (lint)
-        run: npx eslint . --ext ts,tsx
+        run: pnpm exec eslint . --ext ts,tsx
 
       - name: Tests
-        run: npx vitest run
+        run: pnpm exec vitest run
 
       - name: Compilar (tsc + vite build)
-        run: npm run build
+        run: pnpm run build
         env:
           # El build exige VITE_API_URL (vite.config.ts): sin ella publicaría un
           # sitio apuntando a localhost. Este build solo se compila, no se

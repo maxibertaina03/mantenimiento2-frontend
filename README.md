@@ -54,14 +54,15 @@ docs/manual/          el manual para la gente que usa el sistema (y cómo regene
 
 ## Levantarlo en una máquina
 
-Hace falta **Node 24** con **npm 11.19 o más nuevo** (`npm install -g npm@11.19.1`). npm se niega a instalar con
-una versión más vieja: el `package-lock.json` que arma no coincide con el del CI y `npm ci` falla en
-GitHub aunque acá ande. Y la API corriendo en local (ver su README).
+Hace falta **Node 24** y **pnpm 12** (la versión exacta está en `packageManager` del
+`package.json`; con `npx -y pnpm@12.30.1` no hace falta instalarlo). Con npm la
+instalación se corta a propósito: ver «Las dependencias» en CONTRIBUTING.md. Y la API
+corriendo en local (ver su README).
 
 ```bash
-npm ci
+npx -y pnpm@12.30.1 install --frozen-lockfile
 cp .env.example .env.local      # VITE_API_URL=http://localhost:3000/api
-npm run dev                     # http://localhost:5173
+pnpm run dev                    # http://localhost:5173
 ```
 
 Sin `VITE_CLERK_PUBLISHABLE_KEY` corre sin login; en ese caso la API tiene que tener
@@ -70,9 +71,9 @@ Sin `VITE_CLERK_PUBLISHABLE_KEY` corre sin login; en ese caso la API tiene que t
 ## Tests
 
 ```bash
-npm test          # pantallas y componentes, como los usa una persona
-npm run lint
-npm run build     # tsc + vite
+pnpm test        # pantallas y componentes, como los usa una persona
+pnpm run lint
+pnpm run build   # tsc + vite
 ```
 
 El CI corre los tres en cada push y pull request.
