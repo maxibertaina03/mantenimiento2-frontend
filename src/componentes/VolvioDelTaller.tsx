@@ -1,10 +1,10 @@
-import { Check } from 'lucide-react';
-import { useState } from 'react';
-import { useCerrarOrdenTrabajo } from '@/api/ordenesTrabajo';
-import type { OrdenTrabajo } from '@/tipos/ordenTrabajo';
-import { CampoNumero } from './CampoNumero';
-import { MensajeError } from './Estados';
-import { Modal } from './Modal';
+import { Check } from "lucide-react";
+import { useState } from "react";
+import { useCerrarOrdenTrabajo } from "@/api/ordenesTrabajo";
+import type { OrdenTrabajo } from "@/tipos/ordenTrabajo";
+import { CampoNumero } from "./CampoNumero";
+import { MensajeError } from "./Estados";
+import { Modal } from "./Modal";
 
 /**
  * El equipo volvió del taller de afuera: se cierra la orden con lo que hizo
@@ -21,8 +21,8 @@ export function VolvioDelTaller({
   onCerrar: () => void;
 }) {
   const cerrar = useCerrarOrdenTrabajo();
-  const [resolucion, setResolucion] = useState('');
-  const [comprobante, setComprobante] = useState('');
+  const [resolucion, setResolucion] = useState("");
+  const [comprobante, setComprobante] = useState("");
   const [costo, setCosto] = useState<number | undefined>(undefined);
 
   const confirmar = async (e: React.FormEvent) => {
@@ -41,11 +41,18 @@ export function VolvioDelTaller({
   };
 
   return (
-    <Modal titulo={`Volvió del taller · ${orden.numero}`} abierto onCerrar={onCerrar}>
+    <Modal
+      titulo={`Volvió del taller · ${orden.numero}`}
+      abierto
+      onCerrar={onCerrar}
+    >
       <form className="formulario-modal" onSubmit={confirmar}>
         <p>
-          <strong>{orden.equipoNombre ?? orden.equipoItNombre ?? 'El equipo'}</strong> vuelve de{' '}
-          <strong>{orden.proveedorNombre ?? 'el taller'}</strong>: {orden.titulo}.
+          <strong>
+            {orden.equipoNombre ?? orden.equipoItNombre ?? "El equipo"}
+          </strong>{" "}
+          vuelve de <strong>{orden.proveedorNombre ?? "el taller"}</strong>:{" "}
+          {orden.titulo}.
         </p>
 
         <label className="campo">
@@ -83,8 +90,10 @@ export function VolvioDelTaller({
         </div>
 
         <p className="texto-suave texto-chico">
-          La orden se cierra y queda en el historial del equipo. Si el equipo figuraba «En
-          reparación» por este trabajo, vuelve a «Operativo».
+          La orden se cierra y queda en el historial del equipo.{" "}
+          {orden.equipoItId
+            ? "Si figuraba «En reparación» por este trabajo, vuelve a «En uso», o a «En depósito» si no lo tiene nadie."
+            : "Si el equipo figuraba «En reparación» por este trabajo, vuelve a «Operativo»."}
         </p>
 
         {cerrar.error && <MensajeError error={cerrar.error} />}
@@ -96,10 +105,10 @@ export function VolvioDelTaller({
           <button
             type="submit"
             className="btn btn-primario"
-            disabled={cerrar.isPending || resolucion.trim() === ''}
+            disabled={cerrar.isPending || resolucion.trim() === ""}
           >
             <Check className="icono" aria-hidden />
-            {cerrar.isPending ? 'Cerrando…' : 'Volvió: cerrar la orden'}
+            {cerrar.isPending ? "Cerrando…" : "Volvió: cerrar la orden"}
           </button>
         </div>
       </form>
