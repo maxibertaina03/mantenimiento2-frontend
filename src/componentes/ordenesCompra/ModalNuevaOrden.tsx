@@ -1,22 +1,32 @@
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
-import { useCrearOrden, useEmitirOrdenPorId, useSolicitantes } from '@/api/ordenesCompra';
-import { useUsuarioActual } from '@/api/usuarios';
-import { CampoNumero } from '@/componentes/CampoNumero';
-import { ComboMaterial } from '@/componentes/ComboMaterial';
-import { NuevoMaterialRapido } from '@/componentes/NuevoMaterialRapido';
-import { ComboProveedor } from '@/componentes/ComboProveedor';
-import { MensajeError } from '@/componentes/Estados';
-import { Modal } from '@/componentes/Modal';
-import { useTraerMaterial } from '@/api/materiales';
-import { useTiposEquipo } from '@/api/equiposIt';
-import { useEscaneoSuelto } from '@/lib/escaneo';
-import { descargarPdfOrdenCompra } from '@/lib/pdfOrdenCompra';
-import { CLASIFICACIONES_EQUIPO, ETIQUETA_CLASIFICACION } from '@/tipos/ordenCompra';
-import type { ClasificacionEquipo, OrdenCompra } from '@/tipos/ordenCompra';
-import type { Material } from '@/tipos/material';
-import { renglonesParaEnviar, type RenglonBorrador } from '@/lib/renglonesOrden';
-import { moneda } from './formato';
+import { Plus } from "lucide-react";
+import { useState } from "react";
+import {
+  useCrearOrden,
+  useEmitirOrdenPorId,
+  useSolicitantes,
+} from "@/api/ordenesCompra";
+import { useUsuarioActual } from "@/api/usuarios";
+import { CampoNumero } from "@/componentes/CampoNumero";
+import { ComboMaterial } from "@/componentes/ComboMaterial";
+import { NuevoMaterialRapido } from "@/componentes/NuevoMaterialRapido";
+import { ComboProveedor } from "@/componentes/ComboProveedor";
+import { MensajeError } from "@/componentes/Estados";
+import { Modal } from "@/componentes/Modal";
+import { useTraerMaterial } from "@/api/materiales";
+import { useTiposEquipo } from "@/api/equiposIt";
+import { useEscaneoSuelto } from "@/lib/escaneo";
+import { descargarPdfOrdenCompra } from "@/lib/pdfOrdenCompra";
+import {
+  CLASIFICACIONES_EQUIPO,
+  ETIQUETA_CLASIFICACION,
+} from "@/tipos/ordenCompra";
+import type { ClasificacionEquipo, OrdenCompra } from "@/tipos/ordenCompra";
+import type { Material } from "@/tipos/material";
+import {
+  renglonesParaEnviar,
+  type RenglonBorrador,
+} from "@/lib/renglonesOrden";
+import { moneda } from "./formato";
 
 export function ModalNuevaOrden({
   abierto,
@@ -28,28 +38,33 @@ export function ModalNuevaOrden({
   /** Se llama tras imprimir, para ofrecer el envío al proveedor. */
   onEnviar?: (orden: OrdenCompra) => void;
 }) {
-  const [proveedorId, setProveedorId] = useState('');
-  const [observaciones, setObservaciones] = useState('');
+  const [proveedorId, setProveedorId] = useState("");
+  const [observaciones, setObservaciones] = useState("");
   // Para qué se compra: obligatorio e interno (no sale impreso).
-  const [motivo, setMotivo] = useState('');
+  const [motivo, setMotivo] = useState("");
   // Quién la pidió. Sin elegir, quien la carga.
   const [pedidaPor, setPedidaPor] = useState<string | null>(null);
   const { data: yo } = useUsuarioActual();
   const { data: solicitantes } = useSolicitantes(abierto);
   const listaSolicitantes = Array.isArray(solicitantes) ? solicitantes : [];
-  const pedidaPorElegida = pedidaPor ?? yo?.id ?? '';
-  const sinMotivo = motivo.trim() === '';
+  const pedidaPorElegida = pedidaPor ?? yo?.id ?? "";
+  const sinMotivo = motivo.trim() === "";
   const [renglones, setRenglones] = useState<RenglonBorrador[]>([]);
 
   // El alta de un equipo o herramienta, que va por un camino aparte del pañol.
-  const [equipoTexto, setEquipoTexto] = useState('');
-  const [equipoClase, setEquipoClase] = useState<ClasificacionEquipo>('HERRAMIENTA');
-  const [equipoCantidad, setEquipoCantidad] = useState<number | undefined>(undefined);
-  const [equipoPrecio, setEquipoPrecio] = useState<number | undefined>(undefined);
+  const [equipoTexto, setEquipoTexto] = useState("");
+  const [equipoClase, setEquipoClase] =
+    useState<ClasificacionEquipo>("HERRAMIENTA");
+  const [equipoCantidad, setEquipoCantidad] = useState<number | undefined>(
+    undefined,
+  );
+  const [equipoPrecio, setEquipoPrecio] = useState<number | undefined>(
+    undefined,
+  );
   // Un equipo de informática llega a Informática, y ahí el tipo es obligatorio
   // (decide si lleva procesador, RAM y disco): se pide ya al comprarlo.
-  const [equipoItTipoId, setEquipoItTipoId] = useState('');
-  const esInformatica = equipoClase === 'INFORMATICA';
+  const [equipoItTipoId, setEquipoItTipoId] = useState("");
+  const esInformatica = equipoClase === "INFORMATICA";
   const tiposIt = useTiposEquipo(true, esInformatica);
 
   // Renglón que se está armando.
@@ -61,16 +76,18 @@ export function ModalNuevaOrden({
   const [cantidad, setCantidad] = useState<number | undefined>(undefined);
   const [precio, setPrecio] = useState<number | undefined>(undefined);
   /** Lo último que pasó al agregar, para que se vea que el escaneo entró. */
-  const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(null);
+  const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(
+    null,
+  );
 
   const traerMaterial = useTraerMaterial();
   const crear = useCrearOrden();
   const emitir = useEmitirOrdenPorId();
 
   const limpiar = () => {
-    setProveedorId('');
-    setObservaciones('');
-    setMotivo('');
+    setProveedorId("");
+    setObservaciones("");
+    setMotivo("");
     setPedidaPor(null);
     setRenglones([]);
     setMaterial(null);
@@ -118,7 +135,10 @@ export function ModalNuevaOrden({
     try {
       sumarMaterial(await traerMaterial(id));
     } catch {
-      setAviso({ texto: 'Ese código no es de ningún material del sistema.', error: true });
+      setAviso({
+        texto: "Ese código no es de ningún material del sistema.",
+        error: true,
+      });
     }
   };
 
@@ -126,8 +146,11 @@ export function ModalNuevaOrden({
   // un renglón— o en ningún lado, este enganche lo levanta igual en vez de
   // perderlo, y de paso frena el Enter para que no apriete ese botón.
   useEscaneoSuelto(abierto, (escaneo) => {
-    if (escaneo.clase === 'equipo') {
-      setAviso({ texto: 'Ese QR es de un equipo, no de un material.', error: true });
+    if (escaneo.clase === "equipo") {
+      setAviso({
+        texto: "Ese QR es de un equipo, no de un material.",
+        error: true,
+      });
       return;
     }
     void usarEscaneo(escaneo.id);
@@ -154,9 +177,11 @@ export function ModalNuevaOrden({
    */
   const agregarEquipo = () => {
     const descripcion = equipoTexto.trim();
-    if (descripcion === '') return;
+    if (descripcion === "") return;
     if (esInformatica && !equipoItTipoId) return;
-    const tipoIt = esInformatica ? tiposIt.data?.find((t) => t.id === equipoItTipoId) : undefined;
+    const tipoIt = esInformatica
+      ? tiposIt.data?.find((t) => t.id === equipoItTipoId)
+      : undefined;
 
     setRenglones((rs) => [
       ...rs,
@@ -168,14 +193,16 @@ export function ModalNuevaOrden({
         descripcionEquipo: descripcion,
         clasificacion: equipoClase,
         ...(esInformatica ? { equipoItTipoId } : {}),
-        materialNombre: tipoIt ? `${descripcion} (${tipoIt.nombre})` : descripcion,
-        unidad: equipoClase === 'HERRAMIENTA' ? 'herramienta' : 'equipo',
+        materialNombre: tipoIt
+          ? `${descripcion} (${tipoIt.nombre})`
+          : descripcion,
+        unidad: equipoClase === "HERRAMIENTA" ? "herramienta" : "equipo",
         cantidad: equipoCantidad,
         precioUnitario: equipoPrecio,
       },
     ]);
     setAviso({ texto: `Agregado: ${descripcion}`, error: false });
-    setEquipoTexto('');
+    setEquipoTexto("");
     setEquipoCantidad(undefined);
     setEquipoPrecio(undefined);
   };
@@ -185,15 +212,24 @@ export function ModalNuevaOrden({
 
   /** La cantidad y el precio se editan en la tabla, que es donde se completan. */
   const cambiarRenglon = (clave: string, cambio: Partial<RenglonBorrador>) =>
-    setRenglones((rs) => rs.map((r) => (r.clave === clave ? { ...r, ...cambio } : r)));
+    setRenglones((rs) =>
+      rs.map((r) => (r.clave === clave ? { ...r, ...cambio } : r)),
+    );
 
   /** Los que entraron escaneados y todavía esperan que alguien ponga cuánto. */
-  const sinCantidad = renglones.filter((r) => r.cantidad === undefined || r.cantidad <= 0);
+  const sinCantidad = renglones.filter(
+    (r) => r.cantidad === undefined || r.cantidad <= 0,
+  );
 
   const total =
     renglones.length > 0 &&
-    renglones.every((r) => r.cantidad !== undefined && r.precioUnitario !== undefined)
-      ? renglones.reduce((s, r) => s + (r.cantidad ?? 0) * (r.precioUnitario ?? 0), 0)
+    renglones.every(
+      (r) => r.cantidad !== undefined && r.precioUnitario !== undefined,
+    )
+      ? renglones.reduce(
+          (s, r) => s + (r.cantidad ?? 0) * (r.precioUnitario ?? 0),
+          0,
+        )
       : null;
 
   const enviar = async (e: React.FormEvent) => {
@@ -204,7 +240,9 @@ export function ModalNuevaOrden({
       proveedorId,
       motivo: motivo.trim(),
       // Solo si la pidió otro: si no, el servidor pone a quien la carga.
-      ...(pedidaPorElegida && pedidaPorElegida !== yo?.id ? { pedidaPorId: pedidaPorElegida } : {}),
+      ...(pedidaPorElegida && pedidaPorElegida !== yo?.id
+        ? { pedidaPorId: pedidaPorElegida }
+        : {}),
       observaciones: observaciones || undefined,
       renglones: renglonesParaEnviar(renglones),
     });
@@ -217,10 +255,10 @@ export function ModalNuevaOrden({
     const imprimir = confirm(
       [
         `Orden ${orden.numero} creada.`,
-        '',
-        '¿Imprimir y enviar al proveedor?',
-        'Se descarga el PDF y la orden queda pendiente de recibo.',
-      ].join('\n'),
+        "",
+        "¿Imprimir y enviar al proveedor?",
+        "Se descarga el PDF y la orden queda pendiente de recibo.",
+      ].join("\n"),
     );
     if (!imprimir) return;
 
@@ -232,11 +270,16 @@ export function ModalNuevaOrden({
   };
 
   return (
-    <Modal titulo="Nueva orden de compra" abierto={abierto} tamano="ancho" onCerrar={onCerrar}>
+    <Modal
+      titulo="Nueva orden de compra"
+      abierto={abierto}
+      tamano="ancho"
+      onCerrar={onCerrar}
+    >
       <form onSubmit={enviar} className="formulario-modal">
         <label className="campo">
           Proveedor *
-          <ComboProveedor onCambio={(p) => setProveedorId(p?.id ?? '')} />
+          <ComboProveedor onCambio={(p) => setProveedorId(p?.id ?? "")} />
         </label>
 
         <label className="campo">
@@ -257,7 +300,10 @@ export function ModalNuevaOrden({
         {listaSolicitantes.length > 0 && (
           <label className="campo">
             Pedida por
-            <select value={pedidaPorElegida} onChange={(e) => setPedidaPor(e.target.value)}>
+            <select
+              value={pedidaPorElegida}
+              onChange={(e) => setPedidaPor(e.target.value)}
+            >
               {!yo && <option value="">Yo</option>}
               {listaSolicitantes.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -277,8 +323,8 @@ export function ModalNuevaOrden({
                 estado interno y si no, seguiría mostrando el material anterior.
                 Solo ofrece materiales cargados en el sistema (busca en la API). */}
             <ComboMaterial
-              key={`material-${renglones.length}-${materialNuevo ?? ''}`}
-              materialId={materialNuevo ?? ''}
+              key={`material-${renglones.length}-${materialNuevo ?? ""}`}
+              materialId={materialNuevo ?? ""}
               onCambio={setMaterial}
               onCrear={setNombreACrear}
               // Escanear agrega el renglón directamente, sin cantidad. Es lo que
@@ -323,13 +369,19 @@ export function ModalNuevaOrden({
 
         <h3 className="subtitulo-form">Equipos y herramientas</h3>
         <p className="texto-suave texto-chico">
-          No llevan stock. Al cerrar la compra, cada unidad queda como una ficha aparte en
-          Equipos (o en Informática, si es una PC, una impresora…), para completarle el número
-          de serie y el resto. Las herramientas chicas y de consumo —brocas, llaves— van
-          arriba, como material.
+          No llevan stock. Al cerrar la compra, cada unidad queda como una ficha
+          aparte en Equipos (o en Informática, si es una PC, una impresora…),
+          para completarle el número de serie y el resto. Las herramientas
+          chicas y de consumo —brocas, llaves— van arriba, como material.
         </p>
 
-        <div className="panel alta-renglon alta-renglon-equipo">
+        <div
+          className={
+            esInformatica
+              ? "panel alta-renglon alta-renglon-equipo alta-renglon-equipo-it"
+              : "panel alta-renglon alta-renglon-equipo"
+          }
+        >
           <label className="alta-renglon-material">
             Qué se compra
             <input
@@ -344,7 +396,9 @@ export function ModalNuevaOrden({
             Qué es
             <select
               value={equipoClase}
-              onChange={(e) => setEquipoClase(e.target.value as ClasificacionEquipo)}
+              onChange={(e) =>
+                setEquipoClase(e.target.value as ClasificacionEquipo)
+              }
             >
               {CLASIFICACIONES_EQUIPO.map((c) => (
                 <option key={c} value={c}>
@@ -361,7 +415,9 @@ export function ModalNuevaOrden({
                 onChange={(e) => setEquipoItTipoId(e.target.value)}
                 disabled={!tiposIt.data}
               >
-                <option value="">{tiposIt.isLoading ? 'Cargando…' : 'Elegí el tipo'}</option>
+                <option value="">
+                  {tiposIt.isLoading ? "Cargando…" : "Elegí el tipo"}
+                </option>
                 {(tiposIt.data ?? []).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.nombre}
@@ -400,7 +456,9 @@ export function ModalNuevaOrden({
             type="button"
             className="btn btn-primario alta-renglon-boton"
             onClick={agregarEquipo}
-            disabled={equipoTexto.trim() === '' || (esInformatica && !equipoItTipoId)}
+            disabled={
+              equipoTexto.trim() === "" || (esInformatica && !equipoItTipoId)
+            }
           >
             <Plus className="icono" aria-hidden />
             Agregar
@@ -408,16 +466,19 @@ export function ModalNuevaOrden({
         </div>
 
         {aviso && (
-          <p className={aviso.error ? 'aviso-escaneo es-error' : 'aviso-escaneo'} role="status">
+          <p
+            className={aviso.error ? "aviso-escaneo es-error" : "aviso-escaneo"}
+            role="status"
+          >
             {aviso.texto}
           </p>
         )}
 
         {renglones.length === 0 && (
           <p className="texto-suave">
-            Escaneá el QR del material con la pistola y entra solo, uno atrás del otro. O
-            buscálo por nombre y tocá «Agregar». Las cantidades se cargan después, en la
-            tabla. La orden necesita al menos un material.
+            Escaneá el QR del material con la pistola y entra solo, uno atrás
+            del otro. O buscálo por nombre y tocá «Agregar». Las cantidades se
+            cargan después, en la tabla. La orden necesita al menos un material.
           </p>
         )}
 
@@ -441,8 +502,8 @@ export function ModalNuevaOrden({
                       data-etiqueta="Cantidad"
                       className={
                         r.cantidad === undefined
-                          ? 'celda-editable renglon-sin-cantidad'
-                          : 'celda-editable'
+                          ? "celda-editable renglon-sin-cantidad"
+                          : "celda-editable"
                       }
                     >
                       <CampoNumero
@@ -451,7 +512,9 @@ export function ModalNuevaOrden({
                         placeholder="0"
                         valor={r.cantidad}
                         aria-label={`Cantidad de ${r.materialNombre}`}
-                        onCambio={(c) => cambiarRenglon(r.clave, { cantidad: c })}
+                        onCambio={(c) =>
+                          cambiarRenglon(r.clave, { cantidad: c })
+                        }
                       />
                       <span className="texto-suave">{r.unidad}</span>
                     </td>
@@ -464,13 +527,16 @@ export function ModalNuevaOrden({
                         placeholder="opcional"
                         valor={r.precioUnitario}
                         aria-label={`Precio unitario de ${r.materialNombre}`}
-                        onCambio={(p) => cambiarRenglon(r.clave, { precioUnitario: p })}
+                        onCambio={(p) =>
+                          cambiarRenglon(r.clave, { precioUnitario: p })
+                        }
                       />
                     </td>
                     <td data-etiqueta="Subtotal">
-                      {r.cantidad !== undefined && r.precioUnitario !== undefined
+                      {r.cantidad !== undefined &&
+                      r.precioUnitario !== undefined
                         ? moneda(r.cantidad * r.precioUnitario)
-                        : '—'}
+                        : "—"}
                     </td>
                     <td className="celda-acciones">
                       <button
@@ -535,7 +601,7 @@ export function ModalNuevaOrden({
               sinCantidad.length > 0
             }
           >
-            {crear.isPending ? 'Creando…' : 'Crear orden'}
+            {crear.isPending ? "Creando…" : "Crear orden"}
           </button>
         </div>
       </form>
