@@ -4,6 +4,15 @@ Lo que cambia en cada versión de las pantallas, escrito para quien usa el siste
 sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones,
 [versionado semántico](https://semver.org/lang/es/) (ver [CONTRIBUTING.md](CONTRIBUTING.md#las-versiones)).
 
+## [1.31.1] — 2026-12-24
+
+Necesita la API 1.27.1.
+
+### Corregido
+- **Los equipos de informática comprados se distinguen por su nombre.** Dos notebooks de la misma compra, sin marca ni código, se veían las dos como «Notebook». Ahora se llaman como lo que se compró, numerado: «Notebook Lenovo ThinkPad (1 de 2)», en la orden de compra, en la ficha y en su etiqueta QR.
+- **«Volvió del taller» dice a qué estado vuelve una PC:** «En uso», o «En depósito» si no la tiene nadie. Antes decía «Operativo», que es el estado de las máquinas de planta.
+- **El renglón de un equipo de informática en una orden de compra entra en la pantalla de la computadora.** Con el tipo, eran seis campos en una fila: el tipo se veía como una letra y «Agregar» bajaba solo. Ahora va en dos filas: qué es, y cuánto.
+
 ## [1.31.0] — 2026-12-23
 
 Necesita la API 1.27.0.
