@@ -9,7 +9,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useComprobantes } from '@/api/comprobantes';
 import {
   useAnularOrden,
@@ -486,7 +486,29 @@ export function ModalDetalleOrden({
                       <tbody>
                         {orden.renglones.map((r) => (
                           <tr key={r.id}>
-                            <td data-etiqueta="Material">{nombreDelRenglon(r) ?? '—'}</td>
+                            <td data-etiqueta="Material">
+                              {nombreDelRenglon(r) ?? '—'}
+                              {r.equipoItTipoNombre && (
+                                <span className="texto-suave"> ({r.equipoItTipoNombre})</span>
+                              )}
+                              {/* Las PCs que llegaron con esta compra: quien ve
+                                  Informática va directo a la ficha. */}
+                              {r.equiposItGenerados && r.equiposItGenerados.length > 0 && (
+                                <ul className="texto-chico lista-simple">
+                                  {r.equiposItGenerados.map((e) => (
+                                    <li key={e.id}>
+                                      {puede(P.IT_VER) ? (
+                                        <Link to={`/equipos-it?equipo=${e.id}`} onClick={onCerrar}>
+                                          {e.nombre}
+                                        </Link>
+                                      ) : (
+                                        e.nombre
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </td>
                             <td data-etiqueta="Cantidad">
                               {formatearNumero(r.cantidad)} {r.unidad ?? ''}
                             </td>

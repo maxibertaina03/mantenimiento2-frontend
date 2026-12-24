@@ -33,6 +33,8 @@ export const P = {
   TRABAJOS_EDITAR: 'trabajos.editar',
   TRABAJOS_ELIMINAR: 'trabajos.eliminar',
   TRABAJOS_ASIGNAR: 'trabajos.asignar',
+  /** Abrir órdenes sobre equipos de informática y llevarlos al service, sin ver su ficha. */
+  TRABAJOS_INFORMATICA: 'trabajos.informatica',
   TAREAS_VER: 'tareas.ver',
   TAREAS_EDITAR: 'tareas.editar',
   TAREAS_ASIGNAR: 'tareas.asignar',

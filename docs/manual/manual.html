@@ -89,7 +89,7 @@
   <p>Cómo usar cada pantalla, para qué sirve y qué conviene cargar.
      Las imágenes son del sistema en funcionamiento, con los datos reales de la planta.</p>
   <div class="pie">
-    Versión de noviembre de 2026 · pantallas v1.18.0 · servidor v1.16.0 · Vista de administrador<br>
+    Versión de diciembre de 2026 · pantallas v1.31.0 · servidor v1.27.0 · Vista de administrador<br>
     mantenimiento2-frontend.vercel.app
   </div>
 </div>
@@ -396,6 +396,14 @@
       entran uno atrás del otro sin tocar el teclado. También se pueden pedir equipos y herramientas.</li>
     <li>Las cantidades y los precios se cargan en la tabla, y los precios pueden quedar para después.</li>
   </ul>
+
+  <h3>Comprar equipos de informática</h3>
+  <p>Una PC, una notebook o una impresora se pide en <strong>Equipos y herramientas</strong>, eligiendo
+    en «Qué es» <strong>Equipo de informática</strong> y su <strong>tipo</strong> (PC, notebook,
+    impresora…), que es obligatorio. Cuando llega, cada unidad queda dada de alta en
+    <strong>Equipos IT</strong>, «En depósito», numerada («1 de 3») y con la orden de compra anotada;
+    no aparece en los equipos de planta. Después informática le completa el número de serie, la
+    marca y a quién se le entrega. En el detalle de la orden se ven las fichas que se crearon.</p>
 </section>
 
 <section class="seguida">
@@ -561,6 +569,18 @@
   </ul>
   <p>Muchas órdenes nacen solas: al registrar un trabajo en la ficha de una máquina, al dar por
     hecho un service o una tarea del calendario, o al cerrar un pendiente sobre un equipo.</p>
+
+  <h3>Arreglar o mandar a reparar una PC</h3>
+  <p>Una orden también puede ser sobre <strong>un equipo de informática</strong>: una PC que no arranca,
+    una impresora trabada. Mantenimiento la abre sin necesitar acceso a Equipos IT: en «¿Sobre qué es?»
+    elige <strong>Un equipo de informática</strong> y lo busca por código, tipo o sector, o escanea
+    su QR. Solo ve qué equipo es y dónde está; las especificaciones y las contraseñas siguen siendo
+    de informática.</p>
+  <p>Si hay que llevarla a un service, se manda al taller como cualquier otra orden: mientras está
+    afuera, la PC figura <strong>En reparación</strong>, y cuando vuelve queda otra vez en uso (o en
+    depósito, si no tenía a nadie asignado). El filtro <strong>Informática</strong> del listado muestra
+    solo estas órdenes. Desde la ficha del equipo, en Equipos IT, <strong>Nueva orden</strong> la abre
+    con el equipo ya elegido.</p>
 </section>
 
 <section>
@@ -660,6 +680,8 @@
     el inicio de sesión y el AnyDesk, por ejemplo). Desde ahí mismo se ven con <strong>Ver</strong>,
     que queda registrado igual que en Contraseñas, y se carga una nueva con <strong>Agregar
     contraseña</strong>, con el equipo ya elegido.</p>
+  <p>Su historial de trabajos muestra las órdenes que se le abrieron (también las de mantenimiento)
+    y, si llegó con una compra, en qué orden de compra vino.</p>
 </section>
 
 <section>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAsignables, useCrearOrdenTrabajo } from '@/api/ordenesTrabajo';
 import { useCapacidades } from '@/api/usuarios';
 import { ComboEquipo } from '@/componentes/ComboEquipo';
+import { ComboEquipoItParaTrabajo } from '@/componentes/ComboEquipoItParaTrabajo';
 import { ElegirSectores } from '@/componentes/ElegirSectores';
 import { MensajeError } from '@/componentes/Estados';
 import { Modal } from '@/componentes/Modal';
@@ -12,15 +13,29 @@ import type { TipoTrabajo } from '@/tipos/ordenTrabajo';
 /** El valor del desplegable para «Cualquiera de mantenimiento». */
 const CUALQUIERA = 'cualquiera';
 
-export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
+type Sobre = 'nada' | 'maquina' | 'informatica' | 'sector';
+
+interface Props {
+  abierto: boolean;
+  onCerrar: () => void;
+  /** Abierta desde la ficha de un equipo de informática: ya viene elegido. */
+  equipoItInicial?: { id: string; nombre: string } | null;
+}
+
+export function ModalNuevaOrden({ abierto, onCerrar, equipoItInicial = null }: Props) {
   const puede = usePuede();
   const crear = useCrearOrdenTrabajo();
   const [titulo, setTitulo] = useState('');
   const [tipo, setTipo] = useState<TipoTrabajo>('CORRECTIVO');
   const [descripcion, setDescripcion] = useState('');
   const [equipo, setEquipo] = useState<{ id: string; nombre: string } | null>(null);
-  /** Sobre qué es: una máquina, uno o varios sectores de la planta, o no se dice. */
-  const [sobre, setSobre] = useState<'nada' | 'maquina' | 'sector'>('nada');
+  const [equipoIt, setEquipoIt] = useState(equipoItInicial);
+  /**
+   * Sobre qué es: una máquina, un equipo de informática, uno o varios sectores
+   * de la planta, o no se dice.
+   */
+  const inicialSobre: Sobre = equipoItInicial ? 'informatica' : 'nada';
+  const [sobre, setSobre] = useState<Sobre>(inicialSobre);
   const [sectorIds, setSectorIds] = useState<string[]>([]);
   /**
    * Vacío quiere decir "para mí": el backend lo resuelve así. Quien reparte el
@@ -39,7 +54,8 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
     setTipo('CORRECTIVO');
     setDescripcion('');
     setEquipo(null);
-    setSobre('nada');
+    setEquipoIt(equipoItInicial);
+    setSobre(inicialSobre);
     setSectorIds([]);
     setAsignadoA(null);
   };
@@ -51,6 +67,7 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
       tipo,
       descripcion: descripcion || undefined,
       equipoId: sobre === 'maquina' ? (equipo?.id ?? undefined) : undefined,
+      equipoItId: sobre === 'informatica' ? (equipoIt?.id ?? undefined) : undefined,
       sectorIds: sobre === 'sector' && sectorIds.length > 0 ? sectorIds : undefined,
       ...(asignadoA === CUALQUIERA
         ? { paraCualquiera: true }
@@ -102,17 +119,18 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
           </select>
         </label>
 
-        {/* El equipo solo lo puede elegir quien ve equipos. Mantenimiento
+        {/* La máquina solo la puede elegir quien ve equipos. Mantenimiento
             todavía no tiene ese módulo: carga la orden sin máquina, contándolo
-            en el título, y después un administrador la relaciona. */}
+            en el título, y después un administrador la relaciona. Un equipo de
+            informática sí: lo elige sin ver su ficha (trabajos.informatica). */}
         <label className="campo">
           ¿Sobre qué es?
-          <select
-            value={sobre}
-            onChange={(e) => setSobre(e.target.value as 'nada' | 'maquina' | 'sector')}
-          >
+          <select value={sobre} onChange={(e) => setSobre(e.target.value as Sobre)}>
             <option value="nada">No lo digo</option>
             {puede(P.EQUIPOS_VER) && <option value="maquina">Una máquina</option>}
+            {(puede(P.TRABAJOS_INFORMATICA) || puede(P.IT_VER)) && (
+              <option value="informatica">Un equipo de informática (PC, impresora…)</option>
+            )}
             <option value="sector">Uno o varios sectores de la planta</option>
           </select>
         </label>
@@ -121,6 +139,12 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
             Máquina
             <ComboEquipo onCambio={setEquipo} />
           </label>
+        )}
+        {sobre === 'informatica' && (
+          <div className="campo">
+            Equipo de informática
+            <ComboEquipoItParaTrabajo inicial={equipoIt} onCambio={setEquipoIt} />
+          </div>
         )}
         {sobre === 'sector' && (
           <div className="campo">
@@ -159,7 +183,8 @@ export function ModalNuevaOrden({ abierto, onCerrar }: { abierto: boolean; onCer
             disabled={
               crear.isPending ||
               titulo.trim() === '' ||
-              (sobre === 'sector' && sectorIds.length === 0)
+              (sobre === 'sector' && sectorIds.length === 0) ||
+              (sobre === 'informatica' && !equipoIt)
             }
           >
             {crear.isPending ? 'Abriendo…' : 'Abrir orden'}

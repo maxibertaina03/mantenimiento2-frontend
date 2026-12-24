@@ -4,6 +4,20 @@ Lo que cambia en cada versión de las pantallas, escrito para quien usa el siste
 sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones,
 [versionado semántico](https://semver.org/lang/es/) (ver [CONTRIBUTING.md](CONTRIBUTING.md#las-versiones)).
 
+## [1.31.0] — 2026-12-23
+
+Necesita la API 1.27.0.
+
+### Agregado
+- **Órdenes de trabajo sobre una PC o una impresora.** En «Nueva orden», «¿Sobre qué es?» suma «Un equipo de informática»: se busca por código, tipo o sector, o se escanea su QR. Mantenimiento lo puede hacer con el permiso «Abrir órdenes sobre equipos de informática y mandarlos a reparar», sin entrar a Equipos IT: ve qué equipo es y dónde está, no sus especificaciones ni sus contraseñas. Mandada a un service, la PC figura «En reparación» hasta que vuelve.
+- **«Nueva orden» en la ficha de un equipo de informática**, con el equipo ya elegido. «Registrar trabajo» sigue siendo para lo que ya se hizo.
+- **Filtro por máquinas, informática o sectores** en Órdenes de trabajo. También se entra filtrado con `?sobre=INFORMATICA`.
+- **Comprar equipos de informática.** En una orden de compra, «Qué es» suma «Equipo de informática», con su tipo (PC, notebook, impresora…) obligatorio. Al recibirlos, cada uno queda en Equipos IT «En depósito»; el detalle de la orden lista esas fichas (con enlace, para quien ve Informática) y la ficha del equipo dice en qué orden de compra llegó.
+- **El manual** suma «Arreglar o mandar a reparar una PC» y «Comprar equipos de informática».
+
+### Corregido
+- **«Relacionar con un equipo» ya no aparece en una orden que es sobre un equipo de informática:** una orden es sobre una sola cosa, y el servidor la rechazaba.
+
 ## [1.30.5] — 2026-12-23
 
 ### Seguridad

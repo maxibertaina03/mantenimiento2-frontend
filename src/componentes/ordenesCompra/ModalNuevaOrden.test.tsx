@@ -52,6 +52,9 @@ beforeEach(() => {
     if (ruta === '/materiales') {
       return Promise.resolve({ datos: [], total: 0, pagina: 1, limite: 20 });
     }
+    if (ruta === '/tipos-equipo') {
+      return Promise.resolve([{ id: 'tipo-notebook', nombre: 'Notebook', activo: true }]);
+    }
     return Promise.resolve([]);
   });
 });
@@ -127,5 +130,49 @@ describe('ModalNuevaOrden — motivo y quién la pidió', () => {
     await waitFor(() => expect(creadas).toHaveLength(1));
     expect(creadas[0]).toMatchObject({ motivo: 'Stock mínimo' });
     expect(creadas[0]).not.toHaveProperty('pedidaPorId');
+  });
+});
+
+describe('ModalNuevaOrden — equipos de informática', () => {
+  it('una notebook pide el tipo y viaja con el tipo de informática', async () => {
+    // Al recibirla se da de alta en Informática, donde el tipo es obligatorio:
+    // sin él la compra no se podría cerrar.
+    const usuario = userEvent.setup();
+    mostrar();
+    await usuario.click(screen.getByText('elegir proveedor'));
+    await usuario.type(screen.getByPlaceholderText(/Amoladora/i), 'Notebook Lenovo');
+    await usuario.selectOptions(screen.getByLabelText('Qué es'), 'INFORMATICA');
+    await usuario.type(screen.getByLabelText('Unidades'), '3');
+
+    const agregar = () => screen.getAllByRole('button', { name: /^Agregar$/i })[1];
+    expect(agregar()).toBeDisabled();
+
+    await usuario.selectOptions(await screen.findByLabelText('Tipo'), 'tipo-notebook');
+    await usuario.click(agregar());
+    await screen.findByText(/Agregado: Notebook Lenovo/i);
+
+    await usuario.type(screen.getByLabelText(/Motivo/), 'Puestos nuevos de administración');
+    await usuario.click(screen.getByRole('button', { name: /crear orden/i }));
+
+    await waitFor(() => expect(creadas).toHaveLength(1));
+    expect(creadas[0]).toMatchObject({
+      renglones: [
+        {
+          descripcionEquipo: 'Notebook Lenovo',
+          clasificacion: 'INFORMATICA',
+          equipoItTipoId: 'tipo-notebook',
+          cantidad: 3,
+        },
+      ],
+    });
+  });
+
+  it('una herramienta no pide tipo ni consulta el catálogo de informática', async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    await completarSinMotivo(usuario);
+
+    expect(screen.queryByLabelText('Tipo')).not.toBeInTheDocument();
+    expect(apiRequestMock.mock.calls.some(([r]) => r === '/tipos-equipo')).toBe(false);
   });
 });

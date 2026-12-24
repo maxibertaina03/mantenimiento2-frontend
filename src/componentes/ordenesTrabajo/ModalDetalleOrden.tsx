@@ -574,8 +574,9 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
                   )}
 
                   {/* Relacionar la máquina después: es el caso del administrador
-                      que revisa una orden que cargó mantenimiento sin equipo. */}
-                  {editable && puede(P.EQUIPOS_VER) && !orden.equipoId && (
+                      que revisa una orden que cargó mantenimiento sin equipo.
+                      Una orden sobre un equipo de informática ya tiene su objeto. */}
+                  {editable && puede(P.EQUIPOS_VER) && !orden.equipoId && !orden.equipoItId && (
                     <label className="campo">
                       Relacionar con un equipo
                       <ComboEquipo onCambio={setEquipoNuevo} />

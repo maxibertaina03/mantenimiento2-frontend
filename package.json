@@ -1,6 +1,6 @@
 {
   "name": "mantenimiento2-frontend",
-  "version": "1.30.5",
+  "version": "1.31.0",
   "description": "Frontend de gestión de mantenimiento (stock de materiales) - React + Vite",
   "private": true,
   "type": "module",
