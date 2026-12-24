@@ -1,0 +1,14 @@
+# Configuración de pnpm. Desde la 11 vive acá y no en el package.json.
+
+# Los scripts que corren al instalar un paquete, decididos uno por uno. pnpm
+# corta la instalación si aparece uno sin decidir: nada corre sin que alguien
+# lo haya mirado. Lo que se autoriza va con la versión exacta, para volver a
+# mirarlo cuando suba (ver CONTRIBUTING, «Las dependencias»).
+allowBuilds:
+  # Vite compila con esbuild: su script baja el binario de la plataforma.
+  esbuild@0.28.2: true
+  # Aviso de telemetría de Clerk: no hace falta.
+  '@clerk/shared': false
+  # Pedidos de donación: no hacen falta.
+  core-js: false
+  tesseract.js: false
