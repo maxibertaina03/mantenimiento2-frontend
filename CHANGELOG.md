@@ -4,6 +4,11 @@ Lo que cambia en cada versión de las pantallas, escrito para quien usa el siste
 sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones,
 [versionado semántico](https://semver.org/lang/es/) (ver [CONTRIBUTING.md](CONTRIBUTING.md#las-versiones)).
 
+## [1.31.2] — 2026-12-24
+
+### Cambiado (para quien desarrolla)
+- **Se instala con pnpm 12.30.1 en vez de npm**: en las PCs, el CI y Vercel (`vercel.json`). Las versiones de los paquetes son las mismas que antes. Los scripts de instalación siguen decididos uno por uno, ahora en `allowBuilds` de `pnpm-workspace.yaml`. La instalación se corta con npm o con un Node que no sea el 24. Se explica en CONTRIBUTING, en «Las dependencias». Para quien usa el sistema no cambia nada.
+
 ## [1.31.1] — 2026-12-24
 
 Necesita la API 1.27.1.

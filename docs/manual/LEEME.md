@@ -41,8 +41,8 @@ Acá, con `VITE_API_URL=http://localhost:3000/api` y sin
 `VITE_CLERK_PUBLISHABLE_KEY` en el `.env.local`:
 
 ```
-npm run build
-npx vite preview --port 4173
+pnpm run build
+pnpm exec vite preview --port 4173
 ```
 
 **2. Sacar las capturas.**

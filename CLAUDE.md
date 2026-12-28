@@ -25,7 +25,7 @@ código, commits y documentación (el manual está en `docs/manual`).
 
 ## Verificar un cambio
 
-`npm run build`, `npm test` (vitest) y `npm run lint`.
+`pnpm run build`, `pnpm test` (vitest) y `pnpm run lint`. Se instala con pnpm, no con npm.
 
 ## Al revisar un PR
 

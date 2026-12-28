@@ -1,55 +1,76 @@
-// Revisa que todo paquete que corre un script al instalarse (preinstall,
-// install, postinstall) esté decidido en `allowScripts` del package.json:
-// `true` lo deja correr, `false` no.
+// Revisa las decisiones sobre los scripts que corren al instalar un paquete
+// (preinstall, install, postinstall), que están en `allowBuilds` de
+// pnpm-workspace.yaml: `true` lo deja correr, `false` no.
 //
-// Las autorizaciones van con la versión exacta (`esbuild@0.21.5`), así que al
-// subir uno de esos paquetes el CI frena hasta que alguien mire el script de la
-// versión nueva y la autorice:
+// pnpm ya corta la instalación si un paquete con script no está decidido
+// (`strictDepBuilds`, prendido por defecto). Esto controla lo demás:
 //
-//   npx -y npm@11.19.0 install-scripts ls          ← qué falta decidir
-//   npx -y npm@11.19.0 install-scripts approve X   ← lo deja correr
-//   npx -y npm@11.19.0 install-scripts deny X      ← no lo deja correr
+//   - que nadie apague ese freno (`strictDepBuilds: false`,
+//     `dangerouslyAllowAllBuilds`);
+//   - que lo autorizado vaya con la versión exacta (`esbuild@0.28.2: true`):
+//     así, al subir ese paquete, la versión nueva queda sin decidir y la
+//     instalación frena hasta que alguien mire su script;
+//   - que no queden autorizaciones de versiones que ya no se instalan.
 //
-// Lo corre el CI después de `npm ci`; también se puede correr a mano:
+// Para decidir uno nuevo: mirar qué hace su script y agregarlo a mano en
+// allowBuilds, con `true` y su versión, o con `false`.
+//
+// Lo corre el CI después de instalar; también se puede correr a mano:
 //
 //   node scripts/verificar-scripts-de-instalacion.mjs
-import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
-const NPM = "npx -y npm@11.19.0";
+const config = readFileSync("pnpm-workspace.yaml", "utf8");
+const lockfile = readFileSync("pnpm-lock.yaml", "utf8");
+const problemas = [];
 
-let respuesta;
-try {
-  respuesta = JSON.parse(
-    execSync(`${NPM} install-scripts ls --json`, { encoding: "utf8" }),
-  );
-} catch (error) {
-  console.error("No se pudo leer la lista de scripts de instalación.");
-  console.error(error.message);
-  process.exit(1);
+for (const freno of ["strictDepBuilds: false", "dangerouslyAllowAllBuilds: true"]) {
+  if (config.split("\n").some((l) => l.trim() === freno)) {
+    problemas.push(`pnpm-workspace.yaml apaga el control de scripts (\`${freno}\`).`);
+  }
 }
 
-if (!Array.isArray(respuesta.allowScripts)) {
-  console.error("La respuesta de npm no trae `allowScripts`:", respuesta);
-  process.exit(1);
+// Las líneas de `allowBuilds:` hasta la próxima clave sin sangría.
+const decisiones = [];
+let adentro = false;
+for (const linea of config.split("\n")) {
+  if (/^allowBuilds:\s*$/.test(linea)) {
+    adentro = true;
+    continue;
+  }
+  if (!adentro) continue;
+  if (/^\S/.test(linea)) break;
+  const m = linea.match(/^\s+(['"]?)(.+?)\1:\s*(true|false)\s*$/);
+  if (m) decisiones.push({ clave: m[2], permitido: m[3] === "true" });
 }
 
-const pendientes = respuesta.allowScripts.flatMap((paquete) =>
-  (paquete.changes ?? [])
-    .filter((cambio) => cambio.change === "pending")
-    .map((cambio) => cambio.key),
-);
+if (decisiones.length === 0) {
+  problemas.push("No se encontró `allowBuilds` en pnpm-workspace.yaml.");
+}
 
-if (pendientes.length > 0) {
-  console.error(
-    "Estos paquetes corren scripts al instalarse y nadie los revisó todavía:",
-  );
-  for (const paquete of pendientes) console.error(`  - ${paquete}`);
-  console.error(
-    `\nMirá qué hace el script y decidí con \`${NPM} install-scripts approve <paquete>\` o \`deny <paquete>\`.`,
-  );
+for (const { clave, permitido } of decisiones) {
+  if (!permitido) continue;
+  const m = clave.match(/^(@?[^@]+)@(\d[^\s|]*)$/);
+  if (!m) {
+    problemas.push(
+      `\`${clave}: true\` no tiene la versión exacta: al subir, el script nuevo correría sin que nadie lo mire.`,
+    );
+    continue;
+  }
+  const [, nombre, version] = m;
+  if (!lockfile.includes(`\n  '${nombre}@${version}':`) && !lockfile.includes(`\n  ${nombre}@${version}:`)) {
+    problemas.push(
+      `\`${clave}: true\` autoriza una versión que ya no se instala: sacala o poné la que está en pnpm-lock.yaml.`,
+    );
+  }
+}
+
+if (problemas.length > 0) {
+  console.error("Hay que revisar los scripts de instalación:");
+  for (const p of problemas) console.error(`  - ${p}`);
   process.exit(1);
 }
 
 console.log(
-  "Todos los scripts de instalación están decididos en allowScripts.",
+  `Scripts de instalación decididos en allowBuilds (${decisiones.length}), con la versión exacta en los que corren.`,
 );
