@@ -24,7 +24,7 @@ código, commits y documentación (el manual está en `docs/manual`).
 - Reusar los componentes que ya existen (`Modal`, `SelectConAlta`, `ComboEquipo`,
   `ComboEquipoIt`, `MenuDesplegable`) antes de crear otros. Un buscador nuevo se arma
   sobre `BuscadorConLista`, que ya resuelve el teclado y la pistola de QR.
-- Una pantalla se arma con las piezas de `Pagina`, `TablaTarjetas`, `Campos` y `Datos`
+- Una pantalla se arma con las piezas de `Pagina`, `TablaTarjetas`, `Campos`, `Datos` y `Pestanas`
   (`src/componentes`); cuál va en cada caso está en `SHADCN_MIGRATION.md`, «El patrón de
   una pantalla».
 - Para preguntar, `confirmar()` y `pedirTexto()` de `src/lib/confirmar.ts`; nunca

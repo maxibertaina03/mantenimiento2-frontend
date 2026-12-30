@@ -215,11 +215,16 @@ Las fases 6 a 10 arman sus pantallas con estas piezas, de `src/componentes`. Se 
 | Ficha | `Datos` y `Dato`; un dato vacío no se muestra | `Datos` |
 | Lista corta | `Lista` y `Renglon` | `Datos` |
 | Correo o dirección web | `Correo` y `TextoOEnlace` | `Datos` |
+| Filtros a un toque | `Atajos` | `Pagina` |
+| Pestañas | `Pestanas`; con una sola no aparecen | `Pestanas` |
+| Un paso adentro de una ventana | `Recuadro` y, al final, `Acciones` | `Campos` |
+| Botón que pide un archivo | `BotonArchivo`; si es lo principal de la ventana, `SelectorArchivo` | `BotonArchivo` |
+| A quién se le mandó | `ListaEnvios` | `ListaEnvios` |
 | Aclaración, subtítulo, aviso | `Nota`, `TituloSeccion`, `Alert` (`role="note"` si no es una novedad) | `Campos`, `Pagina`, `ui` |
 
 Reglas:
 
-- **Tabla o tarjetas según el lugar, no según la pantalla:** `TablaTarjetas` cambia cuando tiene menos de 768 px para ella. Con el menú al costado, eso alcanza a las tablets.
+- **Tabla o tarjetas según el lugar, no según la pantalla:** `TablaTarjetas` cambia cuando tiene menos de 768 px para ella. Con el menú al costado, eso alcanza a las tablets. Con `angosta` aguanta hasta 576 px: es para las tablas de una ventana.
 - **Celular:** todo lo que se toca mide 44 px o más, y los botones de una ventana quedan pegados abajo.
 - **`data-slot` en lo propio:** un `h2`, `p`, `ul`, `a` o un `div` con borde lo necesita para no heredar los estilos viejos.
 - **Barra de guardar:** la de una pantalla larga lleva `data-slot="barra-guardar"`; sin eso, `Layout` no la deja quedar pegada.
@@ -392,17 +397,17 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | 2 | Terminada, sin publicar | — | Antes de publicarla: confirmar que no quede ningún equipo con Android 6. Ver abajo |
 | 3 | Terminada, sin publicar | — | Antes de publicarla: probar con una pistola QR de verdad. Ver abajo |
 | 4 | Terminada, sin publicar | — | Antes de publicarla: entrar desde un celular y cerrar la sesión desde el menú. Ver abajo |
-| 5 | Terminada, sin publicar | — | Falta aprobar el patrón (sección 5). Ver abajo |
-| 6 | Pendiente | — | |
+| 5 | Terminada, sin publicar | — | Patrón aprobado (sección 5). Ver abajo |
+| 6 | Terminada, sin publicar | — | Antes de publicarla: probar la pistola QR en una orden nueva, con dos materiales seguidos. Ver abajo |
 | 7 | Pendiente | — | |
 | 8 | Pendiente | — | |
 | 9 | Pendiente | — | |
 | 10 | Pendiente | — | |
 | 11 | Pendiente | — | |
 
-**Componentes migrados:** Layout, MenuPrincipal, PanelLogo, PantallaConError, PantallaLogin, VersionSistema, AccionesFila, BadgeMovimiento, CampoNumero, los cinco buscadores (material, equipo, equipo de informática, equipo para trabajo y proveedor), Estados, MenuDesplegable, Modal, SelectConAlta, SelectorArchivo, SelectorCatalogo, SelectorDias, VisorFoto y los doce de la fase 5.
+**Componentes migrados:** Layout, MenuPrincipal, PanelLogo, PantallaConError, PantallaLogin, VersionSistema, AccionesFila, BadgeMovimiento, CampoNumero, los cinco buscadores (material, equipo, equipo de informática, equipo para trabajo y proveedor), Estados, MenuDesplegable, Modal, SelectConAlta, SelectorArchivo, SelectorCatalogo, SelectorDias, VisorFoto, los doce de la fase 5 y los doce de la fase 6.
 
-**Piezas listas en `src/componentes/ui`:** Alert, Alert Dialog, Badge, Button, Card, Checkbox, Collapsible, Combobox, Dialog, Dropdown Menu, Field, Input, Input Group, Label, Native Select, Radio Group, Separator, Sheet, Sidebar, Table, Textarea, Toggle y Toggle Group.
+**Piezas listas en `src/componentes/ui`:** Alert, Alert Dialog, Badge, Button, Card, Checkbox, Collapsible, Combobox, Dialog, Dropdown Menu, Field, Input, Input Group, Label, Native Select, Radio Group, Separator, Sheet, Sidebar, Table, Tabs, Textarea, Toggle y Toggle Group.
 
 ### Fase 1, React 19 (30/12/2026)
 
@@ -471,3 +476,21 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 - **Peso del CSS:** de 163,3 a 170,4 kB (de 28,4 a 29,7 kB comprimido). Se quitaron unas 150 líneas viejas.
 
 **Queda pendiente:** en la ficha de un equipo de informática, «Nueva orden» y «Registrar trabajo» miden 37 px en el celular. Son de `TrabajosDelEquipo`, que se migra en la fase 8.
+
+### Fase 6, compras y proveedores (30/12/2026)
+
+- **Alcance:** Órdenes de compra, Precios desde la factura y Proveedores, con todas sus ventanas. Los permisos, los pedidos a la API y los textos son los mismos.
+- **Archivos partidos, sin cambiar su lógica:** el detalle de una orden (de 692 a unas 450 líneas), la orden nueva (de 628 a unas 370) y los precios desde la factura (de 603 a unas 430). Las partes están en `componentes/ordenesCompra`.
+- **Se corrigió de paso:**
+  - En el celular se cortaban el nombre de un material largo, quién pidió la orden y quién la recibió.
+  - En la orden nueva, dos equipos compartían la misma clave interna en la tabla.
+  - Las tablas de estas ventanas se volvían tarjetas también en la computadora.
+  - Las pestañas ahora se recorren con las flechas del teclado.
+- **Circuito completo en la base local:** crear una orden con dos materiales y una herramienta, emitirla, recibirla en parte, reclamar, corregir un precio, devolver con nota de crédito y cerrar con faltante. Se hizo en la versión anterior y en la nueva (en computadora y en celular): lo que se envía es idéntico. Correo y WhatsApp quedaron interceptados: no salió ningún mensaje.
+- **Lectura de facturas:** con una factura inventada, en PDF y en foto, las dos versiones proponen y guardan lo mismo, también con IVA de 10,5 %.
+- **Tests:** 779 pasan, en 86 archivos. TypeScript sin errores; ESLint con los mismos 8 avisos.
+- **Pantallas:** 59 comparaciones contra la fase 5. Solo cambian las de la fase, y ninguna perdió una palabra.
+- **Celular (360 px):** nada se sale de la pantalla y todo lo que se toca mide 44 px o más.
+- **Peso del CSS:** de 170,4 a 183,6 kB (de 29,7 a 30,6 kB comprimido). Se quitaron unas 350 líneas viejas.
+
+**No se probó:** el envío real de un correo, que no cambió, ni una pistola QR física.
