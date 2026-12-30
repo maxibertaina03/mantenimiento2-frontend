@@ -10,8 +10,13 @@ import {
   imprimirEtiquetas,
   nombreDeEquipoIt,
 } from '@/lib/etiquetaQr';
+import { AccionesVentana, Campo, Casilla, CuerpoVentana, Nota } from './Campos';
+import { Lista, Renglon } from './Datos';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 
 /** El mismo formato que las máquinas de planta: 60 × 34 mm, 21 por hoja A4. */
 const POR_HOJA = etiquetasPorHoja(FORMATOS.equipo);
@@ -70,46 +75,49 @@ export function EtiquetasQrEquiposIt({ onCerrar }: { onCerrar: () => void }) {
 
   return (
     <Modal titulo="Etiquetas QR de informática" abierto tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <p className="texto-suave texto-chico">
+      <CuerpoVentana>
+        <Nota>
           Cada etiqueta lleva el equipo, su lugar y un código QR. Al escanearlo con la cámara del
           celular se abre su ficha, con las claves y los trabajos que se le hicieron.
-        </p>
+        </Nota>
 
-        <p className="texto-suave texto-chico">
+        <Nota>
           Los códigos van a apuntar a <code>{base}</code>
-        </p>
+        </Nota>
 
         {direccionInservible && (
-          <div className="alerta alerta-aviso">
-            <strong>Esa dirección solo funciona en esta computadora.</strong> Si imprimís así, los
-            códigos no van a abrir nada desde el celular. Entrá al sistema por su dirección real y
-            generá las etiquetas desde ahí.
-          </div>
+          <Alert variant="aviso" role="note">
+            <AlertDescription>
+              <strong>Esa dirección solo funciona en esta computadora.</strong> Si imprimís así, los
+              códigos no van a abrir nada desde el celular. Entrá al sistema por su dirección real y
+              generá las etiquetas desde ahí.
+            </AlertDescription>
+          </Alert>
         )}
 
-        <div className="fila-campos">
-          <div className="campo">
-            <label htmlFor="etiquetas-tipo">Tipo de equipo</label>
-            <select id="etiquetas-tipo" value={tipoId} onChange={(e) => setTipoId(e.target.value)}>
-              <option value="">Todos los tipos</option>
+        <Campo etiqueta="Tipo de equipo">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={tipoId}
+              onChange={(e) => setTipoId(e.target.value)}
+            >
+              <NativeSelectOption value="">Todos los tipos</NativeSelectOption>
               {(tipos.data ?? []).map((t) => (
-                <option key={t.id} value={t.id}>
+                <NativeSelectOption key={t.id} value={t.id}>
                   {t.nombre}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-          </div>
-        </div>
+            </NativeSelect>
+          )}
+        </Campo>
 
-        <label className="filtro-check">
-          <input
-            type="checkbox"
-            checked={soloSinEtiqueta}
-            onChange={(e) => setSoloSinEtiqueta(e.target.checked)}
-          />
-          Solo los equipos que todavía no tienen etiqueta
-        </label>
+        <Casilla
+          etiqueta="Solo los equipos que todavía no tienen etiqueta"
+          marcada={soloSinEtiqueta}
+          onCambio={setSoloSinEtiqueta}
+        />
 
         {isLoading && <Cargando />}
         {error && <MensajeError error={error} />}
@@ -124,44 +132,50 @@ export function EtiquetasQrEquiposIt({ onCerrar }: { onCerrar: () => void }) {
 
         {equipos.length > 0 && (
           <>
-            <div className="resumen-mantenimiento">
+            <div
+              data-slot="cantidad"
+              className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-y py-3"
+            >
               <span>
-                <b>{equipos.length}</b> etiqueta(s) a imprimir
+                <b className="text-lg">{equipos.length}</b> etiqueta(s) a imprimir
               </span>
-              <span className="texto-suave">
+              <span className="text-sm text-muted-foreground">
                 {Math.ceil(equipos.length / POR_HOJA)} hoja(s) A4, {POR_HOJA} por hoja
               </span>
             </div>
 
             {hayMasQueUnaTanda && (
-              <p className="texto-suave texto-chico">
+              <Nota>
                 Hay {todos.length} equipos que cumplen el filtro. Se imprimen los primeros{' '}
                 {equipos.length}; al terminar, volvé a entrar acá y van a aparecer los que faltan.
-              </p>
+              </Nota>
             )}
 
-            <ul className="lista-catalogo lista-etiquetas">
+            <Lista className="max-h-64 overflow-y-auto">
               {equipos.map((e) => (
-                <li key={e.id}>
+                <Renglon key={e.id}>
                   <span>{nombreDeEquipoIt(e)}</span>
-                  <span className="texto-suave texto-chico">
+                  <span className="text-right text-muted-foreground">
                     {e.ubicacionNombre ?? 'sin lugar'}
                   </span>
-                </li>
+                </Renglon>
               ))}
-            </ul>
+            </Lista>
           </>
         )}
 
-        {aviso && <div className="alerta alerta-aviso">{aviso}</div>}
+        {aviso && (
+          <Alert variant="aviso">
+            <AlertDescription>{aviso}</AlertDescription>
+          </Alert>
+        )}
         {marcar.error && <MensajeError error={marcar.error} />}
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cerrar
-          </button>
-          <button
-            className="btn btn-primario"
+          </Button>
+          <Button
             onClick={imprimir}
             disabled={equipos.length === 0 || preparando || marcar.isPending || direccionInservible}
             title={
@@ -170,11 +184,11 @@ export function EtiquetasQrEquiposIt({ onCerrar }: { onCerrar: () => void }) {
                 : undefined
             }
           >
-            <Printer className="icono" aria-hidden />
+            <Printer aria-hidden />
             {preparando ? 'Generando…' : `Generar e imprimir ${equipos.length}`}
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

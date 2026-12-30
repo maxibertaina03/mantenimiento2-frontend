@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useAsignarEquipo } from '@/api/equiposIt';
 import { useCrearResponsable, useResponsables } from '@/api/responsables';
+import { AccionesVentana, Campo, CuerpoVentana, Nota } from '@/componentes/Campos';
 import { SelectorCatalogo } from '@/componentes/SelectorCatalogo';
 import { MensajeError } from '@/componentes/Estados';
 import { Modal } from '@/componentes/Modal';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
 import type { EquipoIt } from '@/tipos/equipoIt';
 import { nombreDelEquipo } from './comun';
 
@@ -29,10 +32,10 @@ export function ModalAsignar({ equipo, alCerrar }: { equipo: EquipoIt; alCerrar:
 
   return (
     <Modal titulo={`¿Quién tiene ${nombreDelEquipo(equipo)}?`} abierto onCerrar={alCerrar}>
-      <form onSubmit={enviar} className="formulario-modal">
-        <p className="texto-suave">
+      <CuerpoVentana onEnviar={enviar}>
+        <Nota>
           Actualmente: <strong>{equipo.responsableNombre ?? 'en depósito'}</strong>
-        </p>
+        </Nota>
 
         <SelectorCatalogo
           id="asignar-responsable"
@@ -47,27 +50,29 @@ export function ModalAsignar({ equipo, alCerrar }: { equipo: EquipoIt; alCerrar:
           onCrear={async (nombre) => (await crearResponsable.mutateAsync({ nombre })).id}
         />
 
-        <label>
-          Motivo
-          <input
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            placeholder="Ingreso de personal, cambio de sector, reparación…"
-            minLength={3}
-          />
-        </label>
+        <Campo etiqueta="Motivo">
+          {(p) => (
+            <Input
+              {...p}
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              placeholder="Ingreso de personal, cambio de sector, reparación…"
+              minLength={3}
+            />
+          )}
+        </Campo>
 
         {asignar.error && <MensajeError error={asignar.error} />}
 
-        <div className="acciones">
-          <button type="button" className="btn" onClick={alCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={alCerrar}>
             Cancelar
-          </button>
-          <button type="submit" className="btn btn-primario" disabled={asignar.isPending}>
+          </Button>
+          <Button type="submit" disabled={asignar.isPending}>
             {asignar.isPending ? 'Guardando…' : 'Confirmar'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

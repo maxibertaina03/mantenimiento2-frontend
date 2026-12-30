@@ -1,12 +1,4 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  QrCode,
-  Settings,
-  Upload,
-  Users,
-} from 'lucide-react';
+import { Plus, QrCode, Settings, Upload, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useEquipo, useEquipos, useResumenEquipos, useTiposEquipo } from '@/api/equiposIt';
@@ -24,16 +16,33 @@ import { ESTADOS, nombreDelEquipo } from '@/componentes/equiposIt/comun';
 import { ModalAltaEquipo } from '@/componentes/equiposIt/ModalAltaEquipo';
 import { ModalDetalleEquipo } from '@/componentes/equiposIt/ModalDetalleEquipo';
 import { ModalAsignar } from '@/componentes/equiposIt/ModalAsignar';
+import {
+  BarraFiltros,
+  CabeceraPagina,
+  CampoBuscar,
+  Paginacion,
+  Resumen,
+} from '@/componentes/Pagina';
+import {
+  Celda,
+  CeldaAcciones,
+  CeldaTitulo,
+  Fila,
+  TablaTarjetas,
+} from '@/componentes/TablaTarjetas';
+import { Badge } from '@/componentes/ui/badge';
+import { Button } from '@/componentes/ui/button';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
 
 const LIMITE = 20;
 
-/** Clase del badge según el estado, para que se lea de un vistazo. */
-const CLASE_ESTADO: Record<EstadoEquipoIt, string> = {
-  EN_USO: 'badge badge-ok',
-  EN_DEPOSITO: 'badge',
-  EN_REPARACION: 'badge badge-aviso',
-  DADO_DE_BAJA: 'badge badge-error',
-};
+/** El color según el estado, para que se lea de un vistazo. */
+const VARIANTE_ESTADO = {
+  EN_USO: 'exito',
+  EN_DEPOSITO: 'outline',
+  EN_REPARACION: 'alerta',
+  DADO_DE_BAJA: 'peligro',
+} as const satisfies Record<EstadoEquipoIt, string>;
 
 export function EquiposItPage() {
   const [pagina, setPagina] = useState(1);
@@ -102,62 +111,62 @@ export function EquiposItPage() {
 
   const totalPaginas = data ? Math.max(1, Math.ceil(data.total / LIMITE)) : 1;
 
+  const filtrosPuestos = [tipoId, estado, marcaId, ubicacionId, responsableId].filter(Boolean).length;
+
   return (
     <div>
-      <header className="cabecera-pagina">
-        <div>
-          <h1>Equipos IT</h1>
-          <p className="texto-suave">
-            Inventario de equipos informáticos: PCs, notebooks, servidores, celulares y cámaras.
-          </p>
-        </div>
-        <div className="fila-acciones">
-          <button className="btn" onClick={() => setModalTipos(true)}>
-            <Settings className="icono" aria-hidden />
-            Tipos
-          </button>
-          <button className="btn" onClick={() => setModalResponsables(true)}>
-            <Users className="icono" aria-hidden />
-            Responsables
-          </button>
-          <button className="btn" onClick={() => setModalEtiquetas(true)}>
-            <QrCode className="icono" aria-hidden />
-            Etiquetas QR
-          </button>
-          <button className="btn" onClick={() => setModalImportar(true)}>
-            <Upload className="icono" aria-hidden />
-            Importar CSV
-          </button>
-          <button className="btn btn-primario" onClick={() => setModalAlta(true)}>
-            <Plus className="icono" aria-hidden />
-            Nuevo equipo
-          </button>
-        </div>
-      </header>
+      <CabeceraPagina
+        titulo="Equipos IT"
+        detalle="Inventario de equipos informáticos: PCs, notebooks, servidores, celulares y cámaras."
+      >
+        <Button variant="outline" className="bg-card" onClick={() => setModalTipos(true)}>
+          <Settings aria-hidden />
+          Tipos
+        </Button>
+        <Button variant="outline" className="bg-card" onClick={() => setModalResponsables(true)}>
+          <Users aria-hidden />
+          Responsables
+        </Button>
+        <Button variant="outline" className="bg-card" onClick={() => setModalEtiquetas(true)}>
+          <QrCode aria-hidden />
+          Etiquetas QR
+        </Button>
+        <Button variant="outline" className="bg-card" onClick={() => setModalImportar(true)}>
+          <Upload aria-hidden />
+          Importar CSV
+        </Button>
+        <Button onClick={() => setModalAlta(true)}>
+          <Plus aria-hidden />
+          Nuevo equipo
+        </Button>
+      </CabeceraPagina>
 
       {resumen && resumen.total > 0 && (
-        <div className="tarjetas-resumen">
-          <div className="tarjeta-resumen">
-            <span className="tarjeta-numero">{resumen.total}</span>
-            <span className="texto-suave">equipos</span>
-          </div>
-          {resumen.porEstado.map((e) => (
-            <div className="tarjeta-resumen" key={e.estado}>
-              <span className="tarjeta-numero">{e.cantidad}</span>
-              <span className="texto-suave">{ETIQUETA_ESTADO[e.estado]}</span>
-            </div>
-          ))}
+        <div className="mb-5">
+          <Resumen
+            datos={[
+              { numero: resumen.total, texto: 'equipos' },
+              ...resumen.porEstado.map((e) => ({
+                numero: e.cantidad,
+                texto: ETIQUETA_ESTADO[e.estado],
+              })),
+            ]}
+          />
         </div>
       )}
 
-      <div className="grilla-filtros">
-        <input
-          type="search"
-          placeholder="Buscar por código, marca, modelo, serie, IP o nombre de red…"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-        />
-        <select
+      <BarraFiltros
+        activos={filtrosPuestos}
+        buscador={
+          <CampoBuscar
+            valor={busqueda}
+            onCambio={setBusqueda}
+            placeholder="Buscar por código, marca, modelo, serie, IP o nombre de red…"
+          />
+        }
+      >
+        <NativeSelect
+          className="w-full"
           value={tipoId}
           onChange={(e) => {
             setTipoId(e.target.value);
@@ -165,14 +174,15 @@ export function EquiposItPage() {
           }}
           aria-label="Filtrar por tipo"
         >
-          <option value="">Todos los tipos</option>
+          <NativeSelectOption value="">Todos los tipos</NativeSelectOption>
           {(tiposCatalogo ?? []).map((t) => (
-            <option key={t.id} value={t.id}>
+            <NativeSelectOption key={t.id} value={t.id}>
               {t.nombre}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
+          className="w-full"
           value={estado}
           onChange={(e) => {
             setEstado(e.target.value as EstadoEquipoIt | '');
@@ -180,14 +190,15 @@ export function EquiposItPage() {
           }}
           aria-label="Filtrar por estado"
         >
-          <option value="">Todos los estados</option>
+          <NativeSelectOption value="">Todos los estados</NativeSelectOption>
           {ESTADOS.map((e) => (
-            <option key={e} value={e}>
+            <NativeSelectOption key={e} value={e}>
               {ETIQUETA_ESTADO[e]}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
+          className="w-full"
           value={marcaId}
           onChange={(e) => {
             setMarcaId(e.target.value);
@@ -195,14 +206,15 @@ export function EquiposItPage() {
           }}
           aria-label="Filtrar por marca"
         >
-          <option value="">Todas las marcas</option>
+          <NativeSelectOption value="">Todas las marcas</NativeSelectOption>
           {(marcasCatalogo.data ?? []).map((m) => (
-            <option key={m.id} value={m.id}>
+            <NativeSelectOption key={m.id} value={m.id}>
               {m.nombre}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
+          className="w-full"
           value={ubicacionId}
           onChange={(e) => {
             setUbicacionId(e.target.value);
@@ -210,14 +222,15 @@ export function EquiposItPage() {
           }}
           aria-label="Filtrar por ubicación"
         >
-          <option value="">Todas las ubicaciones</option>
+          <NativeSelectOption value="">Todas las ubicaciones</NativeSelectOption>
           {(ubicacionesCatalogo.data ?? []).map((u) => (
-            <option key={u.id} value={u.id}>
+            <NativeSelectOption key={u.id} value={u.id}>
               {u.nombre}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
+          className="w-full"
           value={responsableId}
           onChange={(e) => {
             setResponsableId(e.target.value);
@@ -225,109 +238,86 @@ export function EquiposItPage() {
           }}
           aria-label="Filtrar por responsable"
         >
-          <option value="">Todos los responsables</option>
-          <option value="sin">— Sin responsable (en depósito) —</option>
+          <NativeSelectOption value="">Todos los responsables</NativeSelectOption>
+          <NativeSelectOption value="sin">— Sin responsable (en depósito) —</NativeSelectOption>
           {(responsablesCatalogo ?? []).map((r) => (
-            <option key={r.id} value={r.id}>
+            <NativeSelectOption key={r.id} value={r.id}>
               {r.nombre}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-      </div>
+        </NativeSelect>
+      </BarraFiltros>
 
       {error && <MensajeError error={error} />}
       {isLoading && <Cargando />}
 
       {data && data.datos.length === 0 && (
         <EstadoVacio>
-          {busquedaDebounced || tipoId || estado
+          {busquedaDebounced || filtrosPuestos > 0
             ? 'No hay equipos que coincidan con el filtro.'
             : 'Todavía no cargaste ningún equipo.'}
         </EstadoVacio>
       )}
 
       {data && data.datos.length > 0 && (
-        <div className="tabla-scroll tabla-cards-contenedor">
-          <table className="tabla tabla-cards">
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Tipo</th>
-                <th>Equipo</th>
-                <th>Responsable</th>
-                <th>Ubicación</th>
-                <th>Estado</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.datos.map((equipo) => (
-                <tr key={equipo.id}>
-                  <td data-etiqueta="Código">{equipo.codigoInterno ?? '—'}</td>
-                  <td data-etiqueta="Tipo">{equipo.tipoNombre ?? '—'}</td>
-                  <td data-etiqueta="Equipo">
-                    <strong>{equipo.marcaNombre ?? 'Sin marca'}</strong> {equipo.modeloNombre ?? ''}
-                    {equipo.direccionIp && (
-                      <div className="texto-suave texto-chico">{equipo.direccionIp}</div>
-                    )}
-                  </td>
-                  <td data-etiqueta="Responsable">
-                    {equipo.responsableNombre ?? <span className="texto-suave">Depósito</span>}
-                  </td>
-                  <td data-etiqueta="Ubicación">{equipo.ubicacionNombre ?? '—'}</td>
-                  <td data-etiqueta="Estado">
-                    <span className={CLASE_ESTADO[equipo.estado]}>
-                      {ETIQUETA_ESTADO[equipo.estado]}
-                    </span>
-                    {equipo.garantiaVencida && (
-                      <div className="texto-suave texto-chico">Garantía vencida</div>
-                    )}
-                  </td>
-                  <td className="celda-acciones">
-                    <div className="fila-acciones">
-                      <AccionesFila
-                        descripcion={nombreDelEquipo(equipo)}
-                        onVer={() => setEquipoDetalle(equipo)}
-                        onEditar={() => setEquipoEditar(equipo)}
-                      />
-                      <button
-                        className="btn btn-sm"
-                        onClick={() => setEquipoAsignar(equipo)}
-                        title="Asignar o devolver a depósito"
-                      >
-                        Asignar
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TablaTarjetas
+          columnas={['Código', 'Tipo', 'Equipo', 'Responsable', 'Ubicación', 'Estado', '']}
+        >
+          {data.datos.map((equipo) => (
+            <Fila key={equipo.id}>
+              <CeldaTitulo>{equipo.codigoInterno ?? '—'}</CeldaTitulo>
+              <Celda etiqueta="Tipo">{equipo.tipoNombre ?? '—'}</Celda>
+              <Celda etiqueta="Equipo">
+                <strong className="font-medium">{equipo.marcaNombre ?? 'Sin marca'}</strong>{' '}
+                {equipo.modeloNombre ?? ''}
+                {equipo.direccionIp && (
+                  <span className="block text-xs text-muted-foreground">{equipo.direccionIp}</span>
+                )}
+              </Celda>
+              <Celda etiqueta="Responsable">
+                {equipo.responsableNombre ?? (
+                  <span className="text-muted-foreground">Depósito</span>
+                )}
+              </Celda>
+              <Celda etiqueta="Ubicación">{equipo.ubicacionNombre ?? '—'}</Celda>
+              <Celda etiqueta="Estado">
+                <Badge variant={VARIANTE_ESTADO[equipo.estado]}>
+                  {ETIQUETA_ESTADO[equipo.estado]}
+                </Badge>
+                {equipo.garantiaVencida && (
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    Garantía vencida
+                  </span>
+                )}
+              </Celda>
+              <CeldaAcciones>
+                <AccionesFila
+                  descripcion={nombreDelEquipo(equipo)}
+                  onVer={() => setEquipoDetalle(equipo)}
+                  onEditar={() => setEquipoEditar(equipo)}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="bg-card"
+                  onClick={() => setEquipoAsignar(equipo)}
+                  title="Asignar o devolver a depósito"
+                >
+                  Asignar
+                </Button>
+              </CeldaAcciones>
+            </Fila>
+          ))}
+        </TablaTarjetas>
       )}
 
-      {data && totalPaginas > 1 && (
-        <div className="acciones paginacion">
-          <button
-            className="btn btn-sm"
-            disabled={pagina <= 1}
-            onClick={() => setPagina((p) => p - 1)}
-          >
-            <ChevronLeft className="icono" aria-hidden />
-            Anterior
-          </button>
-          <span className="texto-suave">
-            Página {pagina} de {totalPaginas} · {data.total} equipos
-          </span>
-          <button
-            className="btn btn-sm"
-            disabled={pagina >= totalPaginas}
-            onClick={() => setPagina((p) => p + 1)}
-          >
-            Siguiente
-            <ChevronRight className="icono" aria-hidden />
-          </button>
-        </div>
+      {data && (
+        <Paginacion
+          pagina={pagina}
+          paginas={totalPaginas}
+          total={`${data.total} equipos`}
+          onCambiar={setPagina}
+        />
       )}
 
       <ImportarEquipos abierto={modalImportar} onCerrar={() => setModalImportar(false)} />
@@ -355,5 +345,3 @@ export function EquiposItPage() {
     </div>
   );
 }
-
-// ─────────────────────────── Alta ───────────────────────────
