@@ -1,0 +1,51 @@
+/* El reinicio de Tailwind, solo para las piezas de shadcn/ui.
+   El original («preflight») se aplica a toda la página y movería los márgenes,
+   las listas y los botones de cada pantalla todavía sin migrar. Las piezas de
+   shadcn/ui se reconocen porque llevan data-slot. En la última fase de la
+   migración esto se cambia por el original (ver SHADCN_MIGRATION.md). */
+
+[data-slot],
+[data-slot]::before,
+[data-slot]::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid var(--border);
+}
+
+:is(button, input, select, textarea)[data-slot] {
+  font: inherit;
+  font-feature-settings: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  border-radius: 0;
+  background-color: transparent;
+  opacity: 1;
+}
+textarea[data-slot] {
+  resize: vertical;
+}
+:is(h1, h2, h3, h4)[data-slot] {
+  font-size: inherit;
+  font-weight: inherit;
+}
+a[data-slot] {
+  color: inherit;
+  text-decoration: inherit;
+}
+:is(ul, ol)[data-slot] {
+  list-style: none;
+}
+table[data-slot] {
+  text-indent: 0;
+  border-color: inherit;
+  border-collapse: collapse;
+}
+[data-slot] > svg {
+  display: block;
+  vertical-align: middle;
+}
+:is(input, textarea)[data-slot]::placeholder {
+  opacity: 1;
+  color: var(--muted-foreground);
+}

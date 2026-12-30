@@ -47,6 +47,8 @@ if (!navegador) {
 const TAMANOS = [
   { nombre: 'compu', width: 1480, height: 900, mobile: false },
   { nombre: 'celular', width: 360, height: 780, mobile: true },
+  // Lo que sale por la impresora: solo el calendario tiene versión de papel.
+  { nombre: 'papel', width: 1040, height: 720, mobile: false, papel: true, solo: ['calendario'] },
 ];
 
 const boton = (texto) =>
@@ -148,6 +150,7 @@ async function pestana(tamano) {
     { width: tamano.width, height: tamano.height, mobile: tamano.mobile, deviceScaleFactor: 1 },
     sessionId,
   );
+  if (tamano.papel) await cdp('Emulation.setEmulatedMedia', { media: 'print' }, sessionId);
   if (tamano.mobile) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }, sessionId);
   return sessionId;
 }
@@ -167,7 +170,10 @@ async function esperarQuieta(s) {
       `(() => {
         const t = document.body.innerText;
         const fotos = [...document.images].every((i) => i.complete);
-        return document.querySelector('h1') && fotos && !/Cargando|Buscando|Iniciando el servidor/.test(t) ? t : null;
+        // Los gráficos se dibujan un rato después que el resto.
+        const graficos = [...document.querySelectorAll('.recharts-responsive-container')]
+          .every((g) => g.querySelector('.recharts-bar-rectangle, .recharts-line-dots, .recharts-line-curve'));
+        return document.querySelector('h1') && graficos && fotos && !/Cargando|Buscando|Iniciando el servidor/.test(t) ? t : null;
       })()`,
     );
     iguales = estado !== null && estado === anterior ? iguales + 1 : 0;
@@ -191,7 +197,14 @@ async function foto(s, base, [, ruta, abrir]) {
      document.head.insertAdjacentHTML('beforeend', '<style>*{animation:none!important;transition:none!important;caret-color:transparent!important}</style>')`,
   );
   await esperar(150);
-  const { data } = await cdp('Page.captureScreenshot', { format: 'png' }, s);
+  // La página entera, y no solo lo que entra en la pantalla (con un tope).
+  const [width, alto] = await evaluar(s, '[innerWidth, document.documentElement.scrollHeight]');
+  const clip = { x: 0, y: 0, width, height: Math.min(alto, 5000), scale: 1 };
+  const { data } = await cdp(
+    'Page.captureScreenshot',
+    { format: 'png', captureBeyondViewport: true, clip },
+    s,
+  );
   const texto = await evaluar(s, 'document.body.innerText');
   const desborda = await evaluar(s, 'document.documentElement.scrollWidth > innerWidth + 1');
   return { data, texto, desborda, quieta, errores: [...errores.get(s)] };
@@ -208,6 +221,7 @@ const diferencia = (s, a, b) =>
         c.drawImage(i, 0, 0); return c.getImageData(0, 0, i.width, i.height).data;
       };
       const [x, y] = [await puntos('${a}'), await puntos('${b}')];
+      if (x.length !== y.length) return -1;
       let n = 0;
       for (let k = 0; k < x.length; k += 4)
         if (Math.abs(x[k]-y[k]) + Math.abs(x[k+1]-y[k+1]) + Math.abs(x[k+2]-y[k+2]) > 30) n++;
@@ -219,7 +233,7 @@ let conProblemas = 0;
 async function recorrer(tamano) {
   const lineas = [];
   const [viejo, nuevo, calculo] = [await pestana(tamano), await pestana(tamano), await pestana(tamano)];
-  for (const p of PANTALLAS) {
+  for (const p of PANTALLAS.filter(([n]) => !tamano.solo || tamano.solo.includes(n))) {
     const [a, b] = await Promise.all([foto(viejo, antes, p), foto(nuevo, ahora, p)]);
     for (const [cual, f] of [['antes', a], ['ahora', b]]) {
       const dir = join(carpeta, cual, tamano.nombre);
@@ -228,13 +242,14 @@ async function recorrer(tamano) {
     }
     const pct = await diferencia(calculo, a.data, b.data);
     const notas = [];
+    if (pct < 0) notas.push('cambió el alto');
     if (a.texto !== b.texto) notas.push('CAMBIÓ EL TEXTO');
     if (b.desborda && !a.desborda) notas.push('DESBORDA A LO ANCHO');
     if (!a.quieta || !b.quieta) notas.push('no terminó de cargar');
     const nuevos = b.errores.filter((e) => !a.errores.includes(e));
     if (nuevos.length) notas.push(`ERRORES NUEVOS: ${[...new Set(nuevos)].join(' | ')}`);
     if (notas.length) conProblemas++;
-    lineas.push(`${tamano.nombre.padEnd(8)} ${p[0].padEnd(22)} ${pct.toFixed(2).padStart(6)} %  ${notas.join('; ')}`);
+    lineas.push(`${tamano.nombre.padEnd(8)} ${p[0].padEnd(22)} ${(pct < 0 ? '—' : pct.toFixed(2)).padStart(6)} %  ${notas.join('; ')}`);
   }
   return lineas;
 }
@@ -242,7 +257,7 @@ async function recorrer(tamano) {
 try {
   const partes = await Promise.all(TAMANOS.map(recorrer));
   console.log(partes.flat().join('\n'));
-  console.log(`\n${PANTALLAS.length * TAMANOS.length} comparaciones, ${conProblemas} para mirar.`);
+  console.log(`\n${partes.flat().length} comparaciones, ${conProblemas} para mirar.`);
 } finally {
   ws.close();
   chrome.kill();
