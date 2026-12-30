@@ -1,6 +1,6 @@
 # Instrucciones para Claude
 
-Pantallas del sistema de mantenimiento de una planta láctea. React 18 + TypeScript +
+Pantallas del sistema de mantenimiento de una planta láctea. React 19 + TypeScript +
 Vite + React Query, desplegado en Vercel. La API es `mantenimiento2-backend`. Lo usan
 operarios desde el celular y la tablet, y la oficina desde la computadora.
 

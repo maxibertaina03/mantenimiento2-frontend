@@ -35,7 +35,7 @@ controlar.
 
 ## Stack
 
-React 18 · TypeScript · Vite · React Router · TanStack React Query · Clerk (login) · jsPDF ·
+React 19 · TypeScript · Vite · React Router · TanStack React Query · Clerk (login) · jsPDF ·
 Sentry · Vitest + Testing Library
 
 ## Estructura
