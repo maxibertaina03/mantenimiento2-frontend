@@ -7,8 +7,14 @@ import {
   type Credencial,
   type SecretoRevelado,
 } from '@/api/credenciales';
+import { AccionesVentana, Campo, Casilla, CuerpoVentana, Nota } from './Campos';
+import { Correo, Dato, Datos, Lista, Renglon, TextoOEnlace } from './Datos';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { TituloSeccion } from './Pagina';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 /** Cuántos segundos queda la contraseña en pantalla antes de taparse sola. */
 const SEGUNDOS_VISIBLE = 30;
@@ -64,119 +70,79 @@ export function VerSecreto({
 
   return (
     <Modal titulo={credencial.nombre} abierto onCerrar={onCerrar}>
-      <div className="formulario-modal">
+      <CuerpoVentana>
         {/* Uno debajo del otro: una dirección de correo o un enlace largos, uno
             al lado del otro, se pisaban. */}
-        <dl className="datos-credencial">
-          <div>
-            <dt>Usuario</dt>
-            <dd>{credencial.usuario ?? '—'}</dd>
-          </div>
-          {credencial.url && (
-            <div>
-              <dt>Dónde se usa</dt>
-              <dd>
-                {/^https?:\/\//i.test(credencial.url) ? (
-                  <a href={credencial.url} target="_blank" rel="noreferrer noopener">
-                    {credencial.url}
-                  </a>
-                ) : (
-                  credencial.url
-                )}
-              </dd>
-            </div>
-          )}
-          {credencial.equipoItNombre && (
-            <div>
-              <dt>Equipo</dt>
-              <dd>{credencial.equipoItNombre}</dd>
-            </div>
-          )}
-          {credencial.notas && (
-            <div>
-              <dt>Notas</dt>
-              <dd className="notas-credencial">{credencial.notas}</dd>
-            </div>
-          )}
-        </dl>
+        <Datos enColumna>
+          <Dato etiqueta="Usuario">
+            <Correo valor={credencial.usuario ?? '—'} />
+          </Dato>
+          <Dato etiqueta="Dónde se usa">
+            {credencial.url && <TextoOEnlace valor={credencial.url} />}
+          </Dato>
+          <Dato etiqueta="Equipo">{credencial.equipoItNombre}</Dato>
+          <Dato etiqueta="Notas">
+            {credencial.notas && <span className="whitespace-pre-line">{credencial.notas}</span>}
+          </Dato>
+        </Datos>
 
         {!revelado && (
           <>
-            <div className="alerta alerta-aviso">
-              Al mostrarla queda registrado que <strong>vos</strong> la viste, con la fecha y la
-              hora. El registro se puede consultar en el historial.
-            </div>
+            <Alert variant="aviso" role="note">
+              <AlertDescription>
+                Al mostrarla queda registrado que <strong>vos</strong> la viste, con la fecha y la
+                hora. El registro se puede consultar en el historial.
+              </AlertDescription>
+            </Alert>
             {revelar.error && <MensajeError error={revelar.error} />}
-            <div className="acciones">
-              <button className="btn" onClick={onCerrar}>
+            <AccionesVentana>
+              <Button variant="outline" onClick={onCerrar}>
                 Cancelar
-              </button>
-              <button
-                className="btn btn-primario"
-                onClick={pedir}
-                disabled={revelar.isPending}
-                autoFocus
-              >
-                <Eye className="icono" aria-hidden />
+              </Button>
+              <Button onClick={pedir} disabled={revelar.isPending} autoFocus>
+                <Eye aria-hidden />
                 {revelar.isPending ? 'Pidiendo…' : 'Mostrar la contraseña'}
-              </button>
-            </div>
+              </Button>
+            </AccionesVentana>
           </>
         )}
 
         {revelado && (
           <>
-            <div className="campo">
-              <label htmlFor="secreto-revelado">Contraseña</label>
-              <input
-                id="secreto-revelado"
-                readOnly
-                type={visible ? 'text' : 'password'}
-                value={revelado.secreto}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            </div>
+            <Campo
+              etiqueta="Contraseña"
+              ayuda={
+                visible
+                  ? `Se va a tapar sola en ${segundosVisible} segundos.`
+                  : 'Está tapada. Podés copiarla sin mostrarla.'
+              }
+            >
+              {(p) => (
+                <Input
+                  {...p}
+                  readOnly
+                  className="font-mono"
+                  type={visible ? 'text' : 'password'}
+                  value={revelado.secreto}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+              )}
+            </Campo>
 
-            <p className="texto-suave texto-chico">
-              {visible
-                ? `Se va a tapar sola en ${segundosVisible} segundos.`
-                : 'Está tapada. Podés copiarla sin mostrarla.'}
-            </p>
-
-            <div className="acciones">
-              <button className="btn" onClick={() => setVisible((v) => !v)}>
-                {visible ? (
-                  <>
-                    <EyeOff className="icono" aria-hidden />
-                    Tapar
-                  </>
-                ) : (
-                  <>
-                    <Eye className="icono" aria-hidden />
-                    Mostrar
-                  </>
-                )}
-              </button>
-              <button className="btn" onClick={copiar}>
-                {copiado ? (
-                  <>
-                    <Check className="icono" aria-hidden />
-                    Copiada
-                  </>
-                ) : (
-                  <>
-                    <Copy className="icono" aria-hidden />
-                    Copiar
-                  </>
-                )}
-              </button>
-              <button className="btn btn-primario" onClick={onCerrar}>
-                Listo
-              </button>
-            </div>
+            <AccionesVentana>
+              <Button variant="outline" onClick={() => setVisible((v) => !v)}>
+                {visible ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                {visible ? 'Tapar' : 'Mostrar'}
+              </Button>
+              <Button variant="outline" onClick={copiar}>
+                {copiado ? <Check aria-hidden /> : <Copy aria-hidden />}
+                {copiado ? 'Copiada' : 'Copiar'}
+              </Button>
+              <Button onClick={onCerrar}>Listo</Button>
+            </AccionesVentana>
           </>
         )}
-      </div>
+      </CuerpoVentana>
     </Modal>
   );
 }
@@ -212,67 +178,60 @@ export function RotarCredencial({
 
   return (
     <Modal titulo={`Cambiar la contraseña de ${credencial.nombre}`} abierto onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <p className="texto-suave texto-chico">
+      <CuerpoVentana>
+        <Nota>
           La contraseña anterior no se guarda. Queda anotado que se cambió, cuándo y quién.
-        </p>
+        </Nota>
 
-        <div className="campo">
-          <label htmlFor="rotar-nueva">Contraseña nueva</label>
-          <input
-            id="rotar-nueva"
-            type={visible ? 'text' : 'password'}
-            value={secreto}
-            autoFocus
-            autoComplete="new-password"
-            onChange={(e) => setSecreto(e.target.value)}
-          />
-        </div>
-
-        <div className="campo">
-          <label htmlFor="rotar-repetir">Repetila</label>
-          <input
-            id="rotar-repetir"
-            type={visible ? 'text' : 'password'}
-            value={repetida}
-            autoComplete="new-password"
-            onChange={(e) => setRepetida(e.target.value)}
-          />
-          {noCoinciden && (
-            <span className="badge badge-error texto-chico">No son iguales.</span>
+        <Campo etiqueta="Contraseña nueva">
+          {(p) => (
+            <Input
+              {...p}
+              type={visible ? 'text' : 'password'}
+              value={secreto}
+              autoFocus
+              autoComplete="new-password"
+              onChange={(e) => setSecreto(e.target.value)}
+            />
           )}
-        </div>
+        </Campo>
 
-        <label className="filtro-check">
-          <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
-          Mostrar lo que escribo
-        </label>
+        <Campo etiqueta="Repetila" error={noCoinciden && 'No son iguales.'}>
+          {(p) => (
+            <Input
+              {...p}
+              type={visible ? 'text' : 'password'}
+              value={repetida}
+              autoComplete="new-password"
+              onChange={(e) => setRepetida(e.target.value)}
+            />
+          )}
+        </Campo>
 
-        <div className="campo">
-          <label htmlFor="rotar-motivo">Por qué se cambia (opcional)</label>
-          <input
-            id="rotar-motivo"
-            value={motivo}
-            placeholder="Venció, se fue alguien, sospecha…"
-            onChange={(e) => setMotivo(e.target.value)}
-          />
-        </div>
+        <Casilla etiqueta="Mostrar lo que escribo" marcada={visible} onCambio={setVisible} />
+
+        <Campo etiqueta="Por qué se cambia (opcional)">
+          {(p) => (
+            <Input
+              {...p}
+              value={motivo}
+              placeholder="Venció, se fue alguien, sospecha…"
+              onChange={(e) => setMotivo(e.target.value)}
+            />
+          )}
+        </Campo>
 
         {rotar.error && <MensajeError error={rotar.error} />}
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cancelar
-          </button>
-          <button
-            className="btn btn-primario"
-            onClick={confirmar}
-            disabled={!coinciden || rotar.isPending}
-          >
+          </Button>
+          <Button onClick={confirmar} disabled={!coinciden || rotar.isPending}>
             {rotar.isPending ? 'Guardando…' : 'Cambiar la contraseña'}
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }
@@ -289,54 +248,54 @@ export function HistorialCredencial({
 
   return (
     <Modal titulo={`Historial de ${credencial.nombre}`} abierto tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
+      <CuerpoVentana>
         {isLoading && <Cargando />}
         {error && <MensajeError error={error} />}
 
         {data && (
           <>
-            <h3 className="subtitulo-form">Cambios de contraseña</h3>
+            <TituloSeccion>Cambios de contraseña</TituloSeccion>
             {data.rotaciones.length === 0 ? (
               <EstadoVacio>Nunca se cambió desde que se cargó.</EstadoVacio>
             ) : (
-              <ul className="lista-catalogo">
+              <Lista>
                 {data.rotaciones.map((r) => (
-                  <li key={r.id}>
+                  <Renglon key={r.id}>
                     <span>{fecha(r.rotadaEn)}</span>
-                    <span className="texto-suave texto-chico">
+                    <span className="text-right text-muted-foreground">
                       {r.rotadaPor ?? 'alguien'}
                       {r.motivo ? ` · ${r.motivo}` : ''}
                     </span>
-                  </li>
+                  </Renglon>
                 ))}
-              </ul>
+              </Lista>
             )}
 
-            <h3 className="subtitulo-form">Quién vio la contraseña</h3>
+            <TituloSeccion>Quién vio la contraseña</TituloSeccion>
             {data.vistas.length === 0 ? (
               <EstadoVacio>Todavía nadie la miró.</EstadoVacio>
             ) : (
-              <ul className="lista-catalogo">
+              <Lista className="max-h-88 overflow-y-auto">
                 {data.vistas.map((v) => (
-                  <li key={v.id}>
+                  <Renglon key={v.id}>
                     <span>{v.usuario}</span>
-                    <span className="texto-suave texto-chico">{fecha(v.vistaEn)}</span>
-                  </li>
+                    <span className="text-right text-muted-foreground">{fecha(v.vistaEn)}</span>
+                  </Renglon>
                 ))}
-              </ul>
+              </Lista>
             )}
             {/* Se muestran las últimas cincuenta: el listado completo de vistas
                 crece sin techo y nadie lee más allá de las primeras. */}
-            <p className="texto-suave texto-chico">Se muestran las últimas 50 consultas.</p>
+            <Nota>Se muestran las últimas 50 consultas.</Nota>
           </>
         )}
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cerrar
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

@@ -7,10 +7,21 @@ import {
   type Credencial,
 } from '@/api/credenciales';
 import { P, usePuede } from '@/lib/permisos';
+import {
+  AccionesVentana,
+  Campo,
+  CampoCompuesto,
+  CuerpoVentana,
+  GrillaCampos,
+} from './Campos';
 import { ComboEquipoIt } from './ComboEquipoIt';
 import { MensajeError } from './Estados';
 import { Modal } from './Modal';
 import { SelectConAlta } from './SelectConAlta';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Textarea } from './ui/textarea';
 
 interface FormCredencial {
   nombre: string;
@@ -106,20 +117,21 @@ export function FormularioCredencial({
       abierto
       onCerrar={cerrarFormulario}
     >
-      <div className="formulario-modal">
-        <label className="campo">
-          Nombre *
-          <input
-            value={form.nombre}
-            autoFocus
-            placeholder="Correo administración, AnyDesk PC1, Router principal…"
-            onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-          />
-        </label>
+      <CuerpoVentana>
+        <Campo etiqueta="Nombre *">
+          {(p) => (
+            <Input
+              {...p}
+              autoFocus
+              value={form.nombre}
+              placeholder="Correo administración, AnyDesk PC1, Router principal…"
+              onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+            />
+          )}
+        </Campo>
 
-        <div className="fila-campos">
-          <div className="campo">
-            <span>Tipo</span>
+        <GrillaCampos>
+          <CampoCompuesto etiqueta="Tipo">
             <SelectConAlta
               etiqueta="Tipo"
               masculino
@@ -131,105 +143,112 @@ export function FormularioCredencial({
               onCambio={(id) => setForm({ ...form, tipoId: id })}
               onAgregar={async (nombre) => (await crearTipo.mutateAsync(nombre)).id}
             />
-          </div>
-
-          <label className="campo">
-            Usuario o dirección
-            <input
-              value={form.usuario}
-              placeholder="administracion@lacteoslastres.com.ar"
-              onChange={(e) => setForm({ ...form, usuario: e.target.value })}
-            />
-          </label>
-        </div>
+          </CampoCompuesto>
+          <Campo etiqueta="Usuario o dirección">
+            {(p) => (
+              <Input
+                {...p}
+                value={form.usuario}
+                placeholder="administracion@lacteoslastres.com.ar"
+                onChange={(e) => setForm({ ...form, usuario: e.target.value })}
+              />
+            )}
+          </Campo>
+        </GrillaCampos>
 
         {!editando && (
-          <label className="campo">
-            Contraseña *
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={form.secreto}
-              onChange={(e) => setForm({ ...form, secreto: e.target.value })}
-            />
-          </label>
+          <Campo etiqueta="Contraseña *">
+            {(p) => (
+              <Input
+                {...p}
+                type="password"
+                autoComplete="new-password"
+                value={form.secreto}
+                onChange={(e) => setForm({ ...form, secreto: e.target.value })}
+              />
+            )}
+          </Campo>
         )}
 
         {editando && (
-          <div className="alerta alerta-aviso">
-            La contraseña no se edita acá. Para cambiarla usá <strong>Cambiar</strong>, que deja
-            registro de cuándo se hizo.
-          </div>
+          <Alert variant="aviso" role="note">
+            <AlertDescription>
+              La contraseña no se edita acá. Para cambiarla usá <strong>Cambiar</strong>, que deja
+              registro de cuándo se hizo.
+            </AlertDescription>
+          </Alert>
         )}
 
-        <div className="fila-campos">
-          <label className="campo">
-            Dónde se usa
-            <input
-              value={form.url}
-              placeholder="https://webmail…"
-              onChange={(e) => setForm({ ...form, url: e.target.value })}
-            />
-          </label>
-
-          <label className="campo">
-            Cambiarla cada (días)
-            <input
-              type="number"
-              min={1}
-              value={form.rotarCadaDias}
-              placeholder="90"
-              onChange={(e) => setForm({ ...form, rotarCadaDias: e.target.value })}
-            />
-            <span className="texto-suave texto-chico">
-              Vacío es sin vencimiento. No todo acceso necesita cambiarse.
-            </span>
-          </label>
-        </div>
+        <GrillaCampos>
+          <Campo etiqueta="Dónde se usa">
+            {(p) => (
+              <Input
+                {...p}
+                value={form.url}
+                placeholder="https://webmail…"
+                onChange={(e) => setForm({ ...form, url: e.target.value })}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Cambiarla cada (días)"
+            ayuda="Vacío es sin vencimiento. No todo acceso necesita cambiarse."
+          >
+            {(p) => (
+              <Input
+                {...p}
+                type="number"
+                min={1}
+                value={form.rotarCadaDias}
+                placeholder="90"
+                onChange={(e) => setForm({ ...form, rotarCadaDias: e.target.value })}
+              />
+            )}
+          </Campo>
+        </GrillaCampos>
 
         {/* Muchas claves son de una máquina concreta: el inicio de sesión de
-              una PC, el ingreso a una grabadora. Atarlas al equipo hace que
-              después aparezcan en su ficha, que es donde alguien las va a
-              buscar. Las casillas de correo no son de ninguna máquina, y por
-              eso es opcional. */}
-        <div className="campo">
-          <span>Equipo de informática (opcional)</span>
+            una PC, el ingreso a una grabadora. Atarlas al equipo hace que
+            después aparezcan en su ficha, que es donde alguien las va a
+            buscar. Las casillas de correo no son de ninguna máquina, y por
+            eso es opcional. */}
+        <CampoCompuesto
+          etiqueta="Equipo de informática (opcional)"
+          ayuda="Buscalo por código, marca o modelo, o escaneá su etiqueta. Vacío: no es de ningún equipo."
+        >
           <ComboEquipoIt
+            etiqueta="Equipo de informática (opcional)"
             inicial={form.equipoIt}
             onCambio={(e) => setForm({ ...form, equipoIt: e })}
           />
-          <span className="texto-suave texto-chico">
-            Buscalo por código, marca o modelo, o escaneá su etiqueta. Vacío: no es de ningún
-            equipo.
-          </span>
-        </div>
+        </CampoCompuesto>
 
-        <label className="campo">
-          Notas
-          <textarea
-            rows={3}
-            value={form.notas}
-            placeholder="Para qué es, quién la usa, cualquier dato para no tener que preguntar"
-            onChange={(e) => setForm({ ...form, notas: e.target.value })}
-          />
-        </label>
+        <Campo etiqueta="Notas">
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={3}
+              value={form.notas}
+              placeholder="Para qué es, quién la usa, cualquier dato para no tener que preguntar"
+              onChange={(e) => setForm({ ...form, notas: e.target.value })}
+            />
+          )}
+        </Campo>
 
         {crear.error && <MensajeError error={crear.error} />}
         {actualizar.error && <MensajeError error={actualizar.error} />}
 
-        <div className="acciones">
-          <button className="btn" onClick={cerrarFormulario}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={cerrarFormulario}>
             Cancelar
-          </button>
-          <button
-            className="btn btn-primario"
+          </Button>
+          <Button
             onClick={guardar}
             disabled={!puedeGuardar || crear.isPending || actualizar.isPending}
           >
             {crear.isPending || actualizar.isPending ? 'Guardando…' : 'Guardar'}
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }
