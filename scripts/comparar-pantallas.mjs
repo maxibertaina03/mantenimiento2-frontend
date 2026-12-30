@@ -229,8 +229,11 @@ const diferencia = (s, a, b) =>
     })()`,
   );
 
-/** Sin mayúsculas ni espacios: esos los pone el estilo, no el contenido. */
-const soloTexto = (t) => t.toLowerCase().replace(/\s+/g, ' ');
+/**
+ * Sin mayúsculas ni espacios, que los pone el estilo, ni orden: una ventana
+ * puede dibujarse en otro lugar de la página.
+ */
+const soloTexto = (t) => t.toLowerCase().split(/\s+/).sort().join(' ');
 
 let conProblemas = 0;
 async function recorrer(tamano) {

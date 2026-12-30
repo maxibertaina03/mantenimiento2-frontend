@@ -1,6 +1,6 @@
 # Migración a shadcn/ui
 
-**Estado:** plan aprobado el 30/12/2026. Fases 0, 1 y 2 terminadas en las ramas `shadcn-react-19` y `shadcn-base`, sin publicar. **Avance estimado: 15 %**: el aspecto nuevo ya se ve en todo el sistema, pero ninguna pantalla usa todavía las piezas de shadcn/ui.
+**Estado:** plan aprobado el 30/12/2026. Fases 0 a 3 terminadas en las ramas `shadcn-react-19`, `shadcn-base` y `shadcn-piezas`, sin publicar. **Avance estimado: 30 %**: las ventanas, los buscadores, los menús y las confirmaciones ya usan shadcn/ui en todo el sistema; las pantallas siguen con sus propios botones, campos y tablas.
 
 Punto de partida: `develop` en `3960a7e` (versión 1.31.2).
 
@@ -361,7 +361,7 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | 0 | Terminada | — | Decisiones aprobadas. Capturas de referencia fuera del repo, con `scripts/comparar-pantallas.mjs`. Falta confirmar si queda algún equipo con Android 6 |
 | 1 | Terminada, sin publicar | — | React 19.3.1. Ver abajo |
 | 2 | Terminada, sin publicar | — | Antes de publicarla: confirmar que no quede ningún equipo con Android 6. Ver abajo |
-| 3 | Pendiente | — | |
+| 3 | Terminada, sin publicar | — | Antes de publicarla: probar con una pistola QR de verdad. Ver abajo |
 | 4 | Pendiente | — | |
 | 5 | Pendiente | — | |
 | 6 | Pendiente | — | |
@@ -371,7 +371,9 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | 10 | Pendiente | — | |
 | 11 | Pendiente | — | |
 
-**Componentes migrados:** ninguno todavía. Piezas listas en `src/componentes/ui`: Alert, Badge, Button, Card, Checkbox, Field, Input, Label, Native Select, Radio Group, Separator y Textarea.
+**Componentes migrados:** AccionesFila, BadgeMovimiento, CampoNumero, los cinco buscadores (material, equipo, equipo de informática, equipo para trabajo y proveedor), Estados, MenuDesplegable, Modal, SelectConAlta, SelectorArchivo, SelectorCatalogo, SelectorDias y VisorFoto.
+
+**Piezas listas en `src/componentes/ui`:** Alert, Alert Dialog, Badge, Button, Card, Checkbox, Combobox, Dialog, Dropdown Menu, Field, Input, Input Group, Label, Native Select, Radio Group, Separator, Textarea, Toggle y Toggle Group.
 
 ### Fase 1, React 19 (30/12/2026)
 
@@ -397,3 +399,15 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 
 - El Button nuevo es `type="button"` si no se aclara. En los formularios hay que poner `type="submit"`, o el botón no guarda.
 - En el celular, las tarjetas de Órdenes de trabajo cortan los títulos largos a la derecha. Ya pasaba en la 1.31.2; se corrige con la tabla que se vuelve tarjetas.
+
+### Fase 3, piezas compartidas (30/12/2026)
+
+- **Mismas propiedades, otro interior:** las pantallas usan los componentes igual que antes, así que el cambio llegó a todas sin reescribirlas.
+- **Ventanas:** el foco queda adentro y vuelve al botón que las abrió. Las reglas de siempre se conservan: Escape y tocar afuera preguntan antes de cerrar, y una ventana sobre otra se cierra de a una.
+- **Confirmaciones:** se reemplazaron las 30 de `confirm()` y `prompt()`, en todas las pantallas y no solo en las piezas. Se piden con `confirmar()` y `pedirTexto()` de `src/lib/confirmar.ts`. Las fases 5 a 9 ya no tienen que hacerlo.
+- **Buscadores:** los cinco comparten `BuscadorConLista`. Enter elige lo marcado y nunca envía el formulario. La lista se abre al tocar, escribir o usar las flechas, y ya no por recibir el foco.
+- **Cambio de plan:** la tabla que se vuelve tarjetas pasa a la fase 5, para diseñarla con una tabla real.
+- **Tests:** 751 pasan, en 81 archivos. TypeScript sin errores; ESLint con los mismos 8 avisos.
+- **Uso real en Chrome:** 44 controles de teclado, foco, ventanas, menús, celular y lectura de QR. La pistola se simuló tecleando rápido: falta probar con una de verdad.
+- **Pantallas:** 59 comparaciones contra la fase 2. Ningún texto cambió, sin desbordes ni errores nuevos. El calendario en papel sale igual.
+- **Peso del CSS:** de 130,2 a 158,6 kB (de 24,3 a 27,9 kB comprimido). Ya se quitaron unas 77 reglas viejas sin uso.

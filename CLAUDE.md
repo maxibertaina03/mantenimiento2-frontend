@@ -22,7 +22,10 @@ código, commits y documentación (el manual está en `docs/manual`).
 - La interfaz se está pasando a shadcn/ui (`SHADCN_MIGRATION.md`): lo nuevo usa las piezas
   de `src/componentes/ui`, y a `src/estilos/legado.css` no se le agregan reglas.
 - Reusar los componentes que ya existen (`Modal`, `SelectConAlta`, `ComboEquipo`,
-  `ComboEquipoIt`, `MenuDesplegable`) antes de crear otros.
+  `ComboEquipoIt`, `MenuDesplegable`) antes de crear otros. Un buscador nuevo se arma
+  sobre `BuscadorConLista`, que ya resuelve el teclado y la pistola de QR.
+- Para preguntar, `confirmar()` y `pedirTexto()` de `src/lib/confirmar.ts`; nunca
+  `confirm()` ni `prompt()` del navegador.
 - Que funcione en el celular: botones fáciles de tocar y sin scroll horizontal.
 
 ## Verificar un cambio
