@@ -238,7 +238,7 @@ describe('OrdenesTrabajoPage', () => {
     expect(screen.getByRole('button', { name: /abrir orden/i })).toBeDisabled();
 
     await usuario.click(screen.getByLabelText('Equipo de informática'));
-    await usuario.click(await screen.findByRole('button', { name: /Dell Optiplex/ }));
+    await usuario.click(await screen.findByRole('option', { name: /Dell Optiplex/ }));
     await usuario.click(screen.getByRole('button', { name: /abrir orden/i }));
 
     await waitFor(() => {
@@ -523,12 +523,13 @@ describe('eliminar una orden', () => {
   it('el administrador puede borrar una orden anulada', async () => {
     permisos = ['trabajos.ver', 'trabajos.editar', 'trabajos.eliminar'];
     mockearAnulada();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     const usuario = userEvent.setup();
     mostrar();
     await usuario.click(await screen.findByRole('button', { name: /^ver$/i }));
     await usuario.click(await screen.findByRole('button', { name: /^eliminar$/i }));
+    const pregunta = await screen.findByRole('alertdialog', { name: /¿Eliminar la orden/ });
+    await usuario.click(within(pregunta).getByRole('button', { name: 'Eliminar' }));
 
     await waitFor(() => {
       const borrado = apiRequestMock.mock.calls.find((c) => c[1]?.method === 'DELETE');
@@ -540,12 +541,13 @@ describe('eliminar una orden', () => {
     // Es la unica accion del modulo que no deja rastro de lo que hubo.
     permisos = ['trabajos.ver', 'trabajos.editar', 'trabajos.eliminar'];
     mockearAnulada();
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     const usuario = userEvent.setup();
     mostrar();
     await usuario.click(await screen.findByRole('button', { name: /^ver$/i }));
     await usuario.click(await screen.findByRole('button', { name: /^eliminar$/i }));
+    const pregunta = await screen.findByRole('alertdialog', { name: /¿Eliminar la orden/ });
+    await usuario.click(within(pregunta).getByRole('button', { name: 'Cancelar' }));
 
     expect(apiRequestMock.mock.calls.filter((c) => c[1]?.method === 'DELETE')).toHaveLength(0);
   });

@@ -28,6 +28,7 @@ import { RegistrarTrabajoEquipo } from '@/componentes/RegistrarTrabajoEquipo';
 import { ModalDetalleOrden } from '@/componentes/ordenesTrabajo/ModalDetalleOrden';
 import { P, usePuede } from '@/lib/permisos';
 import type { Pendiente } from '@/tipos/pendiente';
+import { confirmar } from '@/lib/confirmar';
 
 type Filtro = 'todos' | 'mios' | 'urgentes';
 
@@ -176,8 +177,13 @@ export function PendientesPage() {
                       className="btn btn-icono btn-icono-peligro"
                       aria-label={`Borrar ${p.texto}`}
                       title="Borrar"
-                      onClick={() => {
-                        if (confirm(`¿Borrar «${p.texto}»? Si ya se hizo, mejor tildalo.`)) {
+                      onClick={async () => {
+                        if (await confirmar({
+                          titulo: `¿Borrar «${p.texto}»?`,
+                          detalle: 'Si ya se hizo, mejor tildalo.',
+                          aceptar: 'Borrar',
+                          peligro: true,
+                        })) {
                           borrar.mutate(p.id);
                         }
                       }}

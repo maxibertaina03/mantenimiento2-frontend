@@ -195,10 +195,10 @@ h3:where(:not([data-slot])) {
   overflow-x: auto;
   min-width: 0;
 }
-/* El contenido no se estira de más en pantallas muy anchas. Los fondos que
-   tapan la pantalla (ventanas, visores de fotos) quedan afuera: con el tope,
-   en un monitor ancho cubrían 1400px y el resto quedaba blanco. */
-.contenido > :not(.modal-fondo, .visor-foto, .visor-logo) {
+/* El contenido no se estira de más en pantallas muy anchas. El visor del logo,
+   que tapa la pantalla, queda afuera: con el tope, en un monitor ancho cubría
+   1400px y el resto quedaba blanco. */
+.contenido > :not(.visor-logo) {
   max-width: 1400px;
 }
 .cabecera-pagina {
@@ -592,76 +592,7 @@ h3:where(:not([data-slot])) {
   box-shadow: var(--anillo-foco);
 }
 
-/* ── Combo (buscador con autocompletado) ── */
-.combo {
-  position: relative;
-}
-.combo input {
-  width: 100%;
-  padding: 0.55rem 0.7rem 0.55rem 2.3rem;
-  border: 1px solid var(--borde-fuerte);
-  border-radius: var(--radio);
-  font-size: var(--texto-md);
-  font-family: inherit;
-  background: var(--panel)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
-    no-repeat 0.75rem center;
-  transition: border-color 0.12s, box-shadow 0.12s;
-}
-.combo input:focus {
-  outline: none;
-  border-color: var(--primario);
-  box-shadow: var(--anillo-foco);
-}
-/* Por que un escaneo no se pudo usar. Va pegado al campo, que es donde esta
-   mirando quien tiene la pistola en la mano. */
-.combo-aviso {
-  margin: 0.25rem 0 0;
-  font-size: var(--texto-sm);
-  color: var(--color-peligro);
-}
-.combo-lista {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 2px);
-  left: 0;
-  right: 0;
-  max-height: 260px;
-  overflow-y: auto;
-  background: var(--color-panel);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-}
-.combo-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 0.5rem 0.7rem;
-  background: none;
-  border: none;
-  border-bottom: 1px solid var(--color-borde);
-  cursor: pointer;
-  font-size: var(--texto-base);
-}
-button.combo-item:hover {
-  background: var(--primario-suave);
-}
 /* Equipos con su foto chica: se reconoce la máquina sin leer el nombre. */
-.combo-entrada {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.combo-entrada input {
-  flex: 1;
-  min-width: 0;
-}
-.combo-item-con-foto {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
 .combo-foto {
   flex: none;
   width: 44px;
@@ -674,72 +605,6 @@ button.combo-item:hover {
 .combo-foto-vacia {
   display: block;
 }
-.combo-item-con-foto {
-  padding: 0.35rem 0.7rem;
-  cursor: default;
-}
-.combo-item-con-foto:hover {
-  background: var(--primario-suave);
-}
-/* El nombre es el que elige: ocupa todo el resto del renglón. */
-.combo-item-elegir {
-  flex: 1;
-  min-width: 0;
-  align-self: stretch;
-  text-align: left;
-  padding: 0.3rem 0;
-  background: none;
-  border: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-.combo-foto-boton {
-  flex: none;
-  padding: 0;
-  border: none;
-  background: none;
-  border-radius: 6px;
-  cursor: zoom-in;
-  line-height: 0;
-}
-.combo-foto-boton:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
-}
-
-/* ─────────── Una foto a pantalla completa ─────────── */
-.visor-foto {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: rgb(0 0 0 / 0.82);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  cursor: zoom-out;
-}
-.visor-foto-cuadro {
-  margin: 0;
-  display: grid;
-  gap: 0.6rem;
-  justify-items: center;
-}
-.visor-foto-cuadro img {
-  max-width: min(92vw, 1100px);
-  max-height: 80vh;
-  object-fit: contain;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
-}
-.visor-foto-cuadro figcaption {
-  color: #fff;
-  font-weight: 600;
-  text-align: center;
-}
-
 /* ── Badges / estados ── */
 .badge {
   display: inline-flex;
@@ -759,14 +624,6 @@ button.combo-item:hover {
 .badge-entrada {
   background: var(--exito-suave);
   color: var(--exito);
-}
-.badge-salida {
-  background: var(--peligro-suave);
-  color: var(--peligro);
-}
-.badge-ajuste {
-  background: var(--info-suave);
-  color: var(--info);
 }
 .badge-bajo {
   background: var(--color-alerta-fondo);
@@ -822,53 +679,7 @@ button.combo-item:hover {
 .texto-suave {
   color: var(--color-texto-suave);
 }
-.estado-vacio {
-  text-align: center;
-  padding: 2.5rem;
-  color: var(--color-texto-suave);
-}
 
-/* ── Modal ── */
-.modal-fondo {
-  position: fixed;
-  inset: 0;
-  background: rgba(17, 24, 39, 0.45);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 7vh 1rem 1rem;
-  z-index: 50;
-  animation: fundido 0.15s ease-out;
-}
-.modal {
-  background: var(--panel);
-  border-radius: var(--radio-grande);
-  width: 100%;
-  max-width: 480px;
-  box-shadow: var(--sombra-flotante);
-  animation: aparecer 0.18s ease-out;
-  /* Cabecera fija + cuerpo con scroll: sin esto los formularios largos
-     (alta de equipo) se estiraban mas alla de la pantalla. */
-  display: flex;
-  flex-direction: column;
-  max-height: 86vh;
-}
-/* Casi toda la pantalla: para lo que se mira entero (la vista previa de un
-   reporte). El cuerpo se estira y lo de adentro reparte el alto. */
-.modal-completo {
-  max-width: min(1400px, 96vw);
-  height: 92vh;
-  max-height: 92vh;
-}
-.modal-completo .modal-cuerpo {
-  display: flex;
-  flex-direction: column;
-}
-/* Variante para formularios de varias columnas. */
-.modal-ancho {
-  max-width: 760px;
-}
 /* El material ya existía: se ofrece usarlo en vez de solo decir que no. */
 .aviso-repetido {
   display: flex;
@@ -886,31 +697,6 @@ button.combo-item:hover {
   margin: 0;
 }
 
-/* «¿Salir sin guardar?»: tapa el formulario, que queda intacto debajo. */
-.modal {
-  position: relative;
-}
-.modal-confirmar {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgba(15, 23, 42, 0.45);
-  border-radius: inherit;
-  z-index: 5;
-}
-.modal-confirmar-caja {
-  max-width: 24rem;
-  padding: 1.1rem 1.2rem;
-  background: var(--color-panel, #fff);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
-}
-.modal-confirmar-caja p {
-  margin: 0.4rem 0 0.9rem;
-}
-
 .modal-cuerpo {
   flex: 1 1 auto;
   min-height: 0;
@@ -918,64 +704,10 @@ button.combo-item:hover {
   overflow-x: hidden;
   padding: 1.25rem 1.5rem 1.5rem;
 }
-.modal-titulo {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  /* Queda fija arriba mientras el cuerpo scrollea. */
-  padding: 1.25rem 1.5rem 0.9rem;
-  border-bottom: 1px solid var(--color-borde, var(--borde));
-  flex-shrink: 0;
-}
-.modal-titulo h2 {
-  margin: 0;
-  font-size: var(--texto-lg);
-}
-/* La ✕ de las ventanas: un ícono, sin caja. */
-.modal-titulo .btn {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--texto-suave);
-  padding: 0.35rem;
-}
-.modal-titulo .btn:hover {
-  background: var(--panel-suave);
-  color: var(--texto);
-}
-@keyframes fundido {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .modal, .modal-fondo { animation: none; }
-}
-/* En el celular la ventana sale desde abajo, como en las aplicaciones del
-   teléfono: ocupa todo el ancho y se alcanza con el pulgar. */
 @media (max-width: 640px) {
-  .modal-fondo {
-    align-items: flex-end;
-    padding: 0;
-  }
-  .modal,
-  .modal-ancho,
-  .modal-completo {
-    max-width: none;
-    max-height: 92vh;
-    border-radius: var(--radio-grande) var(--radio-grande) 0 0;
-    animation: subir 0.22s ease-out;
-  }
-  .modal-titulo {
-    padding: 1rem 1.1rem 0.8rem;
-  }
   .modal-cuerpo {
     padding: 1rem 1.1rem calc(1.25rem + env(safe-area-inset-bottom));
   }
-}
-@keyframes subir {
-  from { transform: translateY(24px); opacity: 0.6; }
-  to { transform: none; opacity: 1; }
 }
 .acciones {
   display: flex;
@@ -1405,24 +1137,6 @@ button.combo-item:hover {
 
 /* ─────────── Responsive (celular) ─────────── */
 @media (max-width: 640px) {
-  /* La ventana sale desde abajo y mide, como mucho, lo que se VE de la
-     pantalla. Antes era `height: 100vh`, y en Android 100vh es la pantalla
-     con la barra de direcciones escondida: con la barra a la vista, el final
-     de la ventana —donde están los botones— quedaba fuera de la pantalla y no
-     se podía registrar un trabajo. `100dvh` es lo visible de verdad; el
-     `100vh` de arriba queda para los navegadores que no lo conocen. */
-  .modal-fondo {
-    padding: 0;
-    align-items: flex-end;
-  }
-  .modal,
-  .modal-ancho {
-    max-width: none;
-    height: auto;
-    max-height: 100vh;
-    max-height: 100dvh;
-    border-radius: var(--radio-grande) var(--radio-grande) 0 0;
-  }
   /* Los botones del final (Registrar, Guardar, Cancelar) quedan pegados
      abajo y siempre a la vista, aunque el formulario sea largo. */
   .modal-cuerpo > .acciones:last-child,
@@ -1556,14 +1270,6 @@ button.combo-item:hover {
 .alta-renglon-boton {
   white-space: nowrap;
 }
-/* El combo tiene posicionamiento propio: que ocupe todo el ancho de su celda. */
-.alta-renglon .combo {
-  width: 100%;
-}
-.alta-renglon .combo input {
-  width: 100%;
-}
-
 @media (max-width: 720px) {
   .alta-renglon {
     grid-template-columns: 1fr 1fr;
@@ -1937,27 +1643,6 @@ tr:hover .btn-icono {
   flex: 1 1 auto;
   text-align: center;
   text-decoration: none;
-}
-
-/* Alta de material desde el combo: fija bajo el desplegable, para que no haya
-   que scrollear la lista entera para descubrir que se puede crear. */
-.combo-crear {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: none;
-  border-top: 1px solid var(--color-borde);
-  background: var(--color-fondo);
-  color: var(--color-primario);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.combo-crear:hover {
-  background: var(--color-borde);
 }
 
 /* Filtros del listado de materiales. */
@@ -2686,88 +2371,6 @@ tr:hover .nombre-material {
   justify-self: center;
 }
 
-/* ═══════════ Selector de archivos del sistema ═══════════
-   Una zona para tocar o arrastrar, en vez del «Seleccionar archivo» gris del
-   navegador, que se ve distinto en cada uno y no dice qué se espera. */
-.selector-archivo {
-  border: 2px dashed var(--primario-borde);
-  border-radius: 12px;
-  background: var(--primario-suave);
-  transition: border-color 0.15s, background 0.15s;
-}
-.selector-archivo:hover:not(.selector-archivo-inactivo),
-.selector-archivo-encima {
-  border-color: var(--color-primario);
-  background: var(--primario-suave);
-}
-.selector-archivo-boton {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 1rem 1.1rem;
-  border: none;
-  background: none;
-  font: inherit;
-  text-align: left;
-  color: var(--color-texto);
-  cursor: pointer;
-  border-radius: 10px;
-}
-.selector-archivo-boton:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
-}
-.selector-archivo-icono {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 10px;
-  background: var(--color-primario);
-  color: #fff;
-  font-size: var(--texto-xl);
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
-}
-.selector-archivo-texto {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-}
-.selector-archivo-titulo {
-  font-weight: 600;
-  color: var(--color-primario);
-}
-.selector-archivo-ayuda {
-  font-size: var(--texto-sm);
-  color: var(--color-texto-suave);
-  overflow-wrap: anywhere;
-}
-.selector-archivo-inactivo .selector-archivo-boton {
-  cursor: progress;
-}
-.selector-archivo-inactivo {
-  opacity: 0.8;
-}
-/* Compacto: para cambiar algo que ya está, debajo de la foto. */
-.selector-archivo-compacto {
-  display: inline-block;
-  border-width: 1px;
-  border-style: solid;
-  border-radius: 999px;
-}
-.selector-archivo-compacto .selector-archivo-boton {
-  padding: 0.35rem 0.9rem 0.35rem 0.4rem;
-  gap: 0.5rem;
-}
-.selector-archivo-compacto .selector-archivo-icono {
-  width: 1.8rem;
-  height: 1.8rem;
-  border-radius: 999px;
-  font-size: var(--texto-md);
-  box-shadow: none;
-}
 .foto-equipo + .selector-archivo-compacto {
   margin-top: 0.6rem;
 }
@@ -2799,67 +2402,6 @@ tr:hover .nombre-material {
   gap: 0.5rem;
 }
 
-/* Agregar una marca o un modelo sin salir del formulario (SelectConAlta). */
-.alta-en-linea {
-  display: grid;
-  gap: 0.4rem;
-}
-/* El campo ocupa todo el ancho y los botones van abajo: en una columna
-   angosta (un tercio del formulario), campo y botones en la misma fila dejaban
-   el campo de dos letras de ancho. */
-.alta-en-linea-fila {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.alta-en-linea-fila input {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-.alta-en-linea-fila .btn {
-  flex: 1 1 auto;
-}
-
-/* Qué días de la semana se hace un plan o una rutina (SelectorDias). */
-.selector-dias {
-  display: grid;
-  gap: 0.4rem;
-  margin-bottom: 0.9rem;
-}
-.selector-dias-titulo {
-  font-weight: 600;
-}
-.selector-dias-fila {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-}
-.dia-semana {
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-borde);
-  background: var(--color-panel);
-  font: inherit;
-  font-weight: 700;
-  color: var(--color-texto-suave);
-  cursor: pointer;
-}
-.dia-semana.activo {
-  background: var(--color-primario);
-  border-color: var(--color-primario);
-  color: #fff;
-}
-.dia-semana:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
-}
-.selector-dias-atajos {
-  display: inline-flex;
-  gap: 0.35rem;
-  margin-left: 0.4rem;
-}
 .alta-renglon-dias {
   flex-basis: 100%;
 }
@@ -3708,8 +3250,7 @@ tr:hover .nombre-material {
     gap: 0.5rem;
   }
   .cabecera-pagina .fila-acciones .btn,
-  .cabecera-pagina .acciones-cabecera .btn,
-  .cabecera-pagina .acciones-cabecera .menu-desplegable {
+  .cabecera-pagina .acciones-cabecera .btn {
     width: 100%;
     min-width: 0;
   }
@@ -4313,66 +3854,6 @@ tr:hover .nombre-material {
     flex: 1;
     max-width: 10rem;
   }
-}
-
-/* ─────────── Menú desplegable (Exportar, Configurar…) ─────────── */
-.menu-desplegable {
-  position: relative;
-  display: inline-flex;
-}
-.menu-desplegable .icono-flecha {
-  width: 14px;
-  height: 14px;
-  margin-left: -0.1rem;
-  color: var(--texto-tenue);
-}
-.menu-desplegable-lista {
-  position: absolute;
-  top: calc(100% + 6px);
-  z-index: 40;
-  min-width: 200px;
-  padding: 0.3rem;
-  background: var(--panel);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra-flotante);
-  display: flex;
-  flex-direction: column;
-  animation: aparecer 0.12s ease-out;
-}
-.menu-desplegable-lista.hacia-derecha { right: 0; }
-.menu-desplegable-lista.hacia-izquierda { left: 0; }
-.menu-desplegable-lista button {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.5rem 0.65rem;
-  border: none;
-  border-radius: var(--radio-chico);
-  background: none;
-  font: inherit;
-  font-size: var(--texto-base);
-  color: var(--texto);
-  text-align: left;
-  cursor: pointer;
-}
-.menu-desplegable-lista button:hover,
-.menu-desplegable-lista button:focus-visible {
-  outline: none;
-  background: var(--panel-suave);
-}
-.menu-desplegable-lista button .icono {
-  width: 16px;
-  height: 16px;
-  color: var(--texto-suave);
-}
-@keyframes aparecer {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .menu-desplegable-lista { animation: none; }
 }
 
 /* ─────────── Controles sueltos (fuera de .campo): todos con el mismo aspecto ─────────── */

@@ -1,5 +1,12 @@
 import { ChevronDown, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Button } from './ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
 
 export interface OpcionMenu {
   texto: string;
@@ -23,7 +30,8 @@ interface Props {
  *
  * Para agrupar lo que se usa poco y llenaba la cabecera de botones: en
  * Materiales eran siete, y el que importa —«Nuevo material»— se perdía entre
- * los demás. Se cierra al elegir, al tocar afuera y con Escape.
+ * los demás. Se cierra al elegir, al tocar afuera y con Escape, y se recorre
+ * con las flechas.
  */
 export function MenuDesplegable({
   texto,
@@ -32,60 +40,32 @@ export function MenuDesplegable({
   alinear = 'derecha',
   deshabilitado = false,
 }: Props) {
-  const [abierto, setAbierto] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
-  const id = useId();
-
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: MouseEvent) => {
-      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
-    };
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAbierto(false);
-    };
-    document.addEventListener('mousedown', fuera);
-    document.addEventListener('keydown', tecla);
-    return () => {
-      document.removeEventListener('mousedown', fuera);
-      document.removeEventListener('keydown', tecla);
-    };
-  }, [abierto]);
-
   return (
-    <div className="menu-desplegable" ref={caja}>
-      <button
-        type="button"
-        className="btn"
-        aria-haspopup="menu"
-        aria-expanded={abierto}
-        aria-controls={id}
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
         disabled={deshabilitado}
-        onClick={() => setAbierto((v) => !v)}
+        render={<Button variant="outline" className="bg-card px-3.5 max-sm:h-10" />}
       >
-        {Icono && <Icono className="icono" aria-hidden />}
+        {Icono && <Icono aria-hidden />}
         {texto}
-        <ChevronDown className="icono icono-flecha" aria-hidden />
-      </button>
-      {abierto && (
-        <div id={id} role="menu" className={`menu-desplegable-lista hacia-${alinear}`}>
-          {opciones.map(({ texto: t, Icono: I, onElegir, deshabilitada }) => (
-            <button
-              key={t}
-              type="button"
-              role="menuitem"
-              disabled={deshabilitada}
-              onClick={() => {
-                setAbierto(false);
-                onElegir();
-              }}
-            >
-              {I && <I className="icono" aria-hidden />}
-              {t}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+        <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align={alinear === 'derecha' ? 'end' : 'start'}
+        className="w-auto min-w-50"
+      >
+        {opciones.map(({ texto: t, Icono: I, onElegir, deshabilitada }) => (
+          <DropdownMenuItem
+            key={t}
+            disabled={deshabilitada}
+            onClick={onElegir}
+            className="max-sm:min-h-11"
+          >
+            {I && <I aria-hidden />}
+            {t}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

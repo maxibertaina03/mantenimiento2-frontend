@@ -7,6 +7,7 @@ import {
   useEstanterias,
   type Estanteria,
 } from '@/api/estanterias';
+import { confirmar } from '@/lib/confirmar';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
 
@@ -42,7 +43,11 @@ export function EstanteriasMaterial({
   };
 
   const borrar = async (e: Estanteria) => {
-    if (!confirm(`¿Eliminar la estantería "${e.nombre}"?`)) return;
+    if (!(await confirmar({
+      titulo: `¿Eliminar la estantería "${e.nombre}"?`,
+      aceptar: 'Eliminar',
+      peligro: true,
+    }))) return;
     await eliminar.mutateAsync(e.id);
   };
 

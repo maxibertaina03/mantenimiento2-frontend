@@ -86,7 +86,7 @@ describe('ComboMaterial', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<ComboMaterial materialId="" onCambio={vi.fn()} />, { wrapper: envoltorio() });
 
-    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole('combobox'));
 
     await waitFor(() => expect(screen.getByText(/Cable 2.5mm/)).toBeInTheDocument());
     expect(screen.getByText(/Tornillo 6x40/)).toBeInTheDocument();
@@ -96,7 +96,7 @@ describe('ComboMaterial', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<ComboMaterial materialId="" onCambio={vi.fn()} />, { wrapper: envoltorio() });
 
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole('combobox');
     await user.click(input);
     await user.type(input, 'cable');
 
@@ -116,7 +116,7 @@ describe('ComboMaterial', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<ComboMaterial materialId="" onCambio={vi.fn()} />, { wrapper: envoltorio() });
 
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole('combobox');
     await user.click(input);
     apiRequestMock.mockClear();
 
@@ -141,7 +141,7 @@ describe('ComboMaterial', () => {
     const onCambio = vi.fn();
     render(<ComboMaterial materialId="" onCambio={onCambio} />, { wrapper: envoltorio() });
 
-    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole('combobox'));
     await waitFor(() => expect(screen.getByText(/Cable 2.5mm/)).toBeInTheDocument());
     await user.click(screen.getByText(/Cable 2.5mm/));
 
@@ -152,11 +152,11 @@ describe('ComboMaterial', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<ComboMaterial materialId="" onCambio={vi.fn()} />, { wrapper: envoltorio() });
 
-    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole('combobox'));
     await waitFor(() => expect(screen.getByText(/Tornillo 6x40/)).toBeInTheDocument());
     await user.click(screen.getByText(/Tornillo 6x40/));
 
-    expect(screen.getByRole('textbox')).toHaveValue('Tornillo 6x40');
+    expect(screen.getByRole('combobox')).toHaveValue('Tornillo 6x40');
     expect(screen.queryByText(/Cable 2.5mm/)).not.toBeInTheDocument();
   });
 
@@ -164,21 +164,21 @@ describe('ComboMaterial', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<ComboMaterial materialId="" onCambio={vi.fn()} />, { wrapper: envoltorio() });
 
-    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole('combobox'));
 
     await waitFor(() => expect(screen.getAllByText(/stock 10 u/).length).toBeGreaterThan(0));
   });
 
   it('precarga el material que llega por prop (ej: desde el detalle)', async () => {
     render(<ComboMaterial materialId="m3" onCambio={vi.fn()} />, { wrapper: envoltorio() });
-    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('Tornillo 6x40'));
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('Tornillo 6x40'));
   });
 
   it('avisa cuando la busqueda no trae resultados', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<ComboMaterial materialId="" onCambio={vi.fn()} />, { wrapper: envoltorio() });
 
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole('combobox');
     await user.click(input);
     await user.type(input, 'zzzznoexiste');
     await act(async () => {
@@ -193,8 +193,8 @@ describe('ComboMaterial — alta desde el combo', () => {
   it('sin onCrear no ofrece crear nada', async () => {
     const usuario = userEvent.setup();
     render(<ComboMaterial materialId="" onCambio={() => {}} />, { wrapper: envoltorio() });
-    await usuario.click(screen.getByRole('textbox'));
-    await usuario.type(screen.getByRole('textbox'), 'cable inexistente');
+    await usuario.click(screen.getByRole('combobox'));
+    await usuario.type(screen.getByRole('combobox'), 'cable inexistente');
     await waitFor(() => expect(screen.queryByText(/Crear el material/i)).not.toBeInTheDocument());
   });
 
@@ -204,8 +204,8 @@ describe('ComboMaterial — alta desde el combo', () => {
     render(<ComboMaterial materialId="" onCambio={() => {}} onCrear={alCrear} />, {
       wrapper: envoltorio(),
     });
-    await usuario.click(screen.getByRole('textbox'));
-    await usuario.type(screen.getByRole('textbox'), 'Valvula esferica');
+    await usuario.click(screen.getByRole('combobox'));
+    await usuario.type(screen.getByRole('combobox'), 'Valvula esferica');
 
     const boton = await screen.findByRole('button', { name: /Crear el material «Valvula esferica»/i });
     await usuario.click(boton);
@@ -220,7 +220,7 @@ describe('ComboMaterial — alta desde el combo', () => {
     render(<ComboMaterial materialId="" onCambio={() => {}} onCrear={alCrear} />, {
       wrapper: envoltorio(),
     });
-    await usuario.click(screen.getByRole('textbox'));
+    await usuario.click(screen.getByRole('combobox'));
 
     const boton = await screen.findByRole('button', { name: /Crear un material nuevo/i });
     await usuario.click(boton);
@@ -234,8 +234,8 @@ describe('ComboMaterial — alta desde el combo', () => {
     render(<ComboMaterial materialId="" onCambio={() => {}} onCrear={alCrear} />, {
       wrapper: envoltorio(),
     });
-    await usuario.click(screen.getByRole('textbox'));
-    await usuario.type(screen.getByRole('textbox'), 'Cable');
+    await usuario.click(screen.getByRole('combobox'));
+    await usuario.type(screen.getByRole('combobox'), 'Cable');
 
     expect(await screen.findByText('Cable 2.5mm')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Crear el material «Cable»/i })).toBeInTheDocument();
@@ -247,8 +247,8 @@ describe('ComboMaterial — alta desde el combo', () => {
     render(<ComboMaterial materialId="" onCambio={() => {}} onCrear={alCrear} />, {
       wrapper: envoltorio(),
     });
-    await usuario.click(screen.getByRole('textbox'));
-    await usuario.type(screen.getByRole('textbox'), '  Buje bronce  ');
+    await usuario.click(screen.getByRole('combobox'));
+    await usuario.type(screen.getByRole('combobox'), '  Buje bronce  ');
     await usuario.click(await screen.findByRole('button', { name: /Crear el material/i }));
     expect(alCrear).toHaveBeenCalledWith('Buje bronce');
   });
@@ -261,7 +261,7 @@ describe('ComboMaterial — pistola de codigos', () => {
    * pulsaciones en correr.
    */
   const escanear = async (user: ReturnType<typeof userEvent.setup>, texto: string) => {
-    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole('combobox'));
     await user.paste(texto);
   };
 
@@ -308,7 +308,7 @@ describe('ComboMaterial — pistola de codigos', () => {
     await waitFor(() =>
       expect(alEscanear).toHaveBeenCalledWith(expect.objectContaining({ nombre: 'Reten 40x72x10' })),
     );
-    expect(screen.getByRole('textbox')).toHaveValue('');
+    expect(screen.getByRole('combobox')).toHaveValue('');
   });
 
   it('REGRESION: el QR de un equipo no entra como material', async () => {
@@ -350,9 +350,88 @@ describe('ComboMaterial — pistola de codigos', () => {
       { wrapper: envoltorio() },
     );
 
-    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole('combobox'));
     await user.keyboard('{Enter}');
 
     expect(alEnviar).not.toHaveBeenCalled();
+  });
+});
+
+describe('ComboMaterial — teclado', () => {
+  const abrir = async () => {
+    const alCambiar = vi.fn();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<ComboMaterial materialId="" onCambio={alCambiar} />, { wrapper: envoltorio() });
+    await user.click(screen.getByRole('combobox'));
+    await screen.findByRole('option', { name: /Cable 2.5mm/ });
+    return { user, alCambiar };
+  };
+
+  it('con las flechas y Enter se elige sin el mouse', async () => {
+    const { user, alCambiar } = await abrir();
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(alCambiar).toHaveBeenCalledTimes(1);
+    expect(alCambiar).toHaveBeenCalledWith(expect.objectContaining({ id: 'm2' }));
+    expect(screen.getByRole('combobox')).toHaveValue('Cable 4mm');
+  });
+
+  it('REGRESION: el Enter de la pistola no elige el renglón que está debajo del mouse', async () => {
+    const { user, alCambiar } = await abrir();
+    await user.hover(screen.getByRole('option', { name: /Cable 2.5mm/ }));
+    await user.keyboard('{Enter}');
+    expect(alCambiar).not.toHaveBeenCalled();
+  });
+
+  it('REGRESION: un código desconocido escaneado con un renglón marcado no lo elige', async () => {
+    const { user, alCambiar } = await abrir();
+    await user.keyboard('{ArrowDown}7790895000997{Enter}');
+    expect(alCambiar).not.toHaveBeenCalled();
+  });
+
+  it('REGRESION: Escape con la lista cerrada no borra lo elegido', async () => {
+    const { user, alCambiar } = await abrir();
+    await user.click(screen.getByRole('option', { name: /Tornillo/ }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('combobox')).toHaveValue('Tornillo 6x40');
+    expect(alCambiar).toHaveBeenCalledTimes(1);
+  });
+
+  it('REGRESION: recibir el foco no abre la lista; la flecha sí', async () => {
+    // El foco vuelve solo al cerrar una ventana de encima.
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<ComboMaterial materialId="" onCambio={vi.fn()} />, { wrapper: envoltorio() });
+    await user.tab();
+    expect(screen.getByRole('combobox')).toHaveFocus();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await user.keyboard('{ArrowDown}');
+    expect(await screen.findByRole('option', { name: /Cable 2.5mm/ })).toBeInTheDocument();
+  });
+
+  it('con uno elegido, escanear otro sin soltar la pistola lo cambia', async () => {
+    // El foco queda en el campo, que muestra el nombre: lo escaneado se agrega atrás.
+    const { user, alCambiar } = await abrir();
+    await user.click(screen.getByRole('option', { name: /Tornillo/ }));
+    await user.keyboard(`${BASE_QR}/materiales/${ID_QR}{Enter}`);
+    await waitFor(() =>
+      expect(alCambiar).toHaveBeenLastCalledWith(expect.objectContaining({ id: ID_QR })),
+    );
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('Reten 40x72x10'));
+  });
+
+  it('dos escaneos tecleados de corrido entran los dos, sin abrir la lista al empezar', async () => {
+    const alEscanear = vi.fn();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    render(
+      <ComboMaterial materialId="" onCambio={vi.fn()} onEscaneo={alEscanear} enfocarAlMontar />,
+      { wrapper: envoltorio() },
+    );
+    vi.unstubAllGlobals();
+    expect(screen.getByRole('combobox')).toHaveFocus();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await user.keyboard(`${BASE_QR}/materiales/${ID_QR}{Enter}`);
+    await user.keyboard(`${BASE_QR}/materiales/${ID_QR}{Enter}`);
+    await waitFor(() => expect(alEscanear).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('combobox')).toHaveValue('');
   });
 });

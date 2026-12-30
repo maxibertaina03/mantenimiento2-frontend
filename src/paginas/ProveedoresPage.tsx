@@ -12,6 +12,7 @@ import { AccionesFila, DatoFicha } from '@/componentes/AccionesFila';
 import { Modal } from '@/componentes/Modal';
 import type { CrearProveedorInput, Proveedor } from '@/tipos/proveedor';
 import { tieneMouse } from '@/lib/dispositivo';
+import { confirmar } from '@/lib/confirmar';
 
 const FORM_VACIO: CrearProveedorInput = {
   nombre: '',
@@ -63,8 +64,12 @@ export function ProveedoresPage() {
     setModalAbierto(true);
   };
 
-  const borrar = (p: Proveedor) => {
-    if (confirm(`¿Eliminar el proveedor "${p.nombre}"?`)) {
+  const borrar = async (p: Proveedor) => {
+    if (await confirmar({
+      titulo: `¿Eliminar el proveedor "${p.nombre}"?`,
+      aceptar: 'Eliminar',
+      peligro: true,
+    })) {
       eliminar.mutate(p.id);
     }
   };

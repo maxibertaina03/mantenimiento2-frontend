@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
+import { Input } from './ui/input';
 
 /**
  * Input numérico que se puede escribir con naturalidad.
@@ -49,7 +50,7 @@ export function CampoNumero({ valor, onCambio, ...resto }: Props) {
   };
 
   return (
-    <input
+    <Input
       {...resto}
       type="number"
       value={texto}

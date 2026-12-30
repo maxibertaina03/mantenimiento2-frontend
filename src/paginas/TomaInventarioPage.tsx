@@ -31,6 +31,7 @@ import {
   type RenglonToma,
   type ResultadoConfirmacion,
 } from '@/tipos/inventario';
+import { confirmar as preguntar, pedirTexto } from '@/lib/confirmar';
 
 type Vista = 'porContar' | 'enCero' | 'contados' | 'diferencias' | 'recontar' | 'todos';
 
@@ -239,12 +240,16 @@ export function TomaInventarioPage() {
             <button
               className="btn"
               disabled={cerrar.isPending}
-              onClick={() => {
-                const aviso =
-                  resumen.sinContar > 0
-                    ? `¿Dar por terminada la toma? Quedan ${resumen.sinContar} materiales sin contar: su stock no se toca.`
-                    : '¿Dar por terminada la toma?';
-                if (confirm(aviso)) cerrar.mutate();
+              onClick={async () => {
+                const seguir = await preguntar({
+                  titulo: '¿Dar por terminada la toma?',
+                  detalle:
+                    resumen.sinContar > 0
+                      ? `Quedan ${resumen.sinContar} materiales sin contar: su stock no se toca.`
+                      : undefined,
+                  aceptar: 'Cerrar la toma',
+                });
+                if (seguir) cerrar.mutate();
               }}
             >
               Cerrar la toma
@@ -254,8 +259,13 @@ export function TomaInventarioPage() {
             <button
               className="btn btn-peligro"
               disabled={anular.isPending}
-              onClick={() => {
-                const motivo = prompt('¿Por qué se anula esta toma?');
+              onClick={async () => {
+                const motivo = await pedirTexto({
+                  titulo: '¿Por qué se anula esta toma?',
+                  etiqueta: 'Motivo',
+                  aceptar: 'Anular la toma',
+                  peligro: true,
+                });
                 if (motivo) anular.mutate(motivo);
               }}
             >

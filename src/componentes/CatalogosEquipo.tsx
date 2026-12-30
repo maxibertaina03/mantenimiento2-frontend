@@ -12,6 +12,7 @@ import {
   type ItemCatalogoEquipo,
   type ModeloEquipo,
 } from '@/api/catalogosEquipo';
+import { confirmar } from '@/lib/confirmar';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
 
@@ -125,7 +126,11 @@ function ListaSimple({
   };
 
   const borrar = async (item: ItemCatalogoEquipo) => {
-    if (!confirm(`¿Eliminar ${que} "${item.nombre}"?`)) return;
+    if (!(await confirmar({
+      titulo: `¿Eliminar ${que} "${item.nombre}"?`,
+      aceptar: 'Eliminar',
+      peligro: true,
+    }))) return;
     await eliminar.mutateAsync(item.id);
   };
 
@@ -214,7 +219,11 @@ function ListaModelos() {
   };
 
   const borrar = async (m: ModeloEquipo) => {
-    if (!confirm(`¿Eliminar el modelo "${m.nombre}" de ${m.marcaNombre}?`)) return;
+    if (!(await confirmar({
+      titulo: `¿Eliminar el modelo "${m.nombre}" de ${m.marcaNombre}?`,
+      aceptar: 'Eliminar',
+      peligro: true,
+    }))) return;
     await eliminar.mutateAsync(m.id);
   };
 

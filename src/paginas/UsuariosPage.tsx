@@ -6,6 +6,7 @@ import type { RolUsuario } from '@/tipos/usuario';
 import { ROLES, usePermisosPorRol } from '@/api/permisos';
 import { useSectores } from '@/api/sectores';
 import { P, usePuede } from '@/lib/permisos';
+import { confirmar } from '@/lib/confirmar';
 
 /**
  * Los roles salen de la lista compartida, no de una copia escrita acá.
@@ -34,16 +35,14 @@ export function UsuariosPage() {
     // Bajarse el propio rol es la forma más fácil de perder el acceso sin
     // querer, así que se avisa antes.
     if (id === yo?.id && rol !== 'ADMIN') {
-      const seguir = confirm(
-        [
-          `Te estás quitando el rol de administrador a vos mismo (${nombre}).`,
-          '',
-          `Vas a pasar a ${ETIQUETA_ROL[rol] ?? rol} y vas a perder el acceso a esta pantalla`,
+      const seguir = await confirmar({
+        titulo: `¿Quitarte el rol de administrador a vos mismo (${nombre})?`,
+        detalle:
+          `Vas a pasar a ${ETIQUETA_ROL[rol] ?? rol} y vas a perder el acceso a esta pantalla ` +
           'y a la de permisos. Solo otro administrador va a poder devolvértelo.',
-          '',
-          '¿Continuar?',
-        ].join('\n'),
-      );
+        aceptar: 'Quitarme el rol',
+        peligro: true,
+      });
       if (!seguir) return;
     }
 

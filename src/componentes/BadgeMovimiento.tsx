@@ -1,12 +1,9 @@
 import type { TipoMovimiento } from '@/tipos/movimiento';
+import { Badge } from './ui/badge';
 
-const clasePorTipo: Record<TipoMovimiento, string> = {
-  ENTRADA: 'badge badge-entrada',
-  SALIDA: 'badge badge-salida',
-  AJUSTE: 'badge badge-ajuste',
-};
+const COLOR = { ENTRADA: 'exito', SALIDA: 'peligro', AJUSTE: 'info' } as const;
 
 /** Badge de color según el tipo de movimiento. */
 export function BadgeMovimiento({ tipo }: { tipo: TipoMovimiento }) {
-  return <span className={clasePorTipo[tipo]}>{tipo}</span>;
+  return <Badge variant={COLOR[tipo]}>{tipo}</Badge>;
 }

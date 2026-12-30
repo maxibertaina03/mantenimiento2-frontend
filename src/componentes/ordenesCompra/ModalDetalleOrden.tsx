@@ -28,6 +28,7 @@ import { P, usePuede } from '@/lib/permisos';
 import { descargarPdfOrdenCompra } from '@/lib/pdfOrdenCompra';
 import { ETIQUETA_ESTADO_ORDEN, nombreDelRenglon, quienesRecibieron } from '@/tipos/ordenCompra';
 import type { OrdenCompra } from '@/tipos/ordenCompra';
+import { confirmar } from '@/lib/confirmar';
 import { CLASE_ESTADO, moneda } from './formato';
 import { DevolverMercaderia } from './DevolverMercaderia';
 import { ReclamarFaltante } from './ReclamarFaltante';
@@ -327,7 +328,11 @@ export function ModalDetalleOrden({
                   className="btn btn-peligro"
                   disabled={anular.isPending}
                   onClick={async () => {
-                    if (!confirm(`¿Anular la orden ${orden.numero}?`)) return;
+                    if (!(await confirmar({
+                      titulo: `¿Anular la orden ${orden.numero}?`,
+                      aceptar: 'Anular la orden',
+                      peligro: true,
+                    }))) return;
                     await anular.mutateAsync();
                     onCerrar();
                   }}
@@ -532,6 +537,7 @@ export function ModalDetalleOrden({
                               <>
                                 <td data-etiqueta="P. unitario" className="celda-editable">
                                   <CampoNumero
+                                    className="w-26"
                                     step="0.01"
                                     min="0.01"
                                     placeholder="Sin precio"

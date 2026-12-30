@@ -1,5 +1,8 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 
 interface Opcion {
   id: string;
@@ -69,8 +72,9 @@ export function SelectorCatalogo({
     return (
       <div className="campo">
         <label htmlFor={`${id}-nuevo`}>{etiqueta}</label>
-        <div className="alta-rapida">
-          <input
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Input
+            className="w-auto flex-[1_1_12rem]"
             id={`${id}-nuevo`}
             value={nombre}
             autoFocus
@@ -85,23 +89,23 @@ export function SelectorCatalogo({
               // al modo "nuevo" no tiene que dejar a nadie atrapado.
               if (e.key === 'Escape') {
                 e.preventDefault();
+                e.stopPropagation();
                 setCargandoNuevo(false);
                 setNombre('');
                 setError(null);
               }
             }}
           />
-          <button
-            type="button"
-            className="btn btn-primario btn-sm"
+          <Button
+            className="max-sm:h-11"
             onClick={confirmar}
             disabled={!nombre.trim() || creando}
           >
             {creando ? 'Guardando…' : 'Agregar'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
+          </Button>
+          <Button
+            variant="outline"
+            className="max-sm:h-11"
             onClick={() => {
               setCargandoNuevo(false);
               setNombre('');
@@ -109,9 +113,9 @@ export function SelectorCatalogo({
             }}
           >
             Cancelar
-          </button>
+          </Button>
         </div>
-        {error && <span className="badge badge-error texto-chico">{error}</span>}
+        {error && <p className="text-sm text-destructive">{error}</p>}
       </div>
     );
   }
@@ -119,31 +123,32 @@ export function SelectorCatalogo({
   return (
     <div className="campo">
       <label htmlFor={id}>{etiqueta}</label>
-      <div className="alta-rapida">
-        <select
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <NativeSelect
+          className="min-w-0 flex-[1_1_9rem]"
           id={id}
           value={valor}
           disabled={deshabilitado}
           onChange={(e) => onCambiar(e.target.value)}
         >
-          <option value="">{placeholder}</option>
+          <NativeSelectOption value="">{placeholder}</NativeSelectOption>
           {visibles.map((o) => (
-            <option key={o.id} value={o.id}>
+            <NativeSelectOption key={o.id} value={o.id}>
               {o.nombre}
               {o.activo === false ? ' (desactivado)' : ''}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <button
-          type="button"
-          className="btn btn-sm"
+        </NativeSelect>
+        <Button
+          variant="outline"
+          className="max-sm:h-11"
           disabled={deshabilitado}
           onClick={() => setCargandoNuevo(true)}
           title={`Cargar ${etiqueta.toLowerCase()} que no esté en la lista`}
         >
-          <Plus className="icono" aria-hidden />
+          <Plus aria-hidden />
           Nueva
-        </button>
+        </Button>
       </div>
       {ayuda && <span className="texto-suave texto-chico">{ayuda}</span>}
     </div>

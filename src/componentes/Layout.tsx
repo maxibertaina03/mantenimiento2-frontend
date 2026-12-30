@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Confirmaciones } from './Confirmaciones';
 import { BannerServidor, Cargando } from './Estados';
 import { useContadorSolicitudes } from '@/api/solicitudes';
 import { P, usePuede, type Permiso } from '@/lib/permisos';
@@ -359,6 +360,8 @@ export function Layout() {
           <Outlet />
         </Suspense>
       </main>
+
+      <Confirmaciones />
 
       <nav className="barra-inferior" aria-label="Accesos rápidos">
         {BARRA_INFERIOR.filter(

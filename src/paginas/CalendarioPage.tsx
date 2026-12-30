@@ -36,6 +36,7 @@ import { DIAS, MESES, aIso, diasDelMes, semanasDe } from '@/lib/fechasCalendario
 import { P, usePuede } from '@/lib/permisos';
 import { ETIQUETA_ESTADO_TAREA, estaPorHacer } from '@/tipos/tarea';
 import type { Tarea } from '@/tipos/tarea';
+import { confirmar } from '@/lib/confirmar';
 
 /**
  * Cuántas tareas se muestran en la casilla antes de resumir el resto.
@@ -721,8 +722,12 @@ function DetalleTarea({
               type="button"
               className="btn btn-peligro"
               disabled={cancelar.isPending}
-              onClick={() => {
-                if (!confirm('¿Sacar esta tarea del calendario?')) return;
+              onClick={async () => {
+                if (!(await confirmar({
+                  titulo: '¿Sacar esta tarea del calendario?',
+                  aceptar: 'Sacar la tarea',
+                  peligro: true,
+                }))) return;
                 cancelar.mutate(tarea.id, { onSuccess: onCerrar });
               }}
             >

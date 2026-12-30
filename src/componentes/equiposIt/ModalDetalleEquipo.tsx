@@ -7,6 +7,7 @@ import { Modal } from '@/componentes/Modal';
 import { formatearFecha, formatearFechaSola } from '@/lib/formato';
 import { ETIQUETA_ACCESO, ETIQUETA_ESTADO } from '@/tipos/equipoIt';
 import type { EquipoIt } from '@/tipos/equipoIt';
+import { confirmar } from '@/lib/confirmar';
 import { nombreDelEquipo } from './comun';
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | number | null }) {
@@ -160,7 +161,12 @@ export function ModalDetalleEquipo({
             className="btn btn-peligro"
             disabled={eliminar.isPending}
             onClick={async () => {
-              if (!confirm(`¿Eliminar ${nombreDelEquipo(equipo)}? Esta acción no se deshace.`))
+              if (!(await confirmar({
+                titulo: `¿Eliminar ${nombreDelEquipo(equipo)}?`,
+                detalle: 'Esta acción no se deshace.',
+                aceptar: 'Eliminar',
+                peligro: true,
+              })))
                 return;
               await eliminar.mutateAsync(equipo.id);
               alCerrar();

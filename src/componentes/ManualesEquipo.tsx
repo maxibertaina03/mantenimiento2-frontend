@@ -13,6 +13,7 @@ import {
 } from '@/api/manuales';
 import { formatearFecha } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
+import { confirmar } from '@/lib/confirmar';
 import { Cargando, MensajeError } from './Estados';
 
 const pesa = (bytes: number) =>
@@ -85,7 +86,12 @@ export function ManualesEquipo({ equipoId }: { equipoId: string }) {
   };
 
   const quitar = async (m: Manual) => {
-    if (!confirm(`¿Borrar el manual "${m.nombre}"? El archivo se elimina y no se recupera.`)) {
+    if (!(await confirmar({
+      titulo: `¿Borrar el manual "${m.nombre}"?`,
+      detalle: 'El archivo se elimina y no se recupera.',
+      aceptar: 'Borrar',
+      peligro: true,
+    }))) {
       return;
     }
     setAviso(null);

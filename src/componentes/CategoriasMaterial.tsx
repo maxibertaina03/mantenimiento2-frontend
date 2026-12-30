@@ -10,6 +10,7 @@ import { AccionesFila } from './AccionesFila';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
 import type { Categoria } from '@/tipos/categoria';
+import { confirmar } from '@/lib/confirmar';
 
 /**
  * Administración de las categorías de materiales.
@@ -31,7 +32,11 @@ export function CategoriasMaterial({
   const [creando, setCreando] = useState(false);
 
   const borrar = async (c: Categoria) => {
-    if (!confirm(`¿Eliminar la categoría "${c.nombre}"?`)) return;
+    if (!(await confirmar({
+      titulo: `¿Eliminar la categoría "${c.nombre}"?`,
+      aceptar: 'Eliminar',
+      peligro: true,
+    }))) return;
     await eliminar.mutateAsync(c.id);
   };
 

@@ -130,7 +130,7 @@ describe('Repuestos en la ficha del equipo', () => {
     mostrar(<RepuestosEquipo equipo={EQUIPO} />);
 
     await usuario.click(await screen.findByRole('button', { name: 'Agregar repuesto' }));
-    await usuario.click(screen.getByRole('textbox', { name: /qué material/i }));
+    await usuario.click(screen.getByRole('combobox', { name: /qué material/i }));
     await usuario.click(await screen.findByText('Rodamiento 6205'));
     await usuario.type(screen.getByRole('spinbutton', { name: /cuántos lleva/i }), '2');
     await usuario.type(screen.getByRole('textbox', { name: /nota/i }), 'lado bomba');
@@ -147,9 +147,9 @@ describe('Repuestos en la ficha del equipo', () => {
     mostrar(<RepuestosEquipo equipo={EQUIPO} />);
 
     await usuario.click(await screen.findByRole('button', { name: 'Agregar repuesto' }));
-    await usuario.click(screen.getByRole('textbox', { name: /qué material/i }));
+    await usuario.click(screen.getByRole('combobox', { name: /qué material/i }));
     // El de la lista desplegable, no los botones ✎ / ✕ de la fila.
-    const desplegable = await screen.findByText((_, el) => el?.classList.contains('combo-lista') ?? false);
+    const desplegable = await screen.findByRole('listbox');
     await usuario.click(within(desplegable).getByText(/Retén 40x72x10/));
 
     expect(screen.getByText(/Ya está en la lista/)).toBeInTheDocument();

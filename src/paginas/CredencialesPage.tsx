@@ -28,6 +28,7 @@ import { FormularioCredencial } from '@/componentes/FormularioCredencial';
 import { Cargando, EstadoVacio, MensajeError } from '@/componentes/Estados';
 import { MenuDesplegable } from '@/componentes/MenuDesplegable';
 import { P, usePuede } from '@/lib/permisos';
+import { confirmar } from '@/lib/confirmar';
 
 const LIMITE = 20;
 
@@ -100,13 +101,14 @@ export function CredencialesPage() {
   const abrirEdicion = (c: Credencial) => setFormulario(c);
 
   const borrar = async (c: Credencial) => {
-    if (
-      !confirm(
-        `¿Borrar "${c.nombre}" y todo su historial?\n\n` +
-          'Si solo dejaste de usarla, conviene desactivarla: así se conserva el registro de quién vio qué.',
-      )
-    )
-      return;
+    const seguir = await confirmar({
+      titulo: `¿Borrar "${c.nombre}" y todo su historial?`,
+      detalle:
+        'Si solo dejaste de usarla, conviene desactivarla: así se conserva el registro de quién vio qué.',
+      aceptar: 'Borrar',
+      peligro: true,
+    });
+    if (!seguir) return;
     await eliminar.mutateAsync(c.id);
   };
 

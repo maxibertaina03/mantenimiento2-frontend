@@ -1,5 +1,25 @@
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import { cn } from 'cn';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AvisarCarga } from '@/lib/ventana';
+import { Confirmaciones } from './Confirmaciones';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from './ui/alert-dialog';
+import { Button } from './ui/button';
+import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from './ui/dialog';
+
+const ANCHO = {
+  normal: 'sm:max-w-[480px]',
+  ancho: 'sm:max-w-[760px]',
+  completo: 'sm:h-[92vh] sm:max-h-[92vh] sm:max-w-[min(1400px,96vw)]',
+};
 
 interface Props {
   titulo: string;
@@ -54,6 +74,8 @@ export function Modal({
 
   /** Dónde empezó el clic: soltar afuera después de seleccionar texto no es «tocar afuera». */
   const empezoEnElFondo = useRef(false);
+  const ventana = useRef<HTMLDivElement>(null);
+  const seguir = useRef<HTMLButtonElement>(null);
 
   /** La ✕: con algo cargado pregunta; sin nada, cierra. */
   const intentarCerrar = () => {
@@ -61,26 +83,11 @@ export function Modal({
     else onCerrar();
   };
 
-  // Escape pregunta, y con la pregunta abierta vuelve al formulario. Lee el
-  // estado de este render, no el del momento en que se abrió.
-  const alEscape = useRef(() => {});
-  alEscape.current = () => setConfirmando(!confirmando);
-
-  // Bloquear el scroll del fondo mientras está abierto: sin esto, en celular
-  // se scrollea la página de atrás en vez del formulario.
   useEffect(() => {
     if (!abierto) return;
     const id = yo.current;
     abiertos.push(id);
-    const alPresionar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && abiertos[abiertos.length - 1] === id) alEscape.current();
-    };
-    document.addEventListener('keydown', alPresionar);
-    const overflowPrevio = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', alPresionar);
-      document.body.style.overflow = overflowPrevio;
       abiertos.splice(abiertos.indexOf(id), 1);
     };
   }, [abierto]);
@@ -93,6 +100,8 @@ export function Modal({
     }
   }, [abierto]);
 
+  // Se desmonta al cerrar, sin animación de salida: muchos formularios se
+  // dibujan con el dato que se está editando, que al cerrar ya no está.
   if (!abierto) return null;
 
   const marcarTocado = () => {
@@ -100,70 +109,103 @@ export function Modal({
   };
 
   return (
-    <div
-      className="modal-fondo"
-      onMouseDown={(e) => {
-        empezoEnElFondo.current = e.target === e.currentTarget;
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && empezoEnElFondo.current) setConfirmando(true);
-        empezoEnElFondo.current = false;
+    <Dialog
+      open
+      disablePointerDismissal
+      onOpenChange={(sigueAbierto, detalle) => {
+        if (sigueAbierto) return;
+        // Nunca se cierra solo: Escape pregunta.
+        detalle.cancel();
+        if (detalle.reason === 'escape-key' && abiertos[abiertos.length - 1] === yo.current) {
+          setConfirmando(true);
+        }
       }}
     >
-      <div
-        className={`modal ${tamano === 'ancho' ? 'modal-ancho' : tamano === 'completo' ? 'modal-completo' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={titulo}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="modal-titulo">
-          <h2>{titulo}</h2>
-          <button className="btn btn-sm" onClick={intentarCerrar} aria-label="Cerrar">
-            <X className="icono" aria-hidden />
-          </button>
-        </div>
-        <div className="modal-cuerpo" onInputCapture={marcarTocado} onChangeCapture={marcarTocado}>
-          {children}
-        </div>
-
-        {confirmando && (
-          <div
-            className="modal-confirmar"
-            role="alertdialog"
-            aria-label={tocado ? '¿Salir sin guardar?' : `¿Cerrar «${titulo}»?`}
+      <DialogPortal>
+        <DialogOverlay forceRender className="bg-foreground/45" />
+        <DialogPrimitive.Viewport
+          data-slot="dialog-viewport"
+          className="fixed inset-0 z-50 flex items-end justify-center sm:items-start sm:px-4 sm:pt-[7vh] sm:pb-4"
+          onMouseDown={(e) => {
+            empezoEnElFondo.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && empezoEnElFondo.current) setConfirmando(true);
+            empezoEnElFondo.current = false;
+          }}
+        >
+          <DialogPrimitive.Popup
+            ref={ventana}
+            data-slot="dialog-content"
+            className={cn(
+              // En el celular sale desde abajo y mide, como mucho, lo que se ve
+              // (dvh): con vh, los botones quedaban detrás de la barra de Chrome.
+              'flex max-h-[100dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-popover shadow-(--sombra-flotante) duration-200 outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 motion-reduce:animate-none sm:max-h-[86vh] sm:rounded-2xl',
+              ANCHO[tamano],
+            )}
+            // El foco entra a la ventana sin abrir el teclado del celular ni la
+            // lista de un buscador. Si un campo ya lo pidió (autoFocus), queda ahí.
+            initialFocus={() =>
+              ventana.current?.contains(document.activeElement) ? false : ventana.current
+            }
+            onClick={(e) => e.stopPropagation()}
           >
-            <div className="modal-confirmar-caja">
-              {tocado ? (
-                <>
-                  <strong>¿Salir sin guardar?</strong>
-                  <p className="texto-suave">
-                    Lo que cargaste en «{titulo}» se pierde. Si querés terminarlo, seguí cargando.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <strong>¿Cerrar «{titulo}»?</strong>
-                  <p className="texto-suave">Todavía no cargaste nada.</p>
-                </>
-              )}
-              <div className="acciones">
-                <button type="button" className="btn btn-peligro" onClick={onCerrar}>
-                  {tocado ? 'Salir sin guardar' : 'Cerrar'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primario"
-                  autoFocus
-                  onClick={() => setConfirmando(false)}
-                >
-                  {tocado ? 'Seguir cargando' : 'Seguir acá'}
-                </button>
-              </div>
+            <div
+              data-slot="dialog-header"
+              className="flex shrink-0 items-center justify-between gap-4 border-b px-4.5 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5"
+            >
+              <DialogTitle className="text-(length:--texto-lg) leading-snug font-semibold wrap-anywhere">
+                {titulo}
+              </DialogTitle>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground max-sm:size-11"
+                onClick={intentarCerrar}
+                aria-label="Cerrar"
+              >
+                <X aria-hidden />
+              </Button>
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+            {/* `modal-cuerpo` sigue en legado.css: de ahí salen los botones
+                pegados abajo de los formularios sin migrar. */}
+            <div
+              className={cn('modal-cuerpo', tamano === 'completo' && 'flex flex-col')}
+              onInputCapture={marcarTocado}
+              onChangeCapture={marcarTocado}
+            >
+              <AvisarCarga value={marcarTocado}>{children}</AvisarCarga>
+            </div>
+
+            <AlertDialog open={confirmando} onOpenChange={setConfirmando}>
+              <AlertDialogContent
+                className="w-[calc(100%-2rem)] data-[size=default]:sm:max-w-sm"
+                initialFocus={seguir}
+              >
+                <AlertDialogHeader className="place-items-start text-left">
+                  <AlertDialogTitle className="wrap-anywhere">
+                    {tocado ? '¿Salir sin guardar?' : `¿Cerrar «${titulo}»?`}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {tocado
+                      ? `Lo que cargaste en «${titulo}» se pierde. Si querés terminarlo, seguí cargando.`
+                      : 'Todavía no cargaste nada.'}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <Button variant="destructive" className="max-sm:h-11" onClick={onCerrar}>
+                    {tocado ? 'Salir sin guardar' : 'Cerrar'}
+                  </Button>
+                  <Button ref={seguir} className="max-sm:h-11" onClick={() => setConfirmando(false)}>
+                    {tocado ? 'Seguir cargando' : 'Seguir acá'}
+                  </Button>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <Confirmaciones />
+          </DialogPrimitive.Popup>
+        </DialogPrimitive.Viewport>
+      </DialogPortal>
+    </Dialog>
   );
 }

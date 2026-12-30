@@ -15,6 +15,7 @@ import { Modal } from './Modal';
 import { formatearFechaSola } from '@/lib/formato';
 import { ETIQUETA_ESTADO_PLAN } from '@/tipos/equipo';
 import type { CrearPlanInput, Equipo, PlanMantenimiento } from '@/tipos/equipo';
+import { confirmar } from '@/lib/confirmar';
 
 /** Cuántos días faltan, en palabras. */
 export function textoVencimiento(dias: number): string {
@@ -39,11 +40,15 @@ export function PlanesEquipo({ equipo }: { equipo: Equipo }) {
   const [creando, setCreando] = useState(false);
 
   const borrar = async (plan: PlanMantenimiento) => {
-    const aviso =
-      `¿Eliminar el plan "${plan.nombre}"?\n\n` +
-      'Los trabajos ya registrados NO se borran: el trabajo pasó, exista o no el plan. ' +
-      'Si el plan dejó de usarse, conviene desactivarlo en vez de borrarlo.';
-    if (!confirm(aviso)) return;
+    const seguir = await confirmar({
+      titulo: `¿Eliminar el plan "${plan.nombre}"?`,
+      detalle:
+        'Los trabajos ya registrados NO se borran: el trabajo pasó, exista o no el plan. ' +
+        'Si el plan dejó de usarse, conviene desactivarlo en vez de borrarlo.',
+      aceptar: 'Eliminar',
+      peligro: true,
+    });
+    if (!seguir) return;
     await eliminar.mutateAsync(plan.id);
   };
 

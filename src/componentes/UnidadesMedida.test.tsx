@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,7 +46,6 @@ beforeEach(() => {
       return Promise.resolve({ actualizados: 831, sinUnidad: 0 });
     return Promise.resolve([]);
   });
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 
 describe('UnidadesMedida', () => {
@@ -154,6 +153,7 @@ describe('UnidadesMedida — carga masiva', () => {
       screen.getByRole('option', { name: /Unidad \(u\)/ }),
     );
     await usuario.click(screen.getByRole('button', { name: /asignar a los 831/i }));
+    await usuario.click(await screen.findByRole('button', { name: 'Asignar' }));
 
     await waitFor(() =>
       expect(apiRequestMock).toHaveBeenCalledWith(
@@ -167,7 +167,6 @@ describe('UnidadesMedida — carga masiva', () => {
   it('REGRESION: no manda nada si el usuario cancela la confirmacion', async () => {
     // Es una operacion masiva: tiene que poder frenarse.
     conPendientes(831);
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     const usuario = userEvent.setup();
     abrir();
     await screen.findByText(/831 material/i);
@@ -177,7 +176,11 @@ describe('UnidadesMedida — carga masiva', () => {
       screen.getByRole('option', { name: /Unidad \(u\)/ }),
     );
     await usuario.click(screen.getByRole('button', { name: /asignar a los 831/i }));
+    await usuario.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }),
+    );
 
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(apiRequestMock).not.toHaveBeenCalledWith(
       '/materiales/asignar-unidad-masiva',
       expect.anything(),
@@ -197,6 +200,7 @@ describe('UnidadesMedida — carga masiva', () => {
       screen.getByRole('option', { name: /Unidad \(u\)/ }),
     );
     await usuario.click(screen.getByRole('button', { name: /asignar a los 831/i }));
+    await usuario.click(await screen.findByRole('button', { name: 'Asignar' }));
     await screen.findByText(/no vuelve a aparecer/i);
 
     await usuario.click(screen.getByRole('button', { name: /entendido/i }));

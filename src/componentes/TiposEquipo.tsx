@@ -10,6 +10,7 @@ import { AccionesFila } from './AccionesFila';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
 import type { CrearTipoEquipoInput, TipoEquipo } from '@/tipos/equipoIt';
+import { confirmar } from '@/lib/confirmar';
 
 const FORM_VACIO: CrearTipoEquipoInput = {
   nombre: '',
@@ -32,7 +33,11 @@ export function TiposEquipo({ abierto, onCerrar }: { abierto: boolean; onCerrar:
   const [creando, setCreando] = useState(false);
 
   const borrar = async (t: TipoEquipo) => {
-    if (!confirm(`¿Eliminar el tipo "${t.nombre}"?`)) return;
+    if (!(await confirmar({
+      titulo: `¿Eliminar el tipo "${t.nombre}"?`,
+      aceptar: 'Eliminar',
+      peligro: true,
+    }))) return;
     await eliminar.mutateAsync(t.id);
   };
 
