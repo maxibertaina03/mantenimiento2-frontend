@@ -24,10 +24,10 @@ body {
   vertical-align: -0.18em;
   margin-inline-end: 0.3em;
 }
-/* En botones, enlaces del menú y otros contenedores con `gap`, el espacio ya
+/* En botones y otros contenedores con `gap`, el espacio ya
    lo pone el contenedor. */
-:where(.btn, .badge, .enlace-flecha, .sidebar nav a, [role='menuitem'], .hamburguesa,
-  .tarea-postergada, .accion-grande, .chip, .solapa, .barra-inferior a) > .icono {
+:where(.btn, .badge, .enlace-flecha, [role='menuitem'], .tarea-postergada, .accion-grande,
+  .chip, .solapa) > .icono {
   margin-inline-end: 0;
 }
 .icono-ok {
@@ -67,138 +67,14 @@ h3:where(:not([data-slot])) {
   display: flex;
   min-height: 100vh;
 }
-.sidebar {
-  width: 248px;
-  background: var(--panel);
-  border-right: 1px solid var(--borde);
-  padding: 1.1rem 0.8rem;
-  flex-shrink: 0;
-  /* Queda fija mientras la página scrollea: el menú siempre a mano. */
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-.sesion-lateral {
-  margin-top: auto;
-  padding: 1rem 0.5rem 0.2rem;
-  border-top: 1px solid var(--borde);
-}
-/* La versión, chiquita al pie del menú. Sin sesión arriba (local, sin login),
-   es ella la que se va al fondo. */
-.version-sistema {
-  margin: auto 0 0;
-  padding: 0.6rem 0.5rem 0.2rem;
-  font-size: 0.72rem;
-  color: var(--texto-suave);
-}
-.sesion-lateral + .version-sistema { margin-top: 0; padding-top: 0.3rem; }
-.sidebar .marca {
-  font-weight: 700;
-  font-size: var(--texto-md);
-}
-/* Logo chico al lado del nombre, en vez de un logo grande arriba. */
-.marca-lateral {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.2rem 0.5rem 1rem;
-}
-.marca-lateral b {
-  display: block;
-  font-size: var(--texto-md);
-  letter-spacing: -0.01em;
-}
-.marca-lateral small {
-  display: block;
-  color: var(--texto-tenue);
-  font-size: var(--texto-xs);
-  font-weight: 500;
-}
-.grupo-menu {
-  font-size: var(--texto-xs);
-  font-weight: 500;
-  color: var(--texto-suave);
-  padding: 1rem 0.65rem 0.35rem;
-}
-/* El título de la sección es el botón que la abre y la cierra. */
-.grupo-menu-boton {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  width: 100%;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  border-radius: var(--radio-chico);
-}
-.grupo-menu-boton:hover {
-  color: var(--texto);
-}
-.grupo-menu-boton:focus-visible {
-  outline: 2px solid var(--primario);
-  outline-offset: -2px;
-}
-.grupo-menu-boton > span:first-child {
-  flex: 1;
-}
-.grupo-menu-flecha {
-  width: 14px;
-  height: 14px;
-  transform: rotate(-90deg);
-  transition: transform 0.15s;
-}
-.grupo-menu-boton.abierta .grupo-menu-flecha {
-  transform: none;
-}
-.sidebar nav a {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.5rem 0.65rem;
-  border-radius: var(--radio-chico);
-  color: #374151;
-  font-weight: 500;
-  font-size: var(--texto-base);
-  margin-bottom: 1px;
-  transition: background 0.12s, color 0.12s;
-}
-.sidebar nav a .icono {
-  width: 18px;
-  height: 18px;
-  color: var(--texto-tenue);
-  transition: color 0.12s;
-}
-.sidebar nav a:hover {
-  text-decoration: none;
-  background: var(--panel-suave);
-  color: var(--texto);
-}
-.sidebar nav a:hover .icono {
-  color: var(--texto-suave);
-}
-.sidebar nav a.activo {
-  background: var(--primario-suave);
-  color: var(--primario-texto);
-  font-weight: 600;
-}
-.sidebar nav a.activo .icono {
-  color: var(--primario);
-}
 .contenido {
   flex: 1;
   padding: 1.75rem 2rem 3rem;
   overflow-x: auto;
   min-width: 0;
 }
-/* El contenido no se estira de más en pantallas muy anchas. El visor del logo,
-   que tapa la pantalla, queda afuera: con el tope, en un monitor ancho cubría
-   1400px y el resto quedaba blanco. */
-.contenido > :not(.visor-logo) {
+/* El contenido no se estira de más en pantallas muy anchas. */
+.app > .contenido > * {
   max-width: 1400px;
 }
 .cabecera-pagina {
@@ -727,66 +603,10 @@ h3:where(:not([data-slot])) {
   -webkit-overflow-scrolling: touch;
 }
 
-/* ── Barra superior móvil (hamburguesa). Oculta en escritorio. ── */
-.barra-movil {
-  display: none;
-}
-.overlay {
-  display: none;
-}
-
 /* ───────────────────────── Responsive (celular / tablet) ───────────────────────── */
 @media (max-width: 768px) {
   .app {
     flex-direction: column;
-  }
-
-  /* Barra superior con marca + botón hamburguesa */
-  .barra-movil {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.7rem 1rem;
-    background: var(--color-panel);
-    border-bottom: 1px solid var(--color-borde);
-    position: sticky;
-    top: 0;
-    z-index: 30;
-  }
-  .barra-movil .marca {
-    font-weight: 700;
-    font-size: var(--texto-md);
-  }
-  .hamburguesa {
-    background: none;
-    border: 1px solid var(--color-borde);
-    border-radius: var(--radio);
-    font-size: var(--texto-xl);
-    line-height: 1;
-    padding: 0.3rem 0.6rem;
-    cursor: pointer;
-  }
-
-  /* La barra lateral pasa a ser un cajón deslizable */
-  .sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 250px;
-    transform: translateX(-100%);
-    transition: transform 0.2s ease;
-    z-index: 40;
-  }
-  .sidebar.abierta {
-    transform: translateX(0);
-  }
-  .overlay {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.4);
-    z-index: 35;
   }
 
   .contenido {
@@ -837,88 +657,6 @@ h3:where(:not([data-slot])) {
   color: inherit;
   text-decoration: underline;
   cursor: pointer;
-}
-
-/* ─────────── Logo sobre panel blanco ───────────
-   El isologo de Las Tres es rojo sobre claro: necesita fondo blanco para
-   leerse bien, tanto en la barra lateral oscura como en la pantalla de acceso. */
-.panel-logo {
-  background: #fff;
-  border-radius: 12px;
-  padding: 0.6rem 0.9rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
-}
-.panel-logo-grande {
-  padding: 1.1rem 1.5rem;
-  border-radius: 16px;
-}
-.panel-logo-chico {
-  padding: 0.25rem 0.4rem;
-  border-radius: 8px;
-}
-
-/* ─────────── Pantalla de acceso (login / registro) ─────────── */
-.pantalla-acceso {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.75rem;
-  padding: 2rem 1rem;
-  background: var(--color-fondo);
-}
-
-.acceso-marca {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-.acceso-titulo {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  text-align: left;
-}
-.acceso-titulo h1 {
-  margin: 0 0 0.15rem;
-  font-size: var(--texto-2xl);
-}
-.acceso-titulo p {
-  margin: 0;
-  max-width: 34ch;
-}
-
-.acceso-formulario {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.85rem;
-}
-.acceso-cambio {
-  margin: 0;
-  font-size: var(--texto-base);
-}
-
-.acceso-pie {
-  font-size: var(--texto-sm);
-  text-align: center;
-}
-
-/* En celular el título se apila debajo del sticker. */
-@media (max-width: 520px) {
-  .acceso-titulo {
-    flex-direction: column;
-    text-align: center;
-  }
-  .acceso-titulo p {
-    max-width: none;
-  }
 }
 
 /* ─────────── Módulos IT y Órdenes de compra ─────────── */
@@ -1278,133 +1016,6 @@ h3:where(:not([data-slot])) {
   .alta-renglon-material,
   .alta-renglon-boton {
     grid-column: 1 / -1;
-  }
-}
-
-/* ─────────── Logo en la barra lateral / barra móvil ─────────── */
-
-/* En escritorio: panel blanco centrado sobre la barra oscura. */
-.marca-lateral .panel-logo {
-  padding: 0.5rem 0.7rem;
-}
-.marca-lateral span {
-  font-size: var(--texto-md);
-  letter-spacing: 0.02em;
-}
-
-/* En la barra móvil el logo va chico y al lado del texto. */
-.barra-movil .marca {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-.barra-movil .panel-logo-chico {
-  flex-shrink: 0;
-}
-
-@media (max-width: 768px) {
-  /* La barra lateral es un cajón: el logo grande ahí adentro molesta. */
-  .marca-lateral .panel-logo {
-    padding: 0.4rem 0.6rem;
-  }
-}
-
-/* ─────────── Pantalla de acceso en celular ─────────── */
-@media (max-width: 640px) {
-  .pantalla-acceso {
-    gap: 1.25rem;
-    padding: 1.5rem 0.9rem;
-    justify-content: flex-start;
-  }
-  .acceso-titulo h1 {
-    font-size: var(--texto-xl);
-  }
-  .acceso-formulario {
-    width: 100%;
-  }
-  /* La tarjeta de Clerk se adapta al ancho disponible. */
-  .acceso-formulario > div {
-    width: 100%;
-  }
-}
-
-/* ─────────── Panel del logo: menos aire para que el logo mande ─────────── */
-.panel-logo {
-  /* Antes el relleno era tan grande que el logo se veia chico dentro de una
-     tarjeta blanca enorme. Ahora el panel se ajusta al logo. */
-  padding: 0.45rem 0.6rem;
-}
-.panel-logo-grande {
-  padding: 0.8rem 1.1rem;
-  border-radius: 14px;
-}
-.panel-logo-chico {
-  padding: 0.2rem 0.3rem;
-  border-radius: 7px;
-}
-
-/* Variante clickeable: sin estilos de boton, con realce al pasar por encima. */
-.panel-logo-boton {
-  border: none;
-  cursor: zoom-in;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-.panel-logo-boton:hover,
-.panel-logo-boton:focus-visible {
-  transform: scale(1.03);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.22);
-}
-.panel-logo-boton:focus-visible {
-  outline: 2px solid var(--color-primario, var(--primario));
-  outline-offset: 3px;
-}
-
-/* ─────────── Visor del logo a pantalla completa ─────────── */
-.visor-logo {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: rgb(0 0 0 / 0.72);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 5vmin;
-  cursor: zoom-out;
-}
-.visor-logo-panel {
-  background: #fff;
-  border-radius: 18px;
-  padding: 4vmin;
-  display: flex;
-  cursor: default;
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
-}
-.visor-logo-svg {
-  /* Crece hasta llenar la pantalla sin deformarse ni desbordar. */
-  width: min(78vw, 78vh);
-  height: auto;
-}
-.visor-logo-cerrar {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: none;
-  background: rgb(255 255 255 / 0.92);
-  color: var(--texto);
-  font-size: var(--texto-lg);
-  cursor: pointer;
-}
-.visor-logo-cerrar:hover {
-  background: #fff;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .panel-logo-boton {
-    transition: none;
   }
 }
 
@@ -2375,33 +1986,6 @@ tr:hover .nombre-material {
   margin-top: 0.6rem;
 }
 
-/* Cuando una pantalla se rompe al dibujarse (PantallaConError). */
-.pantalla-error {
-  max-width: 34rem;
-  margin: 15vh auto 0;
-  padding: 2rem 1.5rem;
-  background: var(--color-panel);
-  border: 1px solid var(--color-borde);
-  border-top: 4px solid var(--color-primario);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra);
-  display: grid;
-  gap: 0.8rem;
-}
-.pantalla-error h1 {
-  margin: 0;
-  font-size: var(--texto-xl);
-}
-.pantalla-error p {
-  margin: 0;
-  color: var(--color-texto-suave);
-}
-.acciones-error {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
 .alta-renglon-dias {
   flex-basis: 100%;
 }
@@ -2835,11 +2419,7 @@ tr:hover .nombre-material {
     margin: 10mm;
   }
 
-  /* Fuera todo lo que no es el calendario. La barra lateral tiene que irse por
-     su clase: es un <aside>, no un <nav>, y ademas trae el logo y el usuario. */
-  .sidebar,
-  .barra-movil,
-  .overlay,
+  /* Fuera todo lo que no es el calendario. El menú lleva «no-imprimir». */
   .no-imprimir,
   .btn {
     display: none !important;
@@ -4160,55 +3740,8 @@ label.casilla .icono {
   }
 }
 
-/* ─────────── Barra de abajo del celular ─────────── */
-.barra-inferior {
-  display: none;
-}
+/* Lo de abajo de cada pantalla no queda tapado por la barra del celular. */
 @media (max-width: 768px) {
-  .barra-inferior {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom));
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(8px);
-    border-top: 1px solid var(--borde);
-    box-shadow: 0 -4px 16px rgba(16, 24, 40, 0.06);
-  }
-  .barra-inferior a,
-  .barra-inferior button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.15rem;
-    padding: 0.35rem 0.1rem;
-    border: none;
-    border-radius: var(--radio);
-    background: none;
-    font: inherit;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--texto-suave);
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .barra-inferior .icono {
-    width: 22px;
-    height: 22px;
-    margin: 0;
-  }
-  .barra-inferior .activo {
-    color: var(--primario);
-  }
-  .barra-inferior .activo .icono {
-    stroke-width: 2.4;
-  }
-  /* Lo de abajo de cada pantalla no queda tapado por la barra. */
   .contenido {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
@@ -5083,10 +4616,6 @@ label.casilla .icono {
 }
 
 /* ─── Solicitudes de trabajo ─── */
-/* El número de sin revisar, al final de la opción del menú. */
-.sidebar nav a .contador-pestana {
-  margin-left: auto;
-}
 .lista-solicitudes {
   list-style: none;
   margin: 0.8rem 0 0;

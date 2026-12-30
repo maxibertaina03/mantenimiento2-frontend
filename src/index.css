@@ -9,6 +9,10 @@
 @import 'tw-animate-css';
 @import './estilos/variantes.css';
 
+/* Hasta dónde llega la vista de celular: el mismo corte que usa legado.css.
+   Solo en pantalla: al imprimir manda el papel. */
+@custom-variant celular (@media screen and (max-width: 768px));
+
 /* Preparado, sin activar: hoy no hay modo oscuro. */
 @custom-variant dark (&:is(.dark *));
 
