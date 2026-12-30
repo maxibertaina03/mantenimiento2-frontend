@@ -229,6 +229,9 @@ const diferencia = (s, a, b) =>
     })()`,
   );
 
+/** Sin mayúsculas ni espacios: esos los pone el estilo, no el contenido. */
+const soloTexto = (t) => t.toLowerCase().replace(/\s+/g, ' ');
+
 let conProblemas = 0;
 async function recorrer(tamano) {
   const lineas = [];
@@ -243,7 +246,7 @@ async function recorrer(tamano) {
     const pct = await diferencia(calculo, a.data, b.data);
     const notas = [];
     if (pct < 0) notas.push('cambió el alto');
-    if (a.texto !== b.texto) notas.push('CAMBIÓ EL TEXTO');
+    if (soloTexto(a.texto) !== soloTexto(b.texto)) notas.push('CAMBIÓ EL TEXTO');
     if (b.desborda && !a.desborda) notas.push('DESBORDA A LO ANCHO');
     if (!a.quieta || !b.quieta) notas.push('no terminó de cargar');
     const nuevos = b.errores.filter((e) => !a.errores.includes(e));

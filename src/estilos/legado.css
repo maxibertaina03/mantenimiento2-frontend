@@ -47,14 +47,14 @@ a:where(:not([data-slot])):hover {
    esta parado, y a 700 competia con el texto normal. */
 h1:where(:not([data-slot])) {
   font-size: var(--texto-2xl);
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: -0.022em;
   line-height: 1.2;
   margin: 0 0 0.25rem;
 }
 h2:where(:not([data-slot])) {
   font-size: var(--texto-lg);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.012em;
   margin: 0 0 0.75rem;
 }
@@ -118,11 +118,9 @@ h3:where(:not([data-slot])) {
   font-weight: 500;
 }
 .grupo-menu {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--texto-tenue);
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  color: var(--texto-suave);
   padding: 1rem 0.65rem 0.35rem;
 }
 /* El título de la sección es el botón que la abre y la cierra. */
@@ -422,12 +420,9 @@ h3:where(:not([data-slot])) {
 }
 .tabla th {
   background: var(--panel-suave);
-  /* En mayúsculas chicas hace falta separar las letras o se empastan. */
-  font-weight: 600;
+  font-weight: 500;
   color: var(--texto-suave);
-  font-size: 0.6875rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--texto-sm);
   white-space: nowrap;
 }
 .tabla tbody tr {
@@ -448,14 +443,14 @@ h3:where(:not([data-slot])) {
   justify-content: center;
   gap: 0.45rem;
   padding: 0.5rem 0.9rem;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-fuerte);
   border-radius: var(--radio);
   background: var(--panel);
   color: var(--texto);
   cursor: pointer;
   font: inherit;
   font-size: var(--texto-base);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
   white-space: nowrap;
   box-shadow: var(--sombra);
@@ -518,7 +513,7 @@ h3:where(:not([data-slot])) {
 }
 .campo label {
   display: block;
-  font-weight: 600;
+  font-weight: 500;
   margin-bottom: 0.35rem;
   font-size: var(--texto-sm);
   color: #374151;
@@ -753,12 +748,13 @@ button.combo-item:hover {
   padding: 0.15rem 0.6rem;
   border-radius: var(--radio-pildora);
   font-size: var(--texto-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
   white-space: nowrap;
   background: var(--panel-suave);
   color: var(--texto-suave);
-  border: 1px solid transparent;
+  /* El borde toma el color del estado, más suave. */
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
 }
 .badge-entrada {
   background: var(--exito-suave);
@@ -3630,9 +3626,14 @@ tr:hover .nombre-material {
   font-weight: 600;
   color: var(--color-primario);
   text-align: left;
-  text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
+}
+.btn-enlace :is(b, strong) {
+  font-weight: inherit;
+}
+.btn-enlace:hover {
+  text-decoration: underline;
 }
 .btn-enlace:focus-visible {
   outline: 2px solid var(--color-primario);
@@ -3882,7 +3883,7 @@ tr:hover .nombre-material {
   grid-template-areas: 'tareas' 'tarjetas' 'detalle';
   align-items: start;
 }
-.hoy-tareas { grid-area: tareas; }
+.hoy-tareas { grid-area: tareas; display: grid; gap: 1.1rem; align-content: start; }
 .hoy-tareas:empty { display: none; }
 .hoy .tarjetas-hoy { grid-area: tarjetas; }
 .hoy-detalle { grid-area: detalle; }
@@ -3902,16 +3903,19 @@ tr:hover .nombre-material {
 /* Las tarjetas de números: ícono con el color de la urgencia, número y qué es. */
 .tarjetas-hoy {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 0.85rem;
+  /* Las seis en una fila en la compu; en una tablet bajan solas. */
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 0.75rem;
 }
 .tarjeta-hoy {
   --tono: var(--primario);
   --tono-suave: var(--primario-suave);
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-  padding: 1rem 1.1rem;
+  /* Qué es y su ícono arriba; el número abajo, que es lo que se mira. */
+  display: grid;
+  grid-template: 'titulo icono' auto 'numero numero' auto 'detalle detalle' 1fr / 1fr auto;
+  align-items: start;
+  gap: 0.4rem 0.5rem;
+  padding: 0.9rem 1rem;
   border: 1px solid var(--borde);
   border-radius: var(--radio-grande);
   background: var(--panel);
@@ -3941,27 +3945,21 @@ tr:hover .nombre-material {
 .tono-violeta { --tono: var(--info); --tono-suave: var(--info-suave); }
 .tono-gris { --tono: var(--texto-suave); --tono-suave: var(--panel-suave); }
 .tarjeta-hoy-icono {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radio);
-  display: grid;
-  place-items: center;
-  flex: none;
-  background: var(--tono-suave);
+  grid-area: icono;
   color: var(--tono);
 }
 .tarjeta-hoy-icono svg {
-  width: 20px;
-  height: 20px;
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 .tarjeta-hoy-textos {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+  display: contents;
 }
 .tarjeta-hoy-numero {
+  grid-area: numero;
   font-size: 1.7rem;
-  font-weight: 700;
+  font-weight: 650;
   line-height: 1.05;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -3973,11 +3971,16 @@ tr:hover .nombre-material {
   color: var(--tono);
 }
 .tarjeta-hoy-titulo {
-  font-weight: 600;
-  font-size: var(--texto-base);
-  margin-top: 0.2rem;
+  grid-area: titulo;
+  font-weight: 500;
+  font-size: var(--texto-sm);
+  color: var(--texto-suave);
+  /* Dos renglones siempre: así los números quedan a la misma altura. */
+  min-height: 2lh;
+  line-height: 1.35;
 }
 .tarjeta-hoy-detalle {
+  grid-area: detalle;
   font-size: var(--texto-xs);
   color: var(--texto-suave);
 }
@@ -3993,16 +3996,7 @@ tr:hover .nombre-material {
     gap: 0.6rem;
   }
   .tarjeta-hoy {
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 0.85rem;
-  }
-  .tarjeta-hoy-icono {
-    width: 34px;
-    height: 34px;
-  }
-  .tarjeta-hoy-numero {
-    font-size: var(--texto-xl);
+    padding: 0.8rem 0.85rem;
   }
 }
 
@@ -5083,10 +5077,8 @@ label.casilla .icono {
 .kpi-violeta { --tono: var(--info); }
 .kpi-gris { --tono: var(--borde-fuerte, #cbd5e1); }
 .kpi-informe-etiqueta {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--texto-sm);
+  font-weight: 500;
   color: var(--texto-suave);
 }
 .kpi-informe-valor {
