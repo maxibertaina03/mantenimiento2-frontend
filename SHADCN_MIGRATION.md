@@ -1,6 +1,6 @@
 # Migración a shadcn/ui
 
-**Estado:** plan aprobado el 30/12/2026. Fases 0 a 3 terminadas en las ramas `shadcn-react-19`, `shadcn-base` y `shadcn-piezas`, sin publicar. **Avance estimado: 30 %**: las ventanas, los buscadores, los menús y las confirmaciones ya usan shadcn/ui en todo el sistema; las pantallas siguen con sus propios botones, campos y tablas.
+**Estado:** plan aprobado el 30/12/2026. Fases 0 a 4 terminadas en las ramas `shadcn-react-19`, `shadcn-base`, `shadcn-piezas` y `shadcn-menu`, sin publicar. **Avance estimado: 38 %**: el menú, el ingreso, las ventanas, los buscadores, los menús y las confirmaciones ya usan shadcn/ui en todo el sistema; las pantallas siguen con sus propios botones, campos y tablas.
 
 Punto de partida: `develop` en `3960a7e` (versión 1.31.2).
 
@@ -362,7 +362,7 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | 1 | Terminada, sin publicar | — | React 19.3.1. Ver abajo |
 | 2 | Terminada, sin publicar | — | Antes de publicarla: confirmar que no quede ningún equipo con Android 6. Ver abajo |
 | 3 | Terminada, sin publicar | — | Antes de publicarla: probar con una pistola QR de verdad. Ver abajo |
-| 4 | Pendiente | — | |
+| 4 | Terminada, sin publicar | — | Antes de publicarla: entrar desde un celular y cerrar la sesión desde el menú. Ver abajo |
 | 5 | Pendiente | — | |
 | 6 | Pendiente | — | |
 | 7 | Pendiente | — | |
@@ -371,9 +371,9 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | 10 | Pendiente | — | |
 | 11 | Pendiente | — | |
 
-**Componentes migrados:** AccionesFila, BadgeMovimiento, CampoNumero, los cinco buscadores (material, equipo, equipo de informática, equipo para trabajo y proveedor), Estados, MenuDesplegable, Modal, SelectConAlta, SelectorArchivo, SelectorCatalogo, SelectorDias y VisorFoto.
+**Componentes migrados:** Layout, MenuPrincipal, PanelLogo, PantallaConError, PantallaLogin, VersionSistema, AccionesFila, BadgeMovimiento, CampoNumero, los cinco buscadores (material, equipo, equipo de informática, equipo para trabajo y proveedor), Estados, MenuDesplegable, Modal, SelectConAlta, SelectorArchivo, SelectorCatalogo, SelectorDias y VisorFoto.
 
-**Piezas listas en `src/componentes/ui`:** Alert, Alert Dialog, Badge, Button, Card, Checkbox, Combobox, Dialog, Dropdown Menu, Field, Input, Input Group, Label, Native Select, Radio Group, Separator, Textarea, Toggle y Toggle Group.
+**Piezas listas en `src/componentes/ui`:** Alert, Alert Dialog, Badge, Button, Card, Checkbox, Collapsible, Combobox, Dialog, Dropdown Menu, Field, Input, Input Group, Label, Native Select, Radio Group, Separator, Sheet, Sidebar, Textarea, Toggle y Toggle Group.
 
 ### Fase 1, React 19 (30/12/2026)
 
@@ -411,3 +411,15 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 - **Uso real en Chrome:** 44 controles de teclado, foco, ventanas, menús, celular y lectura de QR. La pistola se simuló tecleando rápido: falta probar con una de verdad.
 - **Pantallas:** 59 comparaciones contra la fase 2. Ningún texto cambió, sin desbordes ni errores nuevos. El calendario en papel sale igual.
 - **Peso del CSS:** de 130,2 a 158,6 kB (de 24,3 a 27,9 kB comprimido). Ya se quitaron unas 77 reglas viejas sin uso.
+
+### Fase 4, menú, acceso y error (30/12/2026)
+
+- **Menú:** Sidebar en la computadora y Sheet en el celular, con el mismo contenido (`MenuPrincipal`). Las opciones y las secciones abiertas están en `src/lib/menu.ts`. Se conservan los permisos, la barra inferior, las secciones que se recuerdan, el contador de solicitudes y la precarga.
+- **Sidebar recortado:** `ui/sidebar.tsx` tiene solo las partes que se usan. Quedaron afuera el modo angosto, el atajo Ctrl+B, la cookie y las ayudas flotantes, porque serían funciones nuevas y pedían tres piezas más. No conviene volver a bajarlo con `shadcn add`.
+- **El cajón del celular no es modal:** la ventana de la sesión de Clerk se dibuja afuera, y uno modal la cerraría antes de poder usarla. Lo de atrás queda bloqueado con `inert`.
+- **Ingreso:** la tarjeta de Clerk usa el azul y la letra del sistema.
+- **Corte de celular:** la variante `celular:` (768 px, solo en pantalla) coincide con el de `legado.css`. Lo que no se imprime lleva la clase `no-imprimir`.
+- **Tests:** 766 pasan, en 82 archivos. TypeScript sin errores; ESLint con los mismos 8 avisos. `Layout.test.tsx` controla qué ve cada uno de los seis roles; esa parte se escribió y pasó con el menú anterior antes de cambiarlo.
+- **Uso real en Chrome:** 29 controles del menú y de la pantalla de error, y el ingreso y el registro en computadora y celular, sin iniciar sesión.
+- **Pantallas:** 59 comparaciones contra la fase 3. Ningún texto cambió, sin desbordes. En el celular, la barra de arriba mide 4 px más para que el botón llegue a 44 px. El calendario en papel sale igual.
+- **Peso del CSS:** de 158,6 a 163,3 kB (de 27,9 a 28,4 kB comprimido).

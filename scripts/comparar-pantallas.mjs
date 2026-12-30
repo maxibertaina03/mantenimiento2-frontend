@@ -205,7 +205,13 @@ async function foto(s, base, [, ruta, abrir]) {
     { format: 'png', captureBeyondViewport: true, clip },
     s,
   );
-  const texto = await evaluar(s, 'document.body.innerText');
+  // Sin el menú: en el celular, según la versión, está oculto o ni existe hasta
+  // abrirlo. Lo que muestra a cada rol lo controla Layout.test.tsx.
+  const texto = await evaluar(
+    s,
+    `[...document.querySelectorAll('main, [role=dialog], [role=alertdialog]')]
+      .map((e) => e.innerText).join(' ')`,
+  );
   const desborda = await evaluar(s, 'document.documentElement.scrollWidth > innerWidth + 1');
   return { data, texto, desborda, quieta, errores: [...errores.get(s)] };
 }
