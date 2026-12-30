@@ -30,9 +30,6 @@ body {
   .chip, .solapa) > .icono {
   margin-inline-end: 0;
 }
-.icono-ok {
-  color: var(--exito);
-}
 
 a:where(:not([data-slot])) {
   color: var(--color-primario);
@@ -130,13 +127,6 @@ h3:where(:not([data-slot])) {
 }
 .lista-inicio li:last-child {
   border-bottom: none;
-}
-
-/* Panel dentro de otro panel: el formulario de contacto del proveedor. */
-.panel-embebido {
-  margin: 0.5rem 0 1rem;
-  padding: 0.9rem;
-  box-shadow: none;
 }
 
 /* Por donde ya salio una orden. */
@@ -794,8 +784,7 @@ h3:where(:not([data-slot])) {
 .badge-ok::before,
 .badge-aviso::before,
 .badge-bajo::before,
-.badge-error::before,
-.badge-parcial::before {
+.badge-error::before{
   content: '';
   width: 6px;
   height: 6px;
@@ -805,12 +794,6 @@ h3:where(:not([data-slot])) {
 .badge-aviso {
   background: var(--color-alerta-fondo);
   color: var(--color-alerta-texto);
-}
-/* Recibida en parte: llegó algo, falta algo. Ni el amarillo de «esperando»
-   ni el verde de «finalizada». */
-.badge-parcial {
-  background: var(--info-suave);
-  color: var(--info);
 }
 .badge-error {
   background: var(--peligro-suave);
@@ -958,29 +941,6 @@ h3:where(:not([data-slot])) {
   border: 1px solid var(--color-borde, var(--borde));
   border-radius: 10px;
   background: var(--color-fondo, var(--panel-suave));
-}
-
-/* El alta de un equipo tiene un campo mas que la de un material —que es, y
-   ademas cuantas unidades—, y con cuatro columnas el boton se caia al
-   renglon siguiente. */
-.alta-renglon-equipo {
-  /* La segunda columna entra "Herramienta" completo; cortado se lee
-     "Herrami..." y no se sabe que dice. */
-  grid-template-columns: minmax(0, 1.9fr) minmax(9.5rem, 1.1fr) minmax(4.5rem, 0.6fr) minmax(6rem, 0.9fr) auto;
-}
-/* Con el tipo de informática son seis campos, y en una fila el tipo quedaba
-   en una letra y el boton bajaba solo. En dos filas de tres: que es, y cuanto. */
-.alta-renglon-equipo.alta-renglon-equipo-it {
-  grid-template-columns: minmax(0, 1.3fr) minmax(12.5rem, 1.1fr) minmax(10rem, 1fr);
-}
-.alta-renglon-equipo-it .alta-renglon-boton {
-  justify-self: start;
-}
-@media (max-width: 860px) {
-  .alta-renglon-equipo,
-  .alta-renglon-equipo.alta-renglon-equipo-it {
-    grid-template-columns: 1fr;
-  }
 }
 .alta-renglon label {
   display: flex;
@@ -1568,34 +1528,6 @@ tr:hover .nombre-material {
 }
 .aviso-escaneo.es-error {
   color: var(--color-peligro);
-}
-/* La cantidad y el precio se cargan en la propia tabla: escaneando, los
-   renglones nacen sin cantidad y se completan despues. */
-.celda-editable input {
-  width: 6.5rem;
-  padding: 0.3rem 0.4rem;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  font-size: var(--texto-md);
-}
-.celda-editable input:focus {
-  outline: none;
-  border-color: var(--color-primario);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
-}
-.celda-editable .texto-suave {
-  margin-left: 0.35rem;
-  font-size: var(--texto-sm);
-}
-/* Un renglón de una orden ya emitida que salió sin precio: es lo que hay que
-   completar para volver a mandarle la orden al proveedor. */
-.renglon-sin-precio {
-  color: var(--alerta-texto);
-  font-weight: 600;
-}
-.renglon-sin-cantidad input {
-  border-color: var(--color-peligro);
-  background: var(--peligro-suave);
 }
 
 /* Una tarea de «Lo que hay que hacer»: el texto y, a la derecha, el botón. */
@@ -2846,37 +2778,6 @@ tr:hover .nombre-material {
   }
 }
 
-/* ─────────── Recepción en varias entregas (órdenes de compra) ─────────── */
-
-.recibir-tabla td {
-  vertical-align: middle;
-}
-.recibir-tabla .celda-llega {
-  min-width: 7.5rem;
-}
-.renglon-falta {
-  color: var(--alerta);
-  font-weight: 600;
-}
-.renglon-completo {
-  color: var(--exito);
-}
-.entregas-lista {
-  margin: 0;
-  padding-left: 1.1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.texto-reclamo {
-  white-space: pre-wrap;
-  font: inherit;
-  font-size: var(--texto-sm);
-  padding: 0.6rem 0.75rem;
-  background: var(--color-fondo);
-  border-radius: 8px;
-}
-
 /* ─────────── Detalle de una orden de compra ───────────
    Arriba lo que se mira siempre (quién, estado, total, la acción de ahora);
    abajo, pestañas. Así no hay que bajar hasta el final para recibir. */
@@ -2896,11 +2797,6 @@ tr:hover .nombre-material {
 .detalle-oc-proveedor {
   font-size: var(--texto-md);
 }
-.detalle-oc-total {
-  margin-left: auto;
-  font-weight: 700;
-  font-size: var(--texto-md);
-}
 .detalle-oc-datos {
   display: flex;
   flex-wrap: wrap;
@@ -2918,13 +2814,6 @@ tr:hover .nombre-material {
 .detalle-oc-panel {
   padding-top: 0.5rem;
 }
-.detalle-oc-observaciones {
-  margin: 0.75rem 0 0;
-}
-.detalle-oc-motivo {
-  margin: 0.35rem 0 0;
-  overflow-wrap: anywhere;
-}
 /* En el celular: la acción principal ocupa todo el ancho, las demás de a dos. */
 @media (max-width: 600px) {
   .detalle-oc-acciones > .btn {
@@ -2932,9 +2821,6 @@ tr:hover .nombre-material {
   }
   .detalle-oc-acciones > .btn-primario {
     flex-basis: 100%;
-  }
-  .detalle-oc-total {
-    margin-left: 0;
   }
 }
 
@@ -4090,234 +3976,8 @@ label.casilla .icono {
     box-shadow: none;
   }
 }
-
-/* ─────────── Precios desde la factura (PreciosDesdeFactura) ─────────── */
-.lista-facturas li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-.btn-subir-factura {
-  align-self: flex-start;
-  cursor: pointer;
-}
-.leyendo-factura {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 1.5rem 0;
-}
-.leyendo-factura progress {
-  width: 100%;
-  height: 10px;
-}
-.factura-cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-.factura-cabecera label {
-  flex: 1 1 180px;
-}
-.revision-factura {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-.revision-renglon {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 10rem;
-  gap: 0.5rem 0.9rem;
-  align-items: start;
-  padding: 0.75rem 0.85rem;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--panel-suave);
-}
-.revision-renglon.incluido {
-  border-color: var(--primario-borde, var(--primario));
-  background: var(--panel);
-}
-.revision-nuestro,
-.revision-item,
-.revision-precio {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  min-width: 0;
-}
-.formulario-modal .revision-item > span {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-.formulario-modal .revision-precio label.casilla {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.4rem;
-  font-weight: 400;
-}
-.formulario-modal .revision-precio label.casilla input {
-  width: 1.1rem;
-  height: 1.1rem;
-}
 .texto-alerta {
   color: var(--alerta);
-}
-/* El precio de la factura pasado a nuestra unidad (por metro → por barra). */
-.por-metro {
-  color: var(--exito);
-}
-.btn-por-metro {
-  align-self: flex-start;
-}
-.factura-sin-usar summary {
-  cursor: pointer;
-}
-@media (max-width: 720px) {
-  .revision-renglon {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Precios desde la factura es una página entera. Al revisar ocupa todo el
-   alto y todo el ancho: la factura y los renglones se ven sin desplazarse. */
-.contenido > .pagina-factura.comparando {
-  max-width: none;
-  height: calc(100dvh - 2.75rem);
-  display: flex;
-  flex-direction: column;
-}
-.contenido:has(> .pagina-factura.comparando) {
-  padding-bottom: 1rem;
-}
-.pagina-factura.comparando .cabecera-pagina {
-  margin-bottom: 0.9rem;
-}
-.pagina-factura > .formulario-modal:not(.factura-comparar),
-.pagina-factura > .leyendo-factura {
-  max-width: 760px;
-}
-
-/* La revisión a la izquierda y la factura original a la derecha, para
-   comparar. Cada lado se desplaza solo; los botones quedan siempre abajo. */
-.factura-comparar {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 0.9rem 1.25rem;
-}
-.factura-revision-lado {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 0.25rem;
-}
-.factura-comparar .revision-factura {
-  gap: 0.45rem;
-}
-/* Renglones compactos: nuestro material, el ítem de la factura, el precio y
-   la casilla, en una sola franja. */
-.factura-comparar .revision-renglon {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 11.5rem;
-  padding: 0.55rem 0.75rem;
-  align-items: center;
-}
-.factura-comparar .revision-precio {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-}
-.factura-comparar .revision-precio input[type='number'],
-.factura-comparar .revision-precio input:not([type]) {
-  min-width: 0;
-}
-.formulario-modal.factura-comparar .revision-precio label.casilla {
-  padding: 0;
-  border: 0;
-  background: none;
-  min-height: 0;
-  white-space: nowrap;
-}
-.factura-original {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-height: 0;
-}
-.factura-original-barra {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.factura-original-barra strong {
-  flex: 1;
-}
-.factura-original-vista {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--panel-suave);
-}
-.factura-original-vista iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-.factura-original-vista img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  cursor: zoom-in;
-}
-/* Ampliada: a tamaño real, para leer un número dudoso. */
-.factura-original-vista.ampliada img {
-  width: auto;
-  height: auto;
-  max-width: none;
-  cursor: zoom-out;
-}
-.factura-acciones {
-  grid-column: 1 / -1;
-  margin-top: 0;
-}
-@media (max-width: 1000px) {
-  .factura-comparar .revision-renglon {
-    grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 760px) {
-  /* En el teléfono, una debajo de la otra: la factura con alto propio. */
-  .contenido > .pagina-factura.comparando {
-    height: auto;
-  }
-  .factura-comparar {
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-  }
-  .factura-comparar > * {
-    flex-shrink: 0;
-  }
-  .factura-revision-lado {
-    overflow: visible;
-  }
-  .factura-original-vista {
-    flex: none;
-    height: 70vh;
-  }
 }
 
 /* Gasto por material (Informes → Compras): buscador y exportar arriba de la tabla. */
@@ -4345,20 +4005,6 @@ label.casilla .icono {
   align-items: center;
   gap: 0.4rem;
   margin: 0 0 0.9rem;
-}
-.filtros-ordenes {
-  display: grid;
-  grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(140px, 1fr));
-  gap: 0.75rem;
-  align-items: end;
-}
-@media (max-width: 900px) {
-  .filtros-ordenes {
-    grid-template-columns: 1fr 1fr;
-  }
-  .filtros-ordenes > :first-child {
-    grid-column: 1 / -1;
-  }
 }
 
 /* Exportar con vista previa (ElegirColumnas): las columnas a la izquierda y
