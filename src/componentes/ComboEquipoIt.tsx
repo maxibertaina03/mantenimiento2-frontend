@@ -9,6 +9,8 @@ import { BuscadorConLista } from './BuscadorConLista';
 interface Props {
   /** El equipo ya elegido, para mostrarlo al abrir algo que lo tenía. */
   inicial?: { id: string; nombre: string } | null;
+  /** Qué es este campo, para los lectores de pantalla. */
+  etiqueta?: string;
   onCambio: (equipo: { id: string; nombre: string } | null) => void;
 }
 
@@ -23,7 +25,7 @@ interface Props {
  * Acepta la pistola, igual que el otro: apuntar a la etiqueta del gabinete lo
  * deja elegido, que es lo más rápido cuando se está parado delante del equipo.
  */
-export function ComboEquipoIt({ inicial = null, onCambio }: Props) {
+export function ComboEquipoIt({ inicial = null, etiqueta, onCambio }: Props) {
   const buscador = useBuscador();
   const [seleccionado, setSeleccionado] = useState<{ id: string; nombre: string } | null>(inicial);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -61,6 +63,7 @@ export function ComboEquipoIt({ inicial = null, onCambio }: Props) {
     <BuscadorConLista
       buscador={buscador}
       elegido={seleccionado}
+      etiqueta={etiqueta}
       placeholder="Buscar equipo, o escaneá su QR…"
       opcionVacia="— Sin equipo —"
       opciones={

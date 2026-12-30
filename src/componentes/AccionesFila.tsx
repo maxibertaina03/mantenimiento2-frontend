@@ -37,7 +37,7 @@ function BotonIcono({
     <Button
       variant={peligro ? 'destructive' : 'ghost'}
       size="icon-sm"
-      className={`text-muted-foreground max-[700px]:in-[.tabla-cards]:h-11 max-[700px]:in-[.tabla-cards]:flex-1 ${
+      className={`text-muted-foreground max-[700px]:in-[.tabla-cards]:h-11 max-[700px]:in-[.tabla-cards]:flex-1 tarjeta:in-data-[slot=tabla-tarjetas]:h-11 tarjeta:in-data-[slot=tabla-tarjetas]:flex-1 ${
         peligro ? 'bg-transparent hover:text-destructive' : ''
       }`}
       onClick={onClick}
@@ -66,7 +66,7 @@ export function AccionesFila({
   jubilado = false,
 }: Props) {
   return (
-    <div className="flex items-center justify-end gap-0.5 max-[700px]:in-[.tabla-cards]:w-full max-[700px]:in-[.tabla-cards]:gap-2">
+    <div className="flex items-center justify-end gap-0.5 max-[700px]:in-[.tabla-cards]:w-full max-[700px]:in-[.tabla-cards]:gap-2 tarjeta:in-data-[slot=tabla-tarjetas]:gap-2">
       {onVer && (
         <BotonIcono Icono={Eye} etiqueta={`Ver ${descripcion}`} title="Ver detalle" onClick={onVer} />
       )}

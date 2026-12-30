@@ -13,6 +13,17 @@
    Solo en pantalla: al imprimir manda el papel. */
 @custom-variant celular (@media screen and (max-width: 768px));
 
+/* Cuándo `TablaTarjetas` se vuelve tarjetas: según el lugar que tiene y no la
+   pantalla. Con el menú al costado, en una tablet o adentro de una ventana,
+   siete columnas no entran aunque la pantalla sea ancha. */
+@custom-variant tarjeta {
+  @media screen {
+    @container tabla (max-width: 47.99rem) {
+      @slot;
+    }
+  }
+}
+
 /* Preparado, sin activar: hoy no hay modo oscuro. */
 @custom-variant dark (&:is(.dark *));
 

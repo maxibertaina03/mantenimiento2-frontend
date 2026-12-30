@@ -14,6 +14,8 @@ const alertVariants = cva(
           "border-peligro-borde bg-peligro-suave text-destructive *:data-[slot=alert-description]:text-current",
         aviso:
           "border-alerta-borde bg-alerta-suave text-alerta *:data-[slot=alert-description]:text-current",
+        exito:
+          "border-exito-borde bg-exito-suave text-exito *:data-[slot=alert-description]:text-current",
       },
     },
     defaultVariants: {
