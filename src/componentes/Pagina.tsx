@@ -4,6 +4,7 @@ import { Children, useId, useState, type ComponentProps, type ReactNode } from '
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
+import { Toggle } from './ui/toggle';
 import { InputGroup, InputGroupAddon, InputGroupInput } from './ui/input-group';
 
 /*
@@ -75,6 +76,7 @@ export function CampoBuscar({
   onCambio,
   placeholder,
   buscando = false,
+  enfocar = false,
   className,
 }: {
   valor: string;
@@ -82,6 +84,8 @@ export function CampoBuscar({
   placeholder: string;
   /** Muestra «buscando…» mientras llega la respuesta. */
   buscando?: boolean;
+  /** Que el cursor arranque acá. En el celular, no: abriría el teclado. */
+  enfocar?: boolean;
   className?: string;
 }) {
   return (
@@ -93,6 +97,7 @@ export function CampoBuscar({
         type="search"
         inputMode="search"
         aria-label={placeholder}
+        autoFocus={enfocar}
         placeholder={placeholder}
         value={valor}
         onChange={(e) => onCambio(e.target.value)}
@@ -146,6 +151,41 @@ export function BarraFiltros({
       >
         {children}
       </div>
+    </div>
+  );
+}
+
+export interface Atajo {
+  texto: string;
+  /** Qué muestra, para el que pasa el mouse. */
+  ayuda: string;
+  activo: boolean;
+  onCambiar: () => void;
+}
+
+/** Los filtros que más se usan, a un toque. Se combinan entre sí. */
+export function Atajos({ atajos, children }: { atajos: Atajo[]; children?: ReactNode }) {
+  return (
+    <div
+      role="group"
+      aria-label="Atajos"
+      data-slot="atajos"
+      className="mb-4 flex flex-wrap items-center gap-2"
+    >
+      {atajos.map((a) => (
+        <Toggle
+          key={a.texto}
+          variant="outline"
+          size="sm"
+          title={a.ayuda}
+          pressed={a.activo}
+          onPressedChange={a.onCambiar}
+          className="rounded-full bg-card px-3.5 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary max-sm:h-11"
+        >
+          {a.texto}
+        </Toggle>
+      ))}
+      {children}
     </div>
   );
 }

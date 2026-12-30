@@ -21,6 +21,10 @@
     @container tabla (max-width: 47.99rem) {
       @slot;
     }
+    /* Pocas columnas, o adentro de una ventana: aguanta hasta más angosta. */
+    @container tabla-angosta (max-width: 35.99rem) {
+      @slot;
+    }
   }
 }
 

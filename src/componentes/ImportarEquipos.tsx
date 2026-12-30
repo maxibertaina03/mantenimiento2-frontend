@@ -125,7 +125,7 @@ export function ImportarEquipos({ abierto, onCerrar }: { abierto: boolean; onCer
                 )}
 
                 <TituloSeccion>Vista previa</TituloSeccion>
-                <TablaTarjetas columnas={['Equipo', 'Tipo', 'Modelo', 'Estado', 'Ubicación', 'Asignado a']}>
+                <TablaTarjetas angosta columnas={['Equipo', 'Tipo', 'Modelo', 'Estado', 'Ubicación', 'Asignado a']}>
                   {filas.slice(0, MAX_VISTA_PREVIA).map((f, i) => (
                     <Fila key={i}>
                       <CeldaTitulo>{f.nombreEquipo ?? '—'}</CeldaTitulo>
@@ -215,7 +215,7 @@ function ResultadoImportado({
       {resultado.errores.length > 0 && (
         <>
           <TituloSeccion>Filas que no se importaron</TituloSeccion>
-          <TablaTarjetas columnas={['Fila', 'Equipo', 'Motivo']}>
+          <TablaTarjetas angosta columnas={['Fila', 'Equipo', 'Motivo']}>
             {resultado.errores.map((e, i) => (
               <Fila key={i}>
                 <CeldaTitulo>{e.fila}</CeldaTitulo>

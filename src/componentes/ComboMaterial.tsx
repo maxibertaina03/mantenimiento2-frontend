@@ -29,6 +29,8 @@ interface Props {
   onEscaneo?: (material: Material) => void;
   /** Toma el cursor al aparecer, para que el próximo escaneo caiga acá. */
   enfocarAlMontar?: boolean;
+  /** Qué es este campo, para los lectores de pantalla. */
+  etiqueta?: string;
 }
 
 /**
@@ -45,6 +47,7 @@ export function ComboMaterial({
   onCrear,
   onEscaneo,
   enfocarAlMontar,
+  etiqueta,
 }: Props) {
   const buscador = useBuscador();
   const [seleccionado, setSeleccionado] = useState<Material | null>(null);
@@ -101,6 +104,7 @@ export function ComboMaterial({
     <BuscadorConLista
       buscador={buscador}
       elegido={seleccionado}
+      etiqueta={etiqueta}
       placeholder="Buscar material por nombre…"
       enfocarAlMontar={enfocarAlMontar && tieneMouse()}
       opciones={

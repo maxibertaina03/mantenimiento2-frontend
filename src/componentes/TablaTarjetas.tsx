@@ -20,14 +20,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
  */
 export function TablaTarjetas({
   columnas,
+  angosta = false,
   children,
 }: {
   /** Los encabezados, en orden. Vacío, para la columna de los botones. */
   columnas: string[];
+  /** Pocas columnas o adentro de una ventana: sigue siendo tabla con menos lugar. */
+  angosta?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div data-slot="tabla-tarjetas" className="@container/tabla">
+    <div data-slot="tabla-tarjetas" className={angosta ? '@container/tabla-angosta' : '@container/tabla'}>
       <div className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 tarjeta:overflow-visible tarjeta:bg-transparent tarjeta:shadow-none tarjeta:ring-0">
         <Table className="tarjeta:block">
           <TableHeader className="bg-muted/50 tarjeta:hidden">
@@ -53,6 +56,7 @@ export function Fila({ className, ...resto }: ComponentProps<'tr'>) {
     <TableRow
       className={cn(
         'tarjeta:block tarjeta:rounded-xl tarjeta:border-0 tarjeta:bg-card tarjeta:px-4 tarjeta:py-3 tarjeta:shadow-xs tarjeta:ring-1 tarjeta:ring-foreground/10 tarjeta:hover:bg-card',
+        resto.onClick && 'cursor-pointer',
         className,
       )}
       {...resto}

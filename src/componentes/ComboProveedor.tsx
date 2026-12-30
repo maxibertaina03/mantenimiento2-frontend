@@ -8,13 +8,15 @@ interface Props {
   onCambio: (proveedor: Proveedor | null) => void;
   /** El que ya estaba elegido, para mostrarlo al abrir el formulario. */
   inicial?: { id: string; nombre: string } | null;
+  /** Qué es este campo, para los lectores de pantalla. */
+  etiqueta?: string;
 }
 
 /**
  * Buscador con autocompletado de proveedores (por nombre o CUIT).
  * Consulta la API; soporta miles de proveedores sin cargarlos todos.
  */
-export function ComboProveedor({ onCambio, inicial = null }: Props) {
+export function ComboProveedor({ onCambio, inicial = null, etiqueta }: Props) {
   const buscador = useBuscador();
   const [seleccionado, setSeleccionado] = useState<Pick<Proveedor, 'id' | 'nombre'> | null>(
     inicial,
@@ -34,6 +36,7 @@ export function ComboProveedor({ onCambio, inicial = null }: Props) {
     <BuscadorConLista
       buscador={buscador}
       elegido={seleccionado}
+      etiqueta={etiqueta}
       placeholder="Buscar proveedor (nombre o CUIT)…"
       opcionVacia="— Sin proveedor —"
       opciones={

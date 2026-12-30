@@ -163,6 +163,34 @@ export function Nota({ className, ...resto }: ComponentProps<'p'>) {
 }
 
 /**
+ * Un paso adentro de una ventana, separado del resto: recibir, devolver, cargar
+ * un dato que falta. Termina con `Acciones`.
+ */
+export function Recuadro({ className, ...resto }: ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="recuadro"
+      className={cn('flex flex-col gap-4 rounded-xl border bg-muted/40 p-4 max-sm:p-3', className)}
+      {...resto}
+    />
+  );
+}
+
+/** Los botones de un `Recuadro` o de una parte de la pantalla. */
+export function Acciones({ className, ...resto }: ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="acciones"
+      className={cn(
+        'flex flex-wrap items-center justify-end gap-2 max-sm:[&>a]:h-11 max-sm:[&>a]:flex-1 max-sm:[&>button]:h-11 max-sm:[&>button]:flex-1',
+        className,
+      )}
+      {...resto}
+    />
+  );
+}
+
+/**
  * Los botones del final de una ventana. En el celular quedan pegados abajo,
  * siempre a la vista aunque el formulario sea largo.
  *
