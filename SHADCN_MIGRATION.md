@@ -1,6 +1,6 @@
 # Migración a shadcn/ui
 
-**Estado:** plan aprobado el 30/12/2026. Fase 0 terminada y fase 1 hecha en la rama `shadcn-react-19`, sin publicar. **Avance estimado: 5 %** (todavía no hay pantallas migradas).
+**Estado:** plan aprobado el 30/12/2026. Fases 0, 1 y 2 terminadas en las ramas `shadcn-react-19` y `shadcn-base`, sin publicar. **Avance estimado: 15 %**: el aspecto nuevo ya se ve en todo el sistema, pero ninguna pantalla usa todavía las piezas de shadcn/ui.
 
 Punto de partida: `develop` en `3960a7e` (versión 1.31.2).
 
@@ -72,7 +72,7 @@ Quedan **sin uso previsto** por no tener equivalente en el sistema: Context Menu
 | `tailwindcss`, `@tailwindcss/vite` 4.3 | Estilos | 2 |
 | `@base-ui/react` 1.10 | Comportamiento y accesibilidad | 2 |
 | `class-variance-authority`, `cn`, `tw-animate-css` | Variantes, unión de clases y animaciones | 2 |
-| `shadcn` 4.24 | Agregar piezas; aporta también `shadcn/tailwind.css` | 2 |
+| `shadcn` 4.24 | Agregar piezas. Se corre con `npx` y no queda instalado; sus variantes están en `src/estilos/variantes.css` | — |
 
 `cn` es un paquete del autor de shadcn (`shadcn-ui/cn`). Todas pasan por la revisión de scripts de instalación que ya tiene el repo. `recharts` ya está.
 
@@ -161,6 +161,7 @@ La fase 9 se parte en dos PR: 9a (Hoy, calendario y pendientes) y 9b (órdenes d
 - **Cambios:** Aplicar el patrón; conservar filtros y página en la dirección.
 - **Dependencias:** Ninguna nueva.
 - **Riesgos:** Movimientos de stock y conteo escaneando desde el celular.
+- **A decidir antes de empezar:** en la lista de materiales, dejar los cuatro íconos por fila o juntarlos en un menú «⋯».
 - **Terminada cuando:** Entrada, salida, corrección y toma de inventario probadas en local.
 
 ### Fase 8: Equipos y sectores
@@ -219,7 +220,7 @@ Unas 6 a 10 horas de trabajo de Claude en total, como cálculo aproximado: se co
 | CSS | 95,3 kB (18,3 kB comprimido) |
 | JS, archivo más grande | 373 kB (126 kB comprimido) |
 
-El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida en dos mitades pasó todo. La causa no está confirmada.
+El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida en dos mitades pasó todo. En la fase 2 se repitió con un archivo: Vitest no llegó a arrancar el proceso porque la computadora estaba saturada. No es un test que falle. Con `pnpm test --maxWorkers=4` corren los 80 archivos en 2 minutos; hay que mirar siempre que el total sea 80.
 
 ## 8. Inventario
 
@@ -358,8 +359,8 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | Fase | Estado | Versión | Notas |
 |--:|---|---|---|
 | 0 | Terminada | — | Decisiones aprobadas. Capturas de referencia fuera del repo, con `scripts/comparar-pantallas.mjs`. Falta confirmar si queda algún equipo con Android 6 |
-| 1 | Falta probar el ingreso | — | React 19.3.1. Ver abajo |
-| 2 | Pendiente | — | |
+| 1 | Terminada, sin publicar | — | React 19.3.1. Ver abajo |
+| 2 | Terminada, sin publicar | — | Antes de publicarla: confirmar que no quede ningún equipo con Android 6. Ver abajo |
 | 3 | Pendiente | — | |
 | 4 | Pendiente | — | |
 | 5 | Pendiente | — | |
@@ -370,7 +371,7 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | 10 | Pendiente | — | |
 | 11 | Pendiente | — | |
 
-**Componentes migrados:** ninguno todavía.
+**Componentes migrados:** ninguno todavía. Piezas listas en `src/componentes/ui`: Alert, Badge, Button, Card, Checkbox, Field, Input, Label, Native Select, Radio Group, Separator y Textarea.
 
 ### Fase 1, React 19 (30/12/2026)
 
@@ -379,6 +380,20 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 - **Tests:** 737 pasan, en 80 archivos. TypeScript sin errores; ESLint con los mismos 8 avisos.
 - **Pantallas:** 58 comparaciones contra la 1.31.2 (29 vistas, en computadora y celular), con los mismos datos: ninguna diferencia ni errores nuevos en la consola.
 - **Peso:** el archivo de React pasa de 183 a 263 kB (de 60 a 84 kB comprimido). Se baja una vez y queda guardado.
-- **Pendiente:** entrar con un usuario real. La pantalla de ingreso se dibuja bien, pero las pruebas locales corren sin sesión.
+- **Ingreso:** probado en local con un usuario real; entra bien.
 
 **Problemas encontrados:** los de la sección 2, y que `@clerk/clerk-react` figura como obsoleto: su reemplazo es `@clerk/react`. No frena la migración; conviene hacerlo aparte.
+
+### Fase 2, base y aspecto (30/12/2026)
+
+- **Aspecto elegido:** el estilo B de la muestra, con los colores de siempre. Cambian los pesos de letra, los bordes, las sombras y las tarjetas de Hoy; los títulos de grupo y de tabla dejan de ir en mayúsculas.
+- **Estilos en capas:** `src/index.css` tiene los tokens (los de siempre y los de shadcn/ui, que apuntan a los mismos valores). El CSS anterior está en `src/estilos/legado.css` y se vacía a medida que avanzan las fases.
+- **Reinicio de Tailwind limitado:** `src/estilos/base.css` lo aplica solo a los elementos con `data-slot`, que son los de las piezas nuevas. Así no toca las pantallas sin migrar. En la fase 11 se cambia por el original.
+- **Tests:** 737 pasan, en 80 archivos. TypeScript sin errores; ESLint con los mismos 8 avisos.
+- **Pantallas:** 59 comparaciones contra la 1.31.2. Ningún texto cambió, sin desbordes nuevos ni errores nuevos en la consola. En 19 cambió el alto, por el aspecto nuevo. El calendario en papel sale igual.
+- **Peso del CSS:** de 95,3 a 130,2 kB (de 18,3 a 24,3 kB comprimido). Baja cuando se borre el CSS anterior.
+
+**Para tener en cuenta desde la fase 3:**
+
+- El Button nuevo es `type="button"` si no se aclara. En los formularios hay que poner `type="submit"`, o el botón no guarda.
+- En el celular, las tarjetas de Órdenes de trabajo cortan los títulos largos a la derecha. Ya pasaba en la 1.31.2; se corrige con la tabla que se vuelve tarjetas.

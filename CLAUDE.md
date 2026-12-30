@@ -19,6 +19,8 @@ código, commits y documentación (el manual está en `docs/manual`).
   (`node scripts/verificar-commits.mjs`). A main solo se llega por PR desde develop.
 - Colores, tamaños y radios salen de las variables de `src/index.css`; íconos de
   `lucide-react` con la clase `icono`, nunca emojis.
+- La interfaz se está pasando a shadcn/ui (`SHADCN_MIGRATION.md`): lo nuevo usa las piezas
+  de `src/componentes/ui`, y a `src/estilos/legado.css` no se le agregan reglas.
 - Reusar los componentes que ya existen (`Modal`, `SelectConAlta`, `ComboEquipo`,
   `ComboEquipoIt`, `MenuDesplegable`) antes de crear otros.
 - Que funcione en el celular: botones fáciles de tocar y sin scroll horizontal.
