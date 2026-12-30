@@ -79,7 +79,12 @@ export function Layout() {
         </SheetContent>
       </Sheet>
 
-      <main className="contenido" inert={menuAbierto}>
+      {/* `contenido` tiene su propio desplazamiento, y ahí adentro nada queda
+          pegado abajo: donde hay una barra de guardar, se lo saca. */}
+      <main
+        className="contenido has-data-[slot=barra-guardar]:overflow-visible"
+        inert={menuAbierto}
+      >
         {/* Arranque en frio del backend: visible en cualquier pantalla. */}
         <BannerServidor />
         {/* Las pantallas se bajan al entrar (paginas/cargas.ts): mientras

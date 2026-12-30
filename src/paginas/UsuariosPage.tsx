@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { useActualizarUsuario, useUsuarioActual, useUsuarios } from '@/api/usuarios';
+import { Correo, Lista, Renglon } from '@/componentes/Datos';
 import { Cargando, EstadoVacio, MensajeError } from '@/componentes/Estados';
+import { CabeceraPagina } from '@/componentes/Pagina';
+import { Celda, CeldaTitulo, Fila, TablaTarjetas } from '@/componentes/TablaTarjetas';
+import { Badge } from '@/componentes/ui/badge';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+} from '@/componentes/ui/card';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
 import { formatearFecha } from '@/lib/formato';
 import type { RolUsuario } from '@/tipos/usuario';
 import { ROLES, usePermisosPorRol } from '@/api/permisos';
@@ -54,17 +66,21 @@ export function UsuariosPage() {
     }
   };
 
+  const cambiarSector = async (id: string, sectorId: string | null) => {
+    setGuardando(id);
+    try {
+      await actualizar.mutateAsync({ id, sectorId });
+    } finally {
+      setGuardando(null);
+    }
+  };
+
   return (
     <>
-      <div className="cabecera-pagina">
-        <div>
-          <h1>Usuarios</h1>
-          <p className="texto-suave">
-            Los usuarios se crean solos la primera vez que alguien inicia sesión. Acá se
-            define qué puede hacer cada uno.
-          </p>
-        </div>
-      </div>
+      <CabeceraPagina
+        titulo="Usuarios"
+        detalle="Los usuarios se crean solos la primera vez que alguien inicia sesión. Acá se define qué puede hacer cada uno."
+      />
 
       {isLoading && <Cargando />}
       {error && <MensajeError error={error} />}
@@ -75,101 +91,104 @@ export function UsuariosPage() {
       )}
 
       {data && data.datos.length > 0 && (
-        <div className="tabla-scroll tabla-cards-contenedor">
-          <table className="tabla tabla-cards">
-            <thead>
-              <tr>
-                <th>Usuario</th>
-                <th>Email</th>
-                <th>Alta</th>
-                <th>Rol</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.datos.map((u) => (
-                <tr key={u.id}>
-                  <td data-etiqueta="Usuario">
-                    <strong>{u.nombre}</strong>
-                    {u.id === yo?.id && <span className="badge badge-ok">Vos</span>}
-                    {!u.idExterno && (
-                      <div className="texto-suave texto-chico">Sin acceso al sistema</div>
-                    )}
-                  </td>
-                  <td data-etiqueta="Email">{u.email}</td>
-                  <td className="texto-suave" data-etiqueta="Alta">{formatearFecha(u.creadoEn)}</td>
-                  <td data-etiqueta="Rol">
-                    <select
-                      value={u.rol}
+        <TablaTarjetas columnas={['Usuario', 'Email', 'Alta', 'Rol']}>
+          {data.datos.map((u) => (
+            <Fila key={u.id}>
+              <CeldaTitulo>
+                <span className="flex items-center gap-2">
+                  {u.nombre}
+                  {u.id === yo?.id && <Badge variant="exito">Vos</Badge>}
+                </span>
+                {!u.idExterno && (
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    Sin acceso al sistema
+                  </span>
+                )}
+              </CeldaTitulo>
+              <Celda etiqueta="Email">
+                <Correo valor={u.email} />
+              </Celda>
+              <Celda etiqueta="Alta" className="text-muted-foreground">
+                {formatearFecha(u.creadoEn)}
+              </Celda>
+              <Celda etiqueta="Rol" className="tarjeta:items-center">
+                <div className="flex flex-wrap items-center gap-2 tarjeta:justify-end">
+                  <NativeSelect
+                    className="w-52"
+                    value={u.rol}
+                    disabled={guardando === u.id}
+                    onChange={(e) => cambiarRol(u.id, e.target.value as RolUsuario, u.nombre)}
+                    aria-label={`Rol de ${u.nombre}`}
+                  >
+                    {ROLES.map((r) => (
+                      <NativeSelectOption key={r.rol} value={r.rol}>
+                        {r.etiqueta}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                  {u.rol === 'SECTOR' && (
+                    <NativeSelect
+                      className="w-52"
+                      value={u.sectorId ?? ''}
                       disabled={guardando === u.id}
-                      onChange={(e) => cambiarRol(u.id, e.target.value as RolUsuario, u.nombre)}
-                      aria-label={`Rol de ${u.nombre}`}
+                      aria-label={`Sector de ${u.nombre}`}
+                      onChange={(e) => cambiarSector(u.id, e.target.value || null)}
                     >
-                      {ROLES.map((r) => (
-                        <option key={r.rol} value={r.rol}>
-                          {r.etiqueta}
-                        </option>
+                      <NativeSelectOption value="">Elegí el sector</NativeSelectOption>
+                      {sectores?.map((s) => (
+                        <NativeSelectOption key={s.id} value={s.id}>
+                          {s.nombre}
+                        </NativeSelectOption>
                       ))}
-                    </select>
-                    {guardando === u.id && (
-                      <span className="texto-suave texto-chico"> guardando…</span>
-                    )}
-                    {u.rol === 'SECTOR' && (
-                      <select
-                        className="sector-de-usuario"
-                        value={u.sectorId ?? ''}
-                        disabled={guardando === u.id}
-                        aria-label={`Sector de ${u.nombre}`}
-                        onChange={async (e) => {
-                          setGuardando(u.id);
-                          try {
-                            await actualizar.mutateAsync({
-                              id: u.id,
-                              sectorId: e.target.value || null,
-                            });
-                          } finally {
-                            setGuardando(null);
-                          }
-                        }}
-                      >
-                        <option value="">Elegí el sector</option>
-                        {sectores?.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.nombre}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </NativeSelect>
+                  )}
+                  {guardando === u.id && (
+                    <span role="status" className="text-xs text-muted-foreground">
+                      guardando…
+                    </span>
+                  )}
+                </div>
+              </Celda>
+            </Fila>
+          ))}
+        </TablaTarjetas>
       )}
 
-      <div className="panel" style={{ marginTop: '1rem' }}>
-        <h3 className="subtitulo-form">Qué puede hacer cada rol</h3>
-        <ul className="lista-catalogo">
-          {ROLES.map((r) => (
-            <li key={r.rol}>
-              <span>
-                <strong>{r.etiqueta}</strong>
-                <div className="texto-suave texto-chico">{r.descripcion}</div>
-              </span>
-              <span className="texto-suave texto-chico">
-                {permisosPorRol.data
-                  ? `${permisosPorRol.data[r.rol]?.length ?? 0} permiso(s)`
-                  : ''}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="texto-suave texto-chico" style={{ marginTop: '0.6rem' }}>
-          Lo que puede hacer cada rol se define en <strong>Permisos</strong>, y se aplica en el
-          momento. El sistema no permite quedarse sin ningún administrador: antes de quitarle el
-          rol al último, hay que nombrar a otro.
-        </p>
-      </div>
+      <Card size="sm" className="mt-4">
+        <CardHeader>
+          <h2 data-slot="card-title" className="text-base font-semibold">
+            Qué puede hacer cada rol
+          </h2>
+        </CardHeader>
+        <CardContent>
+          <Lista>
+            {ROLES.map((r) => (
+              <Renglon key={r.rol}>
+                <div>
+                  <p data-slot="rol" className="font-medium">
+                    {r.etiqueta}
+                  </p>
+                  <p data-slot="rol-detalle" className="text-sm text-muted-foreground">
+                    {r.descripcion}
+                  </p>
+                </div>
+                {permisosPorRol.data && (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {permisosPorRol.data[r.rol]?.length ?? 0} permiso(s)
+                  </span>
+                )}
+              </Renglon>
+            ))}
+          </Lista>
+        </CardContent>
+        <CardFooter>
+          <CardDescription>
+            Lo que puede hacer cada rol se define en <strong>Permisos</strong>, y se aplica en el
+            momento. El sistema no permite quedarse sin ningún administrador: antes de quitarle el
+            rol al último, hay que nombrar a otro.
+          </CardDescription>
+        </CardFooter>
+      </Card>
     </>
   );
 }
