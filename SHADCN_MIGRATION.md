@@ -196,6 +196,35 @@ La fase 9 se parte en dos PR: 9a (Hoy, calendario y pendientes) y 9b (órdenes d
 - **Riesgos:** Borrar una clase que se arma en el momento.
 - **Terminada cuando:** Sin clases huérfanas ni controles nativos fuera de `ui/`; una regla de ESLint lo cuida.
 
+### El patrón de una pantalla (fase 5)
+
+Las fases 6 a 10 arman sus pantallas con estas piezas, de `src/componentes`. Se eligen por lo que hacen, no por cómo se ven; si falta una, se agrega ahí y no en la pantalla.
+
+| Parte | Pieza | Archivo |
+|---|---|---|
+| Título, aclaración y botones | `CabeceraPagina`; el botón principal, al final | `Pagina` |
+| Números de arriba | `Resumen` | `Pagina` |
+| Buscador y filtros | `BarraFiltros` con `CampoBuscar`; en el celular los filtros quedan detrás de un botón que dice cuántos hay puestos | `Pagina` |
+| Listado | `TablaTarjetas`, `Fila`, `CeldaTitulo`, `Celda` y `CeldaAcciones` | `TablaTarjetas` |
+| Páginas | `Paginacion`; con una sola no aparece | `Pagina` |
+| Interior de una ventana | `Modal` > `CuerpoVentana` (con `onEnviar` es un formulario) > campos > `AccionesVentana` | `Campos` |
+| Campo | `Campo`: ata etiqueta, ayuda y error al control | `Campos` |
+| Campo que ya dice qué es | `CampoCompuesto`, para `SelectConAlta` y los buscadores | `Campos` |
+| Sí o no | `Casilla` | `Campos` |
+| Varios campos por fila | `GrillaCampos` | `Campos` |
+| Ficha | `Datos` y `Dato`; un dato vacío no se muestra | `Datos` |
+| Lista corta | `Lista` y `Renglon` | `Datos` |
+| Correo o dirección web | `Correo` y `TextoOEnlace` | `Datos` |
+| Aclaración, subtítulo, aviso | `Nota`, `TituloSeccion`, `Alert` (`role="note"` si no es una novedad) | `Campos`, `Pagina`, `ui` |
+
+Reglas:
+
+- **Tabla o tarjetas según el lugar, no según la pantalla:** `TablaTarjetas` cambia cuando tiene menos de 768 px para ella. Con el menú al costado, eso alcanza a las tablets.
+- **Celular:** todo lo que se toca mide 44 px o más, y los botones de una ventana quedan pegados abajo.
+- **`data-slot` en lo propio:** un `h2`, `p`, `ul`, `a` o un `div` con borde lo necesita para no heredar los estilos viejos.
+- **Barra de guardar:** la de una pantalla larga lleva `data-slot="barra-guardar"`; sin eso, `Layout` no la deja quedar pegada.
+- **Orden de los botones:** lo que borra, a la izquierda; después cancelar o cerrar, y al final el principal.
+
 ### Control común a todas las fases
 
 1. `pnpm run build` (incluye TypeScript), `pnpm run lint` sin avisos nuevos y `pnpm test`.
@@ -363,7 +392,7 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | 2 | Terminada, sin publicar | — | Antes de publicarla: confirmar que no quede ningún equipo con Android 6. Ver abajo |
 | 3 | Terminada, sin publicar | — | Antes de publicarla: probar con una pistola QR de verdad. Ver abajo |
 | 4 | Terminada, sin publicar | — | Antes de publicarla: entrar desde un celular y cerrar la sesión desde el menú. Ver abajo |
-| 5 | Pendiente | — | |
+| 5 | Terminada, sin publicar | — | Falta aprobar el patrón (sección 5). Ver abajo |
 | 6 | Pendiente | — | |
 | 7 | Pendiente | — | |
 | 8 | Pendiente | — | |
@@ -371,9 +400,9 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | 10 | Pendiente | — | |
 | 11 | Pendiente | — | |
 
-**Componentes migrados:** Layout, MenuPrincipal, PanelLogo, PantallaConError, PantallaLogin, VersionSistema, AccionesFila, BadgeMovimiento, CampoNumero, los cinco buscadores (material, equipo, equipo de informática, equipo para trabajo y proveedor), Estados, MenuDesplegable, Modal, SelectConAlta, SelectorArchivo, SelectorCatalogo, SelectorDias y VisorFoto.
+**Componentes migrados:** Layout, MenuPrincipal, PanelLogo, PantallaConError, PantallaLogin, VersionSistema, AccionesFila, BadgeMovimiento, CampoNumero, los cinco buscadores (material, equipo, equipo de informática, equipo para trabajo y proveedor), Estados, MenuDesplegable, Modal, SelectConAlta, SelectorArchivo, SelectorCatalogo, SelectorDias, VisorFoto y los doce de la fase 5.
 
-**Piezas listas en `src/componentes/ui`:** Alert, Alert Dialog, Badge, Button, Card, Checkbox, Collapsible, Combobox, Dialog, Dropdown Menu, Field, Input, Input Group, Label, Native Select, Radio Group, Separator, Sheet, Sidebar, Textarea, Toggle y Toggle Group.
+**Piezas listas en `src/componentes/ui`:** Alert, Alert Dialog, Badge, Button, Card, Checkbox, Collapsible, Combobox, Dialog, Dropdown Menu, Field, Input, Input Group, Label, Native Select, Radio Group, Separator, Sheet, Sidebar, Table, Textarea, Toggle y Toggle Group.
 
 ### Fase 1, React 19 (30/12/2026)
 
@@ -423,3 +452,22 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 - **Uso real en Chrome:** 29 controles del menú y de la pantalla de error, y el ingreso y el registro en computadora y celular, sin iniciar sesión.
 - **Pantallas:** 59 comparaciones contra la fase 3. Ningún texto cambió, sin desbordes. En el celular, la barra de arriba mide 4 px más para que el botón llegue a 44 px. El calendario en papel sale igual.
 - **Peso del CSS:** de 158,6 a 163,3 kB (de 27,9 a 28,4 kB comprimido).
+
+### Fase 5, informática y administración (30/12/2026)
+
+- **Alcance:** Equipos IT, Contraseñas, Usuarios y Permisos, con todas sus ventanas. Los permisos, los pedidos a la API y los textos son los mismos.
+- **Contraseñas:** abrir «Ver» no pide la clave; recién al tocar «Mostrar la contraseña» se hace el pedido, uno solo, que queda registrado. Se sigue tapando sola a los 30 segundos.
+- **Se corrigió de paso:**
+  - Los correos largos se cortaban en el celular.
+  - Marca y modelo quedaban uno en cada punta de la tarjeta.
+  - Los filtros de Equipos IT no dejaban leer qué decían.
+  - En una tablet, la tabla de Equipos IT no entraba.
+  - La barra de «Guardar cambios» de Permisos nunca quedaba pegada abajo: había que bajar toda la pantalla para guardar.
+- **Quién tuvo el equipo:** la ficha ahora muestra si está cargando o si falló. Antes decía «Sin movimientos registrados» en los dos casos.
+- **Tests:** 775 pasan, en 84 archivos. TypeScript sin errores; ESLint con los mismos 8 avisos. Los tests nuevos cubren `Campo`, `Casilla`, `BarraFiltros`, `Paginacion` y `TablaTarjetas`.
+- **Lo que se envía:** los siete formularios (alta, edición y asignación de un equipo, credencial nueva, cambio de contraseña, rol y permisos) mandan a la API exactamente lo mismo que en la fase 4.
+- **Uso real en Chrome:** 113 controles entre computadora y celular, de 360 a 1366 px, con los envíos interceptados. Uno no pasa: ver «Queda pendiente».
+- **Pantallas:** 59 comparaciones contra la fase 4. Solo cambian las cuatro pantallas de la fase, y ninguna perdió texto. En el celular, los filtros pasan a estar detrás del botón «Filtros». El calendario en papel sale igual.
+- **Peso del CSS:** de 163,3 a 170,4 kB (de 28,4 a 29,7 kB comprimido). Se quitaron unas 150 líneas viejas.
+
+**Queda pendiente:** en la ficha de un equipo de informática, «Nueva orden» y «Registrar trabajo» miden 37 px en el celular. Son de `TrabajosDelEquipo`, que se migra en la fase 8.
