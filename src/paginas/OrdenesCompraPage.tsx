@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, Plus, Printer, SlidersHorizontal, X } from 'lucide-react';
+import { cn } from 'cn';
+import { Plus, Printer, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useOrdenes, type FiltrosOrdenes } from '@/api/ordenesCompra';
@@ -11,9 +12,23 @@ import { EnviarOrden } from '@/componentes/EnviarOrden';
 import { ETIQUETA_ESTADO_ORDEN, quienesRecibieron } from '@/tipos/ordenCompra';
 import type { EstadoOrdenCompra, OrdenCompra } from '@/tipos/ordenCompra';
 import { P, usePuede } from '@/lib/permisos';
-import { CLASE_ESTADO, moneda } from '@/componentes/ordenesCompra/formato';
+import { VARIANTE_ESTADO, moneda } from '@/componentes/ordenesCompra/formato';
 import { ModalNuevaOrden } from '@/componentes/ordenesCompra/ModalNuevaOrden';
 import { ModalDetalleOrden } from '@/componentes/ordenesCompra/ModalDetalleOrden';
+import { Campo, CampoCompuesto } from '@/componentes/Campos';
+import { Atajos, CabeceraPagina, CampoBuscar, Paginacion } from '@/componentes/Pagina';
+import {
+  Celda,
+  CeldaAcciones,
+  CeldaTitulo,
+  Fila,
+  TablaTarjetas,
+} from '@/componentes/TablaTarjetas';
+import { Badge } from '@/componentes/ui/badge';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
 import type { VueltaDeFactura } from '@/paginas/PreciosFacturaPage';
 
 const LIMITE = 20;
@@ -112,7 +127,6 @@ export function OrdenesCompraPage() {
     cambiarFiltros({ buscar: b }),
   );
   const [panelAbierto, setPanelAbierto] = useState(() => filtrosDelPanel(filtros) > 0);
-  const setPagina = (cambio: (p: number) => number) => irAPagina(cambio(pagina));
   const [modalAlta, setModalAlta] = useState(false);
   // Al volver de «Precios desde la factura» se reabre el detalle de esa orden.
   const location = useLocation();
@@ -158,137 +172,74 @@ export function OrdenesCompraPage() {
 
   return (
     <>
-      <div className="cabecera-pagina">
-        <h1>Órdenes de compra</h1>
-        <button className="btn btn-primario" onClick={() => setModalAlta(true)}>
-          <Plus className="icono" aria-hidden />
+      <CabeceraPagina titulo="Órdenes de compra">
+        <Button onClick={() => setModalAlta(true)}>
+          <Plus aria-hidden />
           Nueva orden
-        </button>
-      </div>
+        </Button>
+      </CabeceraPagina>
 
-      <div className="grilla-filtros">
-        <input
-          type="search"
+      <div className="mb-3 flex flex-wrap gap-2">
+        <CampoBuscar
+          className="min-w-0 flex-[1_1_20rem]"
+          valor={buscar}
+          onCambio={setBuscar}
           placeholder="Buscar por orden, proveedor, remito, factura o material…"
-          value={buscar}
-          onChange={(e) => setBuscar(e.target.value)}
         />
-        <select
+        <NativeSelect
+          className="w-52 max-sm:w-auto max-sm:flex-1"
           value={estado}
           onChange={(e) =>
             cambiarFiltros({ estado: (e.target.value || undefined) as EstadoOrdenCompra })
           }
           aria-label="Filtrar por estado"
         >
-          <option value="">Todos los estados</option>
+          <NativeSelectOption value="">Todos los estados</NativeSelectOption>
           {ESTADOS.map((e) => (
-            <option key={e} value={e}>
+            <NativeSelectOption key={e} value={e}>
               {ETIQUETA_ESTADO_ORDEN[e]}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <button
-          type="button"
-          className={enPanel > 0 ? 'btn btn-primario' : 'btn'}
+        </NativeSelect>
+        <Button
+          variant={enPanel > 0 ? 'default' : 'outline'}
+          className={cn('max-sm:h-11', enPanel === 0 && 'bg-card')}
           aria-expanded={panelAbierto}
           onClick={() => setPanelAbierto((v) => !v)}
         >
-          <SlidersHorizontal className="icono" aria-hidden />
+          <SlidersHorizontal aria-hidden />
           Más filtros{enPanel > 0 ? ` (${enPanel})` : ''}
-        </button>
+        </Button>
       </div>
 
-      <div className="atajos-filtro" role="group" aria-label="Atajos">
-        {ATAJOS.map((a) => {
+      <Atajos
+        atajos={ATAJOS.map((a) => {
           const activo = a.activo(filtros);
-          return (
-            <button
-              key={a.texto}
-              type="button"
-              className={`chip-periodo${activo ? ' activo' : ''}`}
-              aria-pressed={activo}
-              title={a.ayuda}
-              onClick={() => cambiarFiltros(a.cambio(activo))}
-            >
-              {a.texto}
-            </button>
-          );
+          return {
+            texto: a.texto,
+            ayuda: a.ayuda,
+            activo,
+            onCambiar: () => cambiarFiltros(a.cambio(activo)),
+          };
         })}
+      >
         {hayFiltros && (
-          <button
-            type="button"
-            className="btn btn-fantasma btn-sm"
+          <Button
+            variant="ghost"
+            size="sm"
+            className="max-sm:h-11"
             onClick={() => {
               setBuscar('');
               reemplazarFiltros({});
             }}
           >
-            <X className="icono" aria-hidden />
+            <X aria-hidden />
             Limpiar filtros
-          </button>
+          </Button>
         )}
-      </div>
+      </Atajos>
 
-      {panelAbierto && (
-        <div className="panel filtros-ordenes">
-          <div className="campo">
-            <span>Proveedor</span>
-            <ComboProveedor
-              key={filtros.proveedorId ?? 'ninguno'}
-              inicial={
-                filtros.proveedorId
-                  ? { id: filtros.proveedorId, nombre: filtros.proveedorNombre ?? '' }
-                  : null
-              }
-              onCambio={(p) => cambiarFiltros({ proveedorId: p?.id, proveedorNombre: p?.nombre })}
-            />
-          </div>
-          <label className="campo">
-            Desde
-            <input
-              type="date"
-              value={filtros.fechaDesde ?? ''}
-              max={filtros.fechaHasta}
-              onChange={(e) => cambiarFiltros({ fechaDesde: e.target.value || undefined })}
-            />
-          </label>
-          <label className="campo">
-            Hasta
-            <input
-              type="date"
-              value={filtros.fechaHasta ?? ''}
-              min={filtros.fechaDesde}
-              onChange={(e) => cambiarFiltros({ fechaHasta: e.target.value || undefined })}
-            />
-          </label>
-          <label className="campo">
-            Precios
-            <select
-              value={filtros.precios ?? ''}
-              onChange={(e) =>
-                cambiarFiltros({ precios: (e.target.value || undefined) as Filtros['precios'] })
-              }
-            >
-              <option value="">Todas</option>
-              <option value="completos">Con todos los precios</option>
-              <option value="faltan">Falta algún precio</option>
-            </select>
-          </label>
-          <label className="campo">
-            Factura
-            <select
-              value={filtros.factura ?? ''}
-              onChange={(e) =>
-                cambiarFiltros({ factura: (e.target.value || undefined) as Filtros['factura'] })
-              }
-            >
-              <option value="">Todas</option>
-              <option value="con">Con factura adjunta</option>
-              <option value="sin">Sin factura adjunta</option>
-            </select>
-          </label>
-        </div>
-      )}
+      {panelAbierto && <PanelFiltros filtros={filtros} onCambio={cambiarFiltros} />}
 
       {isLoading && <Cargando />}
       {error && <MensajeError error={error} />}
@@ -302,94 +253,79 @@ export function OrdenesCompraPage() {
       )}
 
       {data && data.datos.length > 0 && (
-        <div className="tabla-scroll tabla-cards-contenedor">
-          <table className="tabla tabla-cards">
-            <thead>
-              <tr>
-                <th>Número</th>
-                <th>Proveedor</th>
-                <th>Fecha</th>
-                <th>Ítems</th>
-                <th>Total</th>
-                <th>Estado</th>
-                <th>Comprobante</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.datos.map((orden) => (
-                <tr key={orden.id}>
-                  <td data-etiqueta="Número">
-                    <strong>{orden.numero}</strong>
-                  </td>
-                  <td data-etiqueta="Proveedor">{orden.proveedorNombre ?? '—'}</td>
-                  <td data-etiqueta="Fecha">
-                    {formatearFecha(orden.fecha)}
-                    {(orden.pedidaPorNombre ?? orden.creadoPorNombre) && (
-                      <div className="texto-suave texto-chico">
-                        Pidió {orden.pedidaPorNombre ?? orden.creadoPorNombre}
-                      </div>
-                    )}
-                  </td>
-                  <td data-etiqueta="Ítems">{orden.renglones.length}</td>
-                  <td data-etiqueta="Total">{moneda(orden.total)}</td>
-                  <td data-etiqueta="Estado">
-                    <span className={CLASE_ESTADO[orden.estado]}>
-                      {ETIQUETA_ESTADO_ORDEN[orden.estado]}
-                    </span>
-                  </td>
-                  <td data-etiqueta="Comprobante">
-                    {comprobanteDe(orden)}
-                    {quienesRecibieron(orden).length > 0 && (
-                      <div className="texto-suave texto-chico">
-                        Recibió {quienesRecibieron(orden).join(', ')}
-                      </div>
-                    )}
-                  </td>
-                  <td className="celda-acciones">
-                    <div className="fila-acciones">
-                      <button className="btn btn-sm" onClick={() => setOrdenAbierta(orden)}>
-                        Ver
-                      </button>
-                      <button
-                        className="btn btn-sm"
-                        onClick={() => descargarPdfOrdenCompra(orden)}
-                        title="Descargar la orden en PDF para imprimir o enviar"
-                      >
-                        <Printer className="icono" aria-hidden />
-                        PDF
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TablaTarjetas
+          columnas={[
+            'Número',
+            'Proveedor',
+            'Fecha',
+            'Ítems',
+            'Total',
+            'Estado',
+            'Comprobante',
+            '',
+          ]}
+        >
+          {data.datos.map((orden) => (
+            <Fila key={orden.id}>
+              <CeldaTitulo className="whitespace-nowrap">{orden.numero}</CeldaTitulo>
+              <Celda etiqueta="Proveedor">{orden.proveedorNombre ?? '—'}</Celda>
+              <Celda etiqueta="Fecha">
+                {formatearFecha(orden.fecha)}
+                {(orden.pedidaPorNombre ?? orden.creadoPorNombre) && (
+                  <span className="block text-xs text-muted-foreground">
+                    Pidió {orden.pedidaPorNombre ?? orden.creadoPorNombre}
+                  </span>
+                )}
+              </Celda>
+              <Celda etiqueta="Ítems">{orden.renglones.length}</Celda>
+              <Celda etiqueta="Total" className="whitespace-nowrap tabular-nums">
+                {moneda(orden.total)}
+              </Celda>
+              <Celda etiqueta="Estado">
+                <Badge variant={VARIANTE_ESTADO[orden.estado]}>
+                  {ETIQUETA_ESTADO_ORDEN[orden.estado]}
+                </Badge>
+              </Celda>
+              <Celda etiqueta="Comprobante">
+                {comprobanteDe(orden)}
+                {quienesRecibieron(orden).length > 0 && (
+                  <span className="block text-xs text-muted-foreground">
+                    Recibió {quienesRecibieron(orden).join(', ')}
+                  </span>
+                )}
+              </Celda>
+              <CeldaAcciones>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="bg-card"
+                  onClick={() => setOrdenAbierta(orden)}
+                >
+                  Ver
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="bg-card"
+                  onClick={() => descargarPdfOrdenCompra(orden)}
+                  title="Descargar la orden en PDF para imprimir o enviar"
+                >
+                  <Printer aria-hidden />
+                  PDF
+                </Button>
+              </CeldaAcciones>
+            </Fila>
+          ))}
+        </TablaTarjetas>
       )}
 
-      {data && totalPaginas > 1 && (
-        <div className="acciones paginacion">
-          <button
-            className="btn btn-sm"
-            disabled={pagina <= 1}
-            onClick={() => setPagina((p) => p - 1)}
-          >
-            <ChevronLeft className="icono" aria-hidden />
-            Anterior
-          </button>
-          <span className="texto-suave">
-            Página {pagina} de {totalPaginas} · {data.total} órdenes
-          </span>
-          <button
-            className="btn btn-sm"
-            disabled={pagina >= totalPaginas}
-            onClick={() => setPagina((p) => p + 1)}
-          >
-            Siguiente
-            <ChevronRight className="icono" aria-hidden />
-          </button>
-        </div>
+      {data && (
+        <Paginacion
+          pagina={pagina}
+          paginas={totalPaginas}
+          total={`${data.total} órdenes`}
+          onCambiar={irAPagina}
+        />
       )}
 
       <ModalNuevaOrden
@@ -412,4 +348,84 @@ export function OrdenesCompraPage() {
   );
 }
 
-// ─────────────────────── Nueva orden ───────────────────────
+/** Los filtros que se usan de vez en cuando. Los de todos los días son los atajos. */
+function PanelFiltros({
+  filtros,
+  onCambio,
+}: {
+  filtros: Filtros;
+  onCambio: (cambio: Partial<Filtros>) => void;
+}) {
+  return (
+    <Card size="sm" className="mb-4 overflow-visible">
+      <CardContent className="grid grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(13.5rem,2fr)_repeat(4,minmax(0,1fr))]">
+        <CampoCompuesto etiqueta="Proveedor" className="max-lg:col-span-full">
+          <ComboProveedor
+            key={filtros.proveedorId ?? 'ninguno'}
+            etiqueta="Proveedor"
+            inicial={
+              filtros.proveedorId
+                ? { id: filtros.proveedorId, nombre: filtros.proveedorNombre ?? '' }
+                : null
+            }
+            onCambio={(p) => onCambio({ proveedorId: p?.id, proveedorNombre: p?.nombre })}
+          />
+        </CampoCompuesto>
+        <Campo etiqueta="Desde">
+          {(p) => (
+            <Input
+              {...p}
+              type="date"
+              value={filtros.fechaDesde ?? ''}
+              max={filtros.fechaHasta}
+              onChange={(e) => onCambio({ fechaDesde: e.target.value || undefined })}
+            />
+          )}
+        </Campo>
+        <Campo etiqueta="Hasta">
+          {(p) => (
+            <Input
+              {...p}
+              type="date"
+              value={filtros.fechaHasta ?? ''}
+              min={filtros.fechaDesde}
+              onChange={(e) => onCambio({ fechaHasta: e.target.value || undefined })}
+            />
+          )}
+        </Campo>
+        <Campo etiqueta="Precios">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={filtros.precios ?? ''}
+              onChange={(e) =>
+                onCambio({ precios: (e.target.value || undefined) as Filtros['precios'] })
+              }
+            >
+              <NativeSelectOption value="">Todas</NativeSelectOption>
+              <NativeSelectOption value="completos">Con todos los precios</NativeSelectOption>
+              <NativeSelectOption value="faltan">Falta algún precio</NativeSelectOption>
+            </NativeSelect>
+          )}
+        </Campo>
+        <Campo etiqueta="Factura">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={filtros.factura ?? ''}
+              onChange={(e) =>
+                onCambio({ factura: (e.target.value || undefined) as Filtros['factura'] })
+              }
+            >
+              <NativeSelectOption value="">Todas</NativeSelectOption>
+              <NativeSelectOption value="con">Con factura adjunta</NativeSelectOption>
+              <NativeSelectOption value="sin">Sin factura adjunta</NativeSelectOption>
+            </NativeSelect>
+          )}
+        </Campo>
+      </CardContent>
+    </Card>
+  );
+}

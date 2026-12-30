@@ -1,53 +1,29 @@
-import {
-  ArrowLeft,
-  Check,
-  ExternalLink,
-  FileText,
-  ScanText,
-  Upload,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { cn } from 'cn';
+import { ArrowLeft, Check } from 'lucide-react';
+import { useState } from 'react';
 import { useAdjuntarComprobante, useComprobantes, useEnlaceComprobante } from '@/api/comprobantes';
-import {
-  useConfirmarPreciosFactura,
-  useSugerirDesdeFactura,
-  type SugerenciaFactura,
-} from '@/api/ordenesCompra';
-import { CampoNumero } from '@/componentes/CampoNumero';
+import { useConfirmarPreciosFactura, useSugerirDesdeFactura } from '@/api/ordenesCompra';
+import { Acciones, Campo, Nota } from '@/componentes/Campos';
+import { Lista, Renglon } from '@/componentes/Datos';
 import { MensajeError } from '@/componentes/Estados';
+import { CabeceraPagina } from '@/componentes/Pagina';
+import { Alert, AlertDescription } from '@/componentes/ui/alert';
+import { Button } from '@/componentes/ui/button';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
 import {
   aNeto,
   interpretarFactura,
   type FacturaLeida,
-  type ItemLeido,
   type LetraFactura,
 } from '@/lib/factura/interpretarFactura';
-import { factorAutomatico, metrosPorUnidad, porUnidad } from '@/lib/factura/porMetro';
-import { formatearNumero } from '@/lib/formato';
+import { factorAutomatico, porUnidad } from '@/lib/factura/porMetro';
 import { esAceptado, leerComprobante } from '@/lib/leerComprobante';
 import { P, usePuede } from '@/lib/permisos';
 import { nombreDelRenglon, type OrdenCompra } from '@/tipos/ordenCompra';
-import { moneda } from './formato';
-
-type Seguridad = SugerenciaFactura['seguridad'];
-
-interface Fila {
-  itemIndice: number | null;
-  precio: number | undefined;
-  incluir: boolean;
-  seguridad: Seguridad;
-  porEquivalencia: boolean;
-  /** Por cuánto se multiplicó el precio de la factura: 6 si vende por metro barras de 6 m. */
-  factor: number;
-}
-
-const ETIQUETA_SEGURIDAD: Record<NonNullable<Seguridad>, { texto: string; clase: string }> = {
-  ALTA: { texto: 'Seguro', clase: 'badge badge-ok' },
-  MEDIA: { texto: 'Probable', clase: 'badge badge-aviso' },
-  BAJA: { texto: 'Dudoso', clase: 'badge badge-error' },
-};
+import { ElegirFactura } from './ElegirFactura';
+import { FacturaOriginal } from './FacturaOriginal';
+import { RenglonFactura, type FilaFactura } from './RenglonFactura';
+import { ListaRevision } from './RenglonRevision';
 
 /**
  * Cargar los precios de la orden leyendo la factura del proveedor. Es una
@@ -79,7 +55,7 @@ export function PreciosDesdeFactura({
   const [factura, setFactura] = useState<FacturaLeida | null>(null);
   const [letra, setLetra] = useState<LetraFactura | null>(null);
   const [alicuota, setAlicuota] = useState(21);
-  const [filas, setFilas] = useState<Record<string, Fila>>({});
+  const [filas, setFilas] = useState<Record<string, FilaFactura>>({});
   /** La factura que se leyó, para mostrarla al lado de la revisión. */
   const [original, setOriginal] = useState<Blob | null>(null);
 
@@ -244,7 +220,7 @@ export function PreciosDesdeFactura({
     });
   };
 
-  const cambiarFila = (renglonId: string, cambio: Partial<Fila>) =>
+  const cambiarFila = (renglonId: string, cambio: Partial<FilaFactura>) =>
     setFilas((fs) => ({ ...fs, [renglonId]: { ...fs[renglonId], ...cambio } }));
 
   const confirmadas = orden.renglones.filter((r) => {
@@ -280,224 +256,140 @@ export function PreciosDesdeFactura({
     factura.cuits.length > 0 &&
     !factura.cuits.some((c) => c.replace(/\D/g, '') === orden.proveedorCuit!.replace(/\D/g, ''));
 
+  const comparando = factura !== null && !leyendo;
+
   return (
-    <div className={`pagina-factura${factura && !leyendo ? ' comparando' : ''}`}>
-      <div className="cabecera-pagina">
-        <div>
-          <h1>Precios desde la factura</h1>
-          <p>
-            {orden.numero} · {orden.proveedorNombre}
-          </p>
-        </div>
-        <button type="button" className="btn" onClick={onCerrar}>
-          <ArrowLeft className="icono" aria-hidden />
+    // Al revisar ocupa todo el alto y todo el ancho: la factura y los renglones
+    // se ven sin desplazar la página. En el teléfono, una debajo de la otra.
+    <div
+      data-slot={comparando ? 'comparar-factura' : 'elegir-factura'}
+      className={cn(comparando && 'max-w-none! flex-col md:flex md:h-[calc(100dvh-2.75rem)]')}
+    >
+      <CabeceraPagina
+        titulo="Precios desde la factura"
+        detalle={`${orden.numero} · ${orden.proveedorNombre}`}
+      >
+        <Button variant="outline" className="bg-card" onClick={onCerrar}>
+          <ArrowLeft aria-hidden />
           Volver a la orden
-        </button>
-      </div>
+        </Button>
+      </CabeceraPagina>
+
       {!factura && !leyendo && (
-        <div className="formulario-modal">
-          <p className="texto-suave">
-            Elegí la factura de <strong>{orden.proveedorNombre}</strong>. Se lee en esta
-            computadora: un PDF al instante; una foto tarda un poco más y conviene que esté derecha,
-            de cerca y con buena luz.
-          </p>
-          {facturas.length > 0 && (
-            <ul className="lista-simple lista-facturas">
-              {facturas.map((c) => (
-                <li key={c.id}>
-                  <span className="con-icono">
-                    <FileText className="icono" aria-hidden />
-                    {c.nombre}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-primario"
-                    disabled={enlace.isPending}
-                    onClick={() => void leerAdjuntada(c.id)}
-                  >
-                    <ScanText className="icono" aria-hidden />
-                    Leer
-                  </button>
-                </li>
-              ))}
-            </ul>
+        <div className="flex max-w-3xl flex-col gap-4">
+          <ElegirFactura
+            proveedor={orden.proveedorNombre}
+            facturas={facturas}
+            abriendo={enlace.isPending}
+            onLeerAdjuntada={(id) => void leerAdjuntada(id)}
+            onSubir={(archivo) => void leerArchivoNuevo(archivo)}
+          />
+          {errorLectura && (
+            <Alert variant="aviso">
+              <AlertDescription>{errorLectura}</AlertDescription>
+            </Alert>
           )}
-          <label className="btn btn-subir-factura">
-            <Upload className="icono" aria-hidden />
-            {facturas.length > 0 ? 'Subir otra factura' : 'Subir la factura (PDF o foto)'}
-            <input
-              type="file"
-              accept=".pdf,image/*"
-              hidden
-              onChange={(e) => {
-                const archivo = e.target.files?.[0];
-                e.target.value = '';
-                if (archivo) void leerArchivoNuevo(archivo);
-              }}
-            />
-          </label>
-          {errorLectura && <div className="alerta alerta-aviso">{errorLectura}</div>}
           {sugerir.error && <MensajeError error={sugerir.error} />}
         </div>
       )}
 
       {leyendo && (
-        <div className="leyendo-factura" role="status">
-          <p>{leyendo.etapa}…</p>
-          <progress value={leyendo.fraccion} max={1} />
+        <div className="flex max-w-3xl flex-col gap-2.5 py-6" role="status">
+          <span>{leyendo.etapa}…</span>
+          <progress
+            className="h-2.5 w-full accent-primary"
+            aria-label={leyendo.etapa}
+            value={leyendo.fraccion}
+            max={1}
+          />
         </div>
       )}
 
-      {factura && !leyendo && (
-        <div className="formulario-modal factura-comparar">
-          <div className="factura-revision-lado">
-            <div className="factura-cabecera">
-              <label>
-                Tipo de factura
-                <select
-                  value={letra ?? ''}
-                  onChange={(e) =>
-                    recalcular((e.target.value || null) as LetraFactura | null, alicuota)
-                  }
-                >
-                  <option value="">No sé</option>
-                  <option value="A">A (precios sin IVA)</option>
-                  <option value="B">B (precios con IVA)</option>
-                  <option value="C">C (sin IVA)</option>
-                </select>
-              </label>
-              {letra === 'B' && (
-                <label>
-                  IVA
-                  <select
-                    value={alicuota}
-                    onChange={(e) => recalcular(letra, Number(e.target.value))}
+      {comparando && (
+        <div className="flex min-h-0 flex-1 flex-col gap-4 md:grid md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)_auto] md:gap-x-5">
+          <div
+            data-slot="factura-revision"
+            className="flex min-h-0 flex-col gap-3 md:overflow-y-auto md:p-1"
+          >
+            <div className="flex flex-wrap gap-3">
+              <Campo etiqueta="Tipo de factura" className="flex-[1_1_11rem]">
+                {(p) => (
+                  <NativeSelect
+                    {...p}
+                    className="w-full"
+                    value={letra ?? ''}
+                    onChange={(e) =>
+                      recalcular((e.target.value || null) as LetraFactura | null, alicuota)
+                    }
                   >
-                    <option value={21}>21 %</option>
-                    <option value={10.5}>10,5 %</option>
-                    <option value={27}>27 %</option>
-                  </select>
-                </label>
+                    <NativeSelectOption value="">No sé</NativeSelectOption>
+                    <NativeSelectOption value="A">A (precios sin IVA)</NativeSelectOption>
+                    <NativeSelectOption value="B">B (precios con IVA)</NativeSelectOption>
+                    <NativeSelectOption value="C">C (sin IVA)</NativeSelectOption>
+                  </NativeSelect>
+                )}
+              </Campo>
+              {letra === 'B' && (
+                <Campo etiqueta="IVA" className="flex-[1_1_11rem]">
+                  {(p) => (
+                    <NativeSelect
+                      {...p}
+                      className="w-full"
+                      value={alicuota}
+                      onChange={(e) => recalcular(letra, Number(e.target.value))}
+                    >
+                      <NativeSelectOption value={21}>21 %</NativeSelectOption>
+                      <NativeSelectOption value={10.5}>10,5 %</NativeSelectOption>
+                      <NativeSelectOption value={27}>27 %</NativeSelectOption>
+                    </NativeSelect>
+                  )}
+                </Campo>
               )}
             </div>
-            <p className="texto-suave texto-chico">
-              Se guarda el precio <strong>sin IVA</strong>. Revisá cada renglón: lo marcado «Seguro» o
-              «Probable» viene tildado; lo «Dudoso», no.
-            </p>
+            <Nota>
+              Se guarda el precio <strong>sin IVA</strong>. Revisá cada renglón: lo marcado «Seguro»
+              o «Probable» viene tildado; lo «Dudoso», no.
+            </Nota>
             {cuitDistinto && (
-              <div className="alerta alerta-aviso">
-                El CUIT de la factura ({factura.cuits.join(', ')}) no es el del proveedor de la orden
-                ({orden.proveedorCuit}). ¿Es la factura correcta?
-              </div>
+              <Alert variant="aviso">
+                <AlertDescription>
+                  El CUIT de la factura ({factura.cuits.join(', ')}) no es el del proveedor de la
+                  orden ({orden.proveedorCuit}). ¿Es la factura correcta?
+                </AlertDescription>
+              </Alert>
             )}
 
-            <ul className="revision-factura">
-              {orden.renglones.map((r) => {
-                const f = filas[r.id];
-                if (!f) return null;
-                const item = f.itemIndice === null ? null : factura.items[f.itemIndice];
-                const otraCantidad =
-                  item?.cantidad != null && item.cantidad !== r.cantidad && item.cantidad !== 0;
-                const metros = metrosPorUnidad(nombreDelRenglon(r));
-                return (
-                  <li key={r.id} className={`revision-renglon${f.incluir ? ' incluido' : ''}`}>
-                    <div className="revision-nuestro">
-                      <strong>{nombreDelRenglon(r)}</strong>
-                      <span className="texto-suave texto-chico">
-                        Pedido: {formatearNumero(r.cantidad)} {r.unidad}
-                        {r.precioUnitario !== null && ` · hoy ${moneda(r.precioUnitario)}`}
-                      </span>
-                    </div>
-                    <label className="revision-item">
-                      <span className="texto-suave texto-chico">
-                        En la factura
-                        {f.seguridad && (
-                          <span className={ETIQUETA_SEGURIDAD[f.seguridad].clase}>
-                            {f.porEquivalencia
-                              ? 'Ya conocido'
-                              : ETIQUETA_SEGURIDAD[f.seguridad].texto}
-                          </span>
-                        )}
-                      </span>
-                      <select
-                        aria-label={`Ítem de la factura para ${nombreDelRenglon(r)}`}
-                        value={f.itemIndice ?? ''}
-                        onChange={(e) =>
-                          elegirItem(r.id, e.target.value === '' ? null : Number(e.target.value))
-                        }
-                      >
-                        <option value="">— Ninguno —</option>
-                        {factura.items.map((i) => (
-                          <option key={i.indice} value={i.indice}>
-                            {textoItem(i)}
-                          </option>
-                        ))}
-                      </select>
-                      {f.factor > 1 && item && (
-                        <span className="texto-chico por-metro">
-                          {item.cantidad !== null
-                            ? `Viene por metro: ${formatearNumero(item.cantidad)} m son ${formatearNumero(item.cantidad / f.factor)} ${r.unidad} de ${formatearNumero(f.factor)} m.`
-                            : 'Viene por metro.'}{' '}
-                          El precio va por {r.unidad} (× {formatearNumero(f.factor)}).{' '}
-                          <button
-                            type="button"
-                            className="btn-enlace"
-                            onClick={() => cambiarFactor(r.id, 1)}
-                          >
-                            Usar el de la factura
-                          </button>
-                        </span>
-                      )}
-                      {f.factor === 1 && otraCantidad && (
-                        <span className="texto-chico texto-alerta">
-                          La factura dice {formatearNumero(item!.cantidad!)}: si viene por caja o por
-                          paquete, ajustá el precio por unidad.
-                        </span>
-                      )}
-                      {f.factor === 1 && metros !== null && item?.precioUnitario && (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-por-metro"
-                          onClick={() => cambiarFactor(r.id, metros)}
-                        >
-                          Viene por metro (× {formatearNumero(metros)})
-                        </button>
-                      )}
-                    </label>
-                    <div className="revision-precio">
-                      <CampoNumero
-                        aria-label={`Precio sin IVA de ${nombreDelRenglon(r)}`}
-                        valor={f.precio}
-                        onCambio={(precio) => cambiarFila(r.id, { precio, incluir: true })}
-                        min={0}
-                        step="0.01"
-                      />
-                      <label className="casilla">
-                        <input
-                          type="checkbox"
-                          checked={f.incluir}
-                          onChange={(e) => cambiarFila(r.id, { incluir: e.target.checked })}
-                        />
-                        Cargar
-                      </label>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <ListaRevision>
+              {orden.renglones.map(
+                (r) =>
+                  filas[r.id] && (
+                    <RenglonFactura
+                      key={r.id}
+                      renglon={r}
+                      fila={filas[r.id]}
+                      items={factura.items}
+                      onElegirItem={(indice) => elegirItem(r.id, indice)}
+                      onFactor={(factor) => cambiarFactor(r.id, factor)}
+                      onCambio={(cambio) => cambiarFila(r.id, cambio)}
+                    />
+                  ),
+              )}
+            </ListaRevision>
 
             {sinUsar.length > 0 && (
-              <details className="factura-sin-usar">
-                <summary className="texto-suave texto-chico">
+              <details>
+                <summary className="cursor-pointer text-sm text-muted-foreground max-sm:py-3">
                   {sinUsar.length === 1
                     ? '1 renglón de la factura no se relacionó'
                     : `${sinUsar.length} renglones de la factura no se relacionaron`}
                 </summary>
-                <ul className="lista-simple texto-chico">
+                <Lista>
                   {sinUsar.map((i) => (
-                    <li key={i.indice}>{i.textoOriginal}</li>
+                    <Renglon key={i.indice} className="py-1.5 text-xs wrap-anywhere">
+                      {i.textoOriginal}
+                    </Renglon>
                   ))}
-                </ul>
+                </Lista>
               </details>
             )}
 
@@ -506,78 +398,23 @@ export function PreciosDesdeFactura({
 
           {original && <FacturaOriginal archivo={original} />}
 
-          <div className="acciones factura-acciones">
-            <button type="button" className="btn" onClick={onCerrar}>
+          <Acciones className="md:col-span-full">
+            <Button variant="outline" className="bg-card" onClick={onCerrar}>
               Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn btn-primario"
+            </Button>
+            <Button
               disabled={confirmadas.length === 0 || confirmar.isPending}
               onClick={() => void guardar()}
             >
-              <Check className="icono" aria-hidden />
+              <Check aria-hidden />
               {confirmar.isPending
                 ? 'Guardando…'
                 : `Confirmar y cargar ${confirmadas.length === 1 ? '1 precio' : `${confirmadas.length} precios`}`}
-            </button>
-          </div>
+            </Button>
+          </Acciones>
         </div>
       )}
     </div>
-  );
-}
-
-/**
- * La factura tal cual se leyó, al lado de la revisión, para comparar con los
- * ojos: el PDF con el visor del navegador; la foto, con lupa.
- */
-function FacturaOriginal({ archivo }: { archivo: Blob }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [ampliada, setAmpliada] = useState(false);
-  useEffect(() => {
-    const u = URL.createObjectURL(archivo);
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [archivo]);
-  const esPdf = archivo.type === 'application/pdf';
-
-  return (
-    <section className="factura-original" aria-label="La factura leída">
-      <div className="factura-original-barra">
-        <strong>La factura</strong>
-        {!esPdf && (
-          <button
-            type="button"
-            className="btn btn-sm"
-            aria-pressed={ampliada}
-            onClick={() => setAmpliada((a) => !a)}
-          >
-            {ampliada ? (
-              <ZoomOut className="icono" aria-hidden />
-            ) : (
-              <ZoomIn className="icono" aria-hidden />
-            )}
-            {ampliada ? 'Ajustar' : 'Ampliar'}
-          </button>
-        )}
-        {url && (
-          <a className="btn btn-sm" href={url} target="_blank" rel="noreferrer">
-            <ExternalLink className="icono" aria-hidden />
-            Abrir en otra pestaña
-          </a>
-        )}
-      </div>
-      <div className={`factura-original-vista${ampliada ? ' ampliada' : ''}`}>
-        {url &&
-          (esPdf ? (
-            // Fit: la hoja entera a la vista, sin desplazarse.
-            <iframe src={`${url}#view=Fit`} title="Factura en PDF" />
-          ) : (
-            <img src={url} alt="Foto de la factura" onClick={() => setAmpliada((a) => !a)} />
-          ))}
-      </div>
-    </section>
   );
 }
 
@@ -589,15 +426,4 @@ async function comoPdfSiLoEs(archivo: Blob): Promise<Blob> {
   if (archivo.type === 'application/pdf' || archivo.type.startsWith('image/')) return archivo;
   const inicio = await archivo.slice(0, 4).text();
   return inicio === '%PDF' ? new Blob([archivo], { type: 'application/pdf' }) : archivo;
-}
-
-/** «ROD. 6204 2RS · 4 × $ 6.050,00», para el desplegable. */
-function textoItem(i: ItemLeido): string {
-  const partes = [i.codigo ? `${i.codigo} ${i.descripcion}` : i.descripcion];
-  if (i.cantidad !== null && i.precioUnitario !== null) {
-    partes.push(`${formatearNumero(i.cantidad)} × ${moneda(i.precioUnitario)}`);
-  } else if (i.precioUnitario !== null) {
-    partes.push(moneda(i.precioUnitario));
-  }
-  return partes.join(' · ') + (i.cierra ? '' : ' (revisar)');
 }

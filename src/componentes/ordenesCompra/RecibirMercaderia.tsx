@@ -2,7 +2,13 @@ import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useRecibirOrden } from '@/api/ordenesCompra';
 import { CampoNumero } from '@/componentes/CampoNumero';
+import { Acciones, Campo, GrillaCampos, Nota, Recuadro } from '@/componentes/Campos';
 import { MensajeError } from '@/componentes/Estados';
+import { TituloSeccion } from '@/componentes/Pagina';
+import { Celda, CeldaTitulo, Fila, TablaTarjetas } from '@/componentes/TablaTarjetas';
+import { Alert, AlertDescription } from '@/componentes/ui/alert';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
 import { formatearNumero } from '@/lib/formato';
 import { nombreDelRenglon } from '@/tipos/ordenCompra';
 import type { OrdenCompra } from '@/tipos/ordenCompra';
@@ -59,79 +65,75 @@ export function RecibirMercaderia({
   };
 
   return (
-    <div className="panel">
-      <h3 className="subtitulo-form">¿Qué llegó?</h3>
-      <p className="texto-suave texto-chico">
+    <Recuadro>
+      <TituloSeccion>¿Qué llegó?</TituloSeccion>
+      <Nota>
         Viene cargado lo que falta recibir. Compará con el remito y corregí solo lo que llegó
         distinto: lo que quede de menos (o en 0) sigue pendiente para la próxima entrega.
-      </p>
+      </Nota>
 
-      <div className="tabla-scroll tabla-cards-contenedor">
-        <table className="tabla tabla-cards recibir-tabla">
-          <thead>
-            <tr>
-              <th>Material</th>
-              <th>Pedido</th>
-              <th>Ya recibido</th>
-              <th>Llegó ahora</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pendientes.map((r) => (
-              <tr key={r.id}>
-                <td data-etiqueta="Material">{nombreDelRenglon(r) ?? '—'}</td>
-                <td data-etiqueta="Pedido">
-                  {formatearNumero(r.cantidad)} {r.unidad ?? ''}
-                </td>
-                <td data-etiqueta="Ya recibido">{formatearNumero(r.cantidadRecibida)}</td>
-                <td data-etiqueta="Llegó ahora" className="celda-llega">
-                  <CampoNumero
-                    min="0"
-                    placeholder="0"
-                    step={r.materialId ? '0.001' : '1'}
-                    aria-label={`Cuánto llegó de ${nombreDelRenglon(r) ?? 'el renglón'}`}
-                    valor={llega[r.id]}
-                    onCambio={(v) => setLlega((x) => ({ ...x, [r.id]: v }))}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <TablaTarjetas angosta columnas={['Material', 'Pedido', 'Ya recibido', 'Llegó ahora']}>
+        {pendientes.map((r) => (
+          <Fila key={r.id}>
+            <CeldaTitulo>{nombreDelRenglon(r) ?? '—'}</CeldaTitulo>
+            <Celda etiqueta="Pedido">
+              {formatearNumero(r.cantidad)} {r.unidad ?? ''}
+            </Celda>
+            <Celda etiqueta="Ya recibido">{formatearNumero(r.cantidadRecibida)}</Celda>
+            <Celda etiqueta="Llegó ahora">
+              <CampoNumero
+                className="w-28"
+                min="0"
+                placeholder="0"
+                step={r.materialId ? '0.001' : '1'}
+                aria-label={`Cuánto llegó de ${nombreDelRenglon(r) ?? 'el renglón'}`}
+                aria-invalid={cantidad(r.id) > r.pendiente || undefined}
+                valor={llega[r.id]}
+                onCambio={(v) => setLlega((x) => ({ ...x, [r.id]: v }))}
+              />
+            </Celda>
+          </Fila>
+        ))}
+      </TablaTarjetas>
 
       {pasados.length > 0 && (
-        <div className="alerta alerta-error">
-          <TriangleAlert className="icono" aria-hidden />
-          De «{nombreDelRenglon(pasados[0])}» faltan {formatearNumero(pasados[0].pendiente)}: no
-          se puede recibir más de lo que se pidió.
-        </div>
+        <Alert variant="error">
+          <TriangleAlert aria-hidden />
+          <AlertDescription>
+            De «{nombreDelRenglon(pasados[0])}» faltan {formatearNumero(pasados[0].pendiente)}: no
+            se puede recibir más de lo que se pidió.
+          </AlertDescription>
+        </Alert>
       )}
 
-      <div className="grilla-2">
-        <label className="campo">
-          Nº de remito
-          <input
-            value={remito}
-            onChange={(e) => setRemito(e.target.value)}
-            placeholder="R-0001-00012345"
-          />
-        </label>
-        <label className="campo">
-          Nº de factura
-          <input
-            value={factura}
-            onChange={(e) => setFactura(e.target.value)}
-            placeholder="A-0001-00098765"
-          />
-        </label>
-      </div>
-      <p className="texto-suave texto-chico">
+      <GrillaCampos>
+        <Campo etiqueta="Nº de remito">
+          {(p) => (
+            <Input
+              {...p}
+              value={remito}
+              onChange={(e) => setRemito(e.target.value)}
+              placeholder="R-0001-00012345"
+            />
+          )}
+        </Campo>
+        <Campo etiqueta="Nº de factura">
+          {(p) => (
+            <Input
+              {...p}
+              value={factura}
+              onChange={(e) => setFactura(e.target.value)}
+              placeholder="A-0001-00098765"
+            />
+          )}
+        </Campo>
+      </GrillaCampos>
+      <Nota>
         Hace falta <strong>uno de los dos</strong>, el de esta entrega. Es lo que después permite
         cruzar el stock con el papel que quedó en la empresa.
-      </p>
+      </Nota>
 
-      <p className="texto-chico">
+      <Nota className="text-foreground">
         {!algoLlega
           ? 'Indicá qué llegó: al menos un renglón con una cantidad mayor que cero.'
           : quedaPendiente.length === 0
@@ -139,24 +141,22 @@ export function RecibirMercaderia({
             : `Lo que llegó suma al stock. Quedan pendientes ${quedaPendiente.length} ${
                 quedaPendiente.length === 1 ? 'renglón' : 'renglones'
               }: la orden queda «Recibida en parte», y lo que falta se puede reclamar.`}
-      </p>
+      </Nota>
 
       {recibir.error && <MensajeError error={recibir.error} />}
 
-      <div className="acciones">
-        <button type="button" className="btn" onClick={onCancelar}>
+      <Acciones>
+        <Button variant="outline" onClick={onCancelar}>
           Cancelar
-        </button>
-        <button
-          type="button"
-          className="btn btn-primario"
+        </Button>
+        <Button
           disabled={recibir.isPending || !puedeConfirmar}
           title={hayComprobante ? undefined : 'Cargá el número de remito o el de factura'}
           onClick={confirmar}
         >
           {recibir.isPending ? 'Registrando…' : 'Confirmar y sumar al stock'}
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Acciones>
+    </Recuadro>
   );
 }

@@ -2,7 +2,10 @@ import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { useActualizarProveedor } from '@/api/proveedores';
 import { esEmailValido } from '@/lib/envioOrden';
+import { Acciones, Campo, Nota, Recuadro } from './Campos';
 import { MensajeError } from './Estados';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 /**
  * Carga el correo y el teléfono del proveedor sin salir de la pantalla de envío.
@@ -47,54 +50,62 @@ export function ContactoProveedor({
 
   if (!abierto) {
     return (
-      <button className="btn btn-chico" onClick={() => setAbierto(true)}>
-        <Pencil className="icono" aria-hidden />
+      <Button
+        variant="outline"
+        className="self-start max-sm:h-11"
+        onClick={() => setAbierto(true)}
+      >
+        <Pencil aria-hidden />
         {email || telefono ? 'Corregir el contacto' : 'Cargar correo o teléfono'}
-      </button>
+      </Button>
     );
   }
 
   return (
-    <div className="panel panel-embebido">
-      <p className="texto-suave texto-chico" style={{ marginTop: 0 }}>
+    <Recuadro>
+      <Nota>
         Queda guardado en la ficha de <strong>{nombre ?? 'el proveedor'}</strong>, así la próxima
         orden ya sale sin cargar nada.
-      </p>
+      </Nota>
 
-      <div className="campo">
-        <label>Correo</label>
-        <input
-          type="email"
-          value={nuevoEmail}
-          placeholder="compras@proveedor.com.ar"
-          onChange={(e) => setNuevoEmail(e.target.value)}
-        />
-        {emailRoto && (
-          <span className="texto-suave texto-chico">
-            Eso no parece una dirección de correo. Revisala antes de guardar.
-          </span>
+      <Campo
+        etiqueta="Correo"
+        error={
+          emailRoto && 'Eso no parece una dirección de correo. Revisala antes de guardar.'
+        }
+      >
+        {(p) => (
+          <Input
+            {...p}
+            type="email"
+            value={nuevoEmail}
+            placeholder="compras@proveedor.com.ar"
+            onChange={(e) => setNuevoEmail(e.target.value)}
+          />
         )}
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label>Teléfono</label>
-        <input
-          value={nuevoTelefono}
-          placeholder="+54 9 3564 12-3456"
-          onChange={(e) => setNuevoTelefono(e.target.value)}
-        />
-      </div>
+      <Campo etiqueta="Teléfono">
+        {(p) => (
+          <Input
+            {...p}
+            value={nuevoTelefono}
+            placeholder="+54 9 3564 12-3456"
+            onChange={(e) => setNuevoTelefono(e.target.value)}
+          />
+        )}
+      </Campo>
 
       {actualizar.error && <MensajeError error={actualizar.error} />}
 
-      <div className="acciones">
-        <button className="btn btn-primario" onClick={guardar} disabled={emailRoto || actualizar.isPending}>
-          {actualizar.isPending ? 'Guardando…' : 'Guardar'}
-        </button>
-        <button className="btn" onClick={() => setAbierto(false)}>
+      <Acciones>
+        <Button variant="outline" onClick={() => setAbierto(false)}>
           Cancelar
-        </button>
-      </div>
-    </div>
+        </Button>
+        <Button onClick={guardar} disabled={emailRoto || actualizar.isPending}>
+          {actualizar.isPending ? 'Guardando…' : 'Guardar'}
+        </Button>
+      </Acciones>
+    </Recuadro>
   );
 }

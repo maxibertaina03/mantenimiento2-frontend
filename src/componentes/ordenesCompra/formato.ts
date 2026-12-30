@@ -1,13 +1,13 @@
 import type { EstadoOrdenCompra } from '@/tipos/ordenCompra';
 
 /** Lo que comparten la página de órdenes de compra y sus modales. */
-export const CLASE_ESTADO: Record<EstadoOrdenCompra, string> = {
-  BORRADOR: 'badge',
-  EMITIDA: 'badge badge-aviso',
-  RECIBIDA_PARCIAL: 'badge badge-parcial',
-  RECIBIDA: 'badge badge-ok',
-  ANULADA: 'badge badge-error',
-};
+export const VARIANTE_ESTADO = {
+  BORRADOR: 'outline',
+  EMITIDA: 'alerta',
+  RECIBIDA_PARCIAL: 'info',
+  RECIBIDA: 'exito',
+  ANULADA: 'peligro',
+} as const satisfies Record<EstadoOrdenCompra, string>;
 
 export function moneda(valor: number | null): string {
   if (valor === null) return '—';

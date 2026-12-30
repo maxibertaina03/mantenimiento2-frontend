@@ -1,15 +1,6 @@
-import {
-  Check,
-  Mail,
-  MessageCircle,
-  PackageCheck,
-  Pencil,
-  Printer,
-  ScanText,
-  Undo2,
-} from 'lucide-react';
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Check, Mail, PackageCheck, Pencil, Printer, ScanText, Undo2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useComprobantes } from '@/api/comprobantes';
 import {
   useAnularOrden,
@@ -19,22 +10,27 @@ import {
   useEmitirOrden,
   useEnviosDeOrden,
 } from '@/api/ordenesCompra';
-import { CampoNumero } from '@/componentes/CampoNumero';
+import { Acciones, CuerpoVentana, Nota, Recuadro } from '@/componentes/Campos';
 import { ComprobantesOrden } from '@/componentes/ComprobantesOrden';
 import { MensajeError } from '@/componentes/Estados';
+import { ListaEnvios } from '@/componentes/ListaEnvios';
 import { Modal } from '@/componentes/Modal';
-import { formatearFecha, formatearNumero } from '@/lib/formato';
-import { P, usePuede } from '@/lib/permisos';
-import { descargarPdfOrdenCompra } from '@/lib/pdfOrdenCompra';
-import { ETIQUETA_ESTADO_ORDEN, nombreDelRenglon, quienesRecibieron } from '@/tipos/ordenCompra';
-import type { OrdenCompra } from '@/tipos/ordenCompra';
+import { Pestanas, type Pestana } from '@/componentes/Pestanas';
+import { Alert, AlertDescription } from '@/componentes/ui/alert';
+import { Button } from '@/componentes/ui/button';
 import { confirmar } from '@/lib/confirmar';
-import { CLASE_ESTADO, moneda } from './formato';
+import { descargarPdfOrdenCompra } from '@/lib/pdfOrdenCompra';
+import { P, usePuede } from '@/lib/permisos';
+import type { OrdenCompra } from '@/tipos/ordenCompra';
+import { CerrarConFaltante } from './CerrarConFaltante';
 import { DevolverMercaderia } from './DevolverMercaderia';
+import { EncabezadoOrden, TextoCon } from './EncabezadoOrden';
+import { DevolucionesOrden, EntregasOrden } from './MovimientosOrden';
 import { ReclamarFaltante } from './ReclamarFaltante';
 import { RecibirMercaderia } from './RecibirMercaderia';
+import { RenglonesOrden, type Precios } from './RenglonesOrden';
 
-type Pestana = 'detalle' | 'entregas' | 'devoluciones' | 'comprobantes' | 'envios';
+type Seccion = 'detalle' | 'entregas' | 'devoluciones' | 'comprobantes' | 'envios';
 
 /**
  * El detalle de una orden de compra.
@@ -63,7 +59,7 @@ export function ModalDetalleOrden({
   // devuelve la nueva, y es la que tienen que usar la tabla, el PDF y el envío.
   const [orden, setOrden] = useState(ordenDeLaLista);
   const puede = usePuede();
-  const [pestana, setPestana] = useState<Pestana>('detalle');
+  const [pestana, setPestana] = useState<Seccion>('detalle');
 
   const corregir = useCorregirPrecios(orden.id);
   const emitir = useEmitirOrden(orden.id);
@@ -74,7 +70,7 @@ export function ModalDetalleOrden({
   const envios = useEnviosDeOrden(orden.id, orden.estado !== 'BORRADOR');
 
   const [editandoPrecios, setEditandoPrecios] = useState(false);
-  const [precios, setPrecios] = useState<Record<string, number | undefined>>({});
+  const [precios, setPrecios] = useState<Precios>({});
   const [preciosGuardados, setPreciosGuardados] = useState(preciosRecienGuardados);
   const navigate = useNavigate();
   const [mostrarRecepcion, setMostrarRecepcion] = useState(false);
@@ -138,7 +134,7 @@ export function ModalDetalleOrden({
   const errorAccion =
     emitir.error ?? anular.error ?? eliminar.error ?? corregir.error ?? cerrarConFaltante.error;
 
-  const pestanas: { id: Pestana; titulo: string; cuenta?: number; alerta?: boolean }[] = [
+  const pestanas: Pestana<Seccion>[] = [
     { id: 'detalle', titulo: 'Detalle', cuenta: orden.renglones.length },
     // Con una sola entrega completa, el encabezado ya dice el remito.
     ...(mostrarRecibido && recepciones.length > 0
@@ -161,68 +157,18 @@ export function ModalDetalleOrden({
 
   return (
     <Modal titulo={`Orden ${orden.numero}`} abierto tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal detalle-oc">
+      <CuerpoVentana>
         {/* ── Encabezado: siempre a la vista ── */}
-        <div className="detalle-oc-cabecera">
-          <div className="detalle-oc-titulo">
-            <strong className="detalle-oc-proveedor">{orden.proveedorNombre ?? '—'}</strong>
-            <span className={CLASE_ESTADO[orden.estado]}>
-              {ETIQUETA_ESTADO_ORDEN[orden.estado]}
-            </span>
-            {orden.estadoDevolucion !== 'SIN_DEVOLUCION' && (
-              <span className="badge badge-aviso">
-                {orden.estadoDevolucion === 'TOTAL' ? 'Devuelta' : 'Devuelta en parte'}
-              </span>
-            )}
-            {orden.total !== null && (
-              <span className="detalle-oc-total">{moneda(orden.total)}</span>
-            )}
-          </div>
-          <div className="texto-suave texto-chico detalle-oc-datos">
-            <span>{formatearFecha(orden.fecha)}</span>
-            {(orden.pedidaPorNombre ?? orden.creadoPorNombre) && (
-              <span>Pidió {orden.pedidaPorNombre ?? orden.creadoPorNombre}</span>
-            )}
-            {/* Si la cargó otro, también: «la pidió Facundo, la cargó la oficina». */}
-            {orden.creadoPorNombre &&
-              orden.pedidaPorNombre &&
-              orden.creadoPorNombre !== orden.pedidaPorNombre && (
-                <span>Cargó {orden.creadoPorNombre}</span>
-              )}
-            {orden.proveedorCuit && <span>CUIT {orden.proveedorCuit}</span>}
-            {orden.recibidaEn && (
-              <span>
-                Recibida {formatearFecha(orden.recibidaEn)}
-                {quienesRecibieron(orden).length > 0
-                  ? ` · recibió ${quienesRecibieron(orden).join(', ')}`
-                  : ''}
-              </span>
-            )}
-            {/* El comprobante con el que llegó: se compara contra el papel. */}
-            {orden.remito && (
-              <span>
-                Remito <strong>{orden.remito}</strong>
-              </span>
-            )}
-            {orden.factura && (
-              <span>
-                Factura <strong>{orden.factura}</strong>
-              </span>
-            )}
-          </div>
-
-          {orden.motivo && (
-            <p className="detalle-oc-motivo">
-              <span className="texto-suave texto-chico">Motivo · </span>
-              {orden.motivo}
-            </p>
-          )}
-
+        <EncabezadoOrden orden={orden}>
           {!formularioAbierto && (
-            <div className="detalle-oc-acciones">
+            // En el celular: la principal ocupa todo el ancho, las demás de a dos.
+            <div
+              data-slot="acciones-orden"
+              className="mt-1 flex flex-wrap gap-2 max-sm:*:h-auto max-sm:*:min-h-11 max-sm:*:flex-[1_1_calc(50%-0.5rem)] max-sm:*:whitespace-normal"
+            >
               {orden.estado === 'BORRADOR' && (
-                <button
-                  className="btn btn-primario"
+                <Button
+                  className="max-sm:basis-full!"
                   disabled={emitir.isPending}
                   onClick={async () => {
                     // Imprimir y marcar como enviada es un solo gesto.
@@ -232,34 +178,25 @@ export function ModalDetalleOrden({
                     onCerrar();
                   }}
                 >
-                  <Printer className="icono" aria-hidden />
+                  <Printer aria-hidden />
                   {emitir.isPending ? 'Procesando…' : 'Imprimir y enviar al proveedor'}
-                </button>
+                </Button>
               )}
               {esperaMercaderia && (
-                <button
-                  className="btn btn-primario"
+                <Button
+                  className="max-sm:basis-full!"
                   onClick={() => {
                     setRecienRecibida(false);
                     setMostrarRecepcion(true);
                   }}
                 >
-                  {orden.estado === 'EMITIDA' ? (
-                    <>
-                      <PackageCheck className="icono" aria-hidden />
-                      Recibir mercadería
-                    </>
-                  ) : (
-                    <>
-                      <PackageCheck className="icono" aria-hidden />
-                      Recibir otra entrega
-                    </>
-                  )}
-                </button>
+                  <PackageCheck aria-hidden />
+                  {orden.estado === 'EMITIDA' ? 'Recibir mercadería' : 'Recibir otra entrega'}
+                </Button>
               )}
               {puedeDevolver && (
-                <button
-                  className="btn"
+                <Button
+                  variant="outline"
                   title="Devolverle mercadería al proveedor, con su nota de crédito"
                   onClick={() => {
                     setRecienDevuelta(false);
@@ -267,125 +204,127 @@ export function ModalDetalleOrden({
                     setDevolviendo(true);
                   }}
                 >
-                  <Undo2 className="icono" aria-hidden />
+                  <Undo2 aria-hidden />
                   Devolver al proveedor
-                </button>
+                </Button>
               )}
               {orden.estado === 'RECIBIDA_PARCIAL' && (
-                <button className="btn" onClick={() => setReclamando(true)}>
-                  <Mail className="icono" aria-hidden />
+                <Button variant="outline" onClick={() => setReclamando(true)}>
+                  <Mail aria-hidden />
                   Reclamar lo que falta
-                </button>
+                </Button>
               )}
               {onEnviar && orden.estado !== 'BORRADOR' && (
-                <button
-                  className="btn"
+                <Button
+                  variant="outline"
                   aria-label="Enviar al proveedor"
                   title="Enviar al proveedor"
                   onClick={() => onEnviar(orden)}
                 >
-                  <Mail className="icono" aria-hidden />
+                  <Mail aria-hidden />
                   Enviar
-                </button>
+                </Button>
               )}
-              <button
-                className="btn"
+              <Button
+                variant="outline"
                 aria-label="Descargar PDF"
                 title="Descargar PDF"
                 onClick={() => descargarPdfOrdenCompra(orden)}
               >
-                <Printer className="icono" aria-hidden />
+                <Printer aria-hidden />
                 PDF
-              </button>
+              </Button>
               {puedeCorregirPrecios && (
-                <button
-                  className="btn"
-                  aria-label="Cargar o corregir precios"
-                  title="Cargar o corregir precios"
-                  onClick={empezarAEditarPrecios}
-                >
-                  <Pencil className="icono" aria-hidden />
-                  Precios
-                </button>
-              )}
-              {puedeCorregirPrecios && (
-                <button
-                  className="btn"
-                  title="Leer los precios de la factura del proveedor"
-                  onClick={() => navigate(`/ordenes-compra/${orden.id}/factura`)}
-                >
-                  <ScanText className="icono" aria-hidden />
-                  Desde la factura
-                </button>
+                <>
+                  <Button
+                    variant="outline"
+                    aria-label="Cargar o corregir precios"
+                    title="Cargar o corregir precios"
+                    onClick={empezarAEditarPrecios}
+                  >
+                    <Pencil aria-hidden />
+                    Precios
+                  </Button>
+                  <Button
+                    variant="outline"
+                    title="Leer los precios de la factura del proveedor"
+                    onClick={() => navigate(`/ordenes-compra/${orden.id}/factura`)}
+                  >
+                    <ScanText aria-hidden />
+                    Desde la factura
+                  </Button>
+                </>
               )}
               {orden.estado === 'RECIBIDA_PARCIAL' && (
-                <button className="btn" onClick={() => setCerrandoConFaltante(true)}>
+                <Button variant="outline" onClick={() => setCerrandoConFaltante(true)}>
                   Cerrar con lo que llegó
-                </button>
+                </Button>
               )}
               {(orden.estado === 'BORRADOR' || orden.estado === 'EMITIDA') && (
-                <button
-                  className="btn btn-peligro"
+                <Button
+                  variant="destructive"
                   disabled={anular.isPending}
                   onClick={async () => {
-                    if (!(await confirmar({
-                      titulo: `¿Anular la orden ${orden.numero}?`,
-                      aceptar: 'Anular la orden',
-                      peligro: true,
-                    }))) return;
+                    if (
+                      !(await confirmar({
+                        titulo: `¿Anular la orden ${orden.numero}?`,
+                        aceptar: 'Anular la orden',
+                        peligro: true,
+                      }))
+                    )
+                      return;
                     await anular.mutateAsync();
                     onCerrar();
                   }}
                 >
                   Anular
-                </button>
+                </Button>
               )}
             </div>
           )}
-        </div>
+        </EncabezadoOrden>
 
         {/* ── Cómo está: una línea, solo cuando dice algo ── */}
         {orden.estado === 'RECIBIDA_PARCIAL' && !formularioAbierto && (
-          <div className="alerta alerta-aviso">
-            <Check className="icono" aria-hidden />
-            {recienRecibida ? 'Entrega registrada. ' : ''}
-            Llegó una parte y ya sumó al stock. Falta{' '}
-            {pendientes.length === 1 ? 'un renglón' : `${pendientes.length} renglones`}: reclamalo,
-            o recibilo cuando llegue.
-          </div>
+          <Alert variant="aviso" role={recienRecibida ? 'status' : 'note'}>
+            <Check aria-hidden />
+            <AlertDescription>
+              {recienRecibida ? 'Entrega registrada. ' : ''}
+              Llegó una parte y ya sumó al stock. Falta{' '}
+              {pendientes.length === 1 ? 'un renglón' : `${pendientes.length} renglones`}:
+              reclamalo, o recibilo cuando llegue.
+            </AlertDescription>
+          </Alert>
         )}
         {orden.estado === 'RECIBIDA' && orden.cerradaConFaltante && (
-          <div className="alerta alerta-aviso">
-            Cerrada con lo que llegó: lo que faltó quedó sin recibir.
-            {orden.motivoFaltante && (
-              <>
-                {' '}
-                Motivo: <strong>{orden.motivoFaltante}</strong>.
-              </>
-            )}
-          </div>
+          <Alert variant="aviso" role="note">
+            <AlertDescription>
+              Cerrada con lo que llegó: lo que faltó quedó sin recibir.
+              {orden.motivoFaltante && (
+                <>
+                  {' '}
+                  Motivo: <strong>{orden.motivoFaltante}</strong>.
+                </>
+              )}
+            </AlertDescription>
+          </Alert>
         )}
         {orden.estado === 'RECIBIDA' && !orden.cerradaConFaltante && recienRecibida && (
-          <div className="alerta alerta-exito">
-            <Check className="icono" aria-hidden />
-            Orden finalizada: la mercadería ingresó al stock.
-          </div>
+          <Hecho>Orden finalizada: la mercadería ingresó al stock.</Hecho>
         )}
         {preciosGuardados && (
-          <div className="alerta alerta-exito">
-            <Check className="icono" aria-hidden />
+          <Hecho>
             Precios guardados. Descargá el PDF de nuevo (o enviáselo) para que el proveedor tenga la
             orden completa.
-          </div>
+          </Hecho>
         )}
         {errorAccion && <MensajeError error={errorAccion} />}
 
         {recienDevuelta && (
-          <div className="alerta alerta-exito">
-            <Check className="icono" aria-hidden />
+          <Hecho>
             Devolución registrada: lo devuelto salió del pañol. Adjuntá la nota de crédito en
             Comprobantes si todavía no está.
-          </div>
+          </Hecho>
         )}
 
         {/* ── Los formularios, donde se está mirando ── */}
@@ -414,279 +353,97 @@ export function ModalDetalleOrden({
             }}
           />
         )}
-
         {cerrandoConFaltante && (
-          <div className="panel">
-            <h3 className="subtitulo-form">Cerrar con lo que llegó</h3>
-            <p className="texto-suave texto-chico">
-              El proveedor no va a entregar el resto. La orden queda finalizada con lo que llegó, y
-              lo que falta deja de esperarse. Si después igual hace falta, se hace una orden nueva.
-            </p>
-            <label className="campo">
-              ¿Por qué? *
-              <input
-                value={motivoFaltante}
-                onChange={(e) => setMotivoFaltante(e.target.value)}
-                placeholder="Ej: el proveedor no tiene stock del acrílico"
-                maxLength={300}
-              />
-            </label>
-            <div className="acciones">
-              <button className="btn" onClick={() => setCerrandoConFaltante(false)}>
-                Cancelar
-              </button>
-              <button
-                className="btn btn-primario"
-                disabled={cerrarConFaltante.isPending || motivoFaltante.trim().length < 3}
-                onClick={async () => {
-                  try {
-                    setOrden(await cerrarConFaltante.mutateAsync(motivoFaltante.trim()));
-                    setCerrandoConFaltante(false);
-                  } catch {
-                    // El rechazo se muestra arriba.
-                  }
-                }}
-              >
-                {cerrarConFaltante.isPending ? 'Cerrando…' : 'Cerrar la orden'}
-              </button>
-            </div>
-          </div>
+          <CerrarConFaltante
+            motivo={motivoFaltante}
+            onMotivo={setMotivoFaltante}
+            cerrando={cerrarConFaltante.isPending}
+            onCancelar={() => setCerrandoConFaltante(false)}
+            onConfirmar={async () => {
+              try {
+                setOrden(await cerrarConFaltante.mutateAsync(motivoFaltante.trim()));
+                setCerrandoConFaltante(false);
+              } catch {
+                // El rechazo se muestra arriba.
+              }
+            }}
+          />
         )}
 
         {/* ── Pestañas ── */}
         {!mostrarRecepcion && !cerrandoConFaltante && (
-          <>
-            {pestanas.length > 1 && (
-              <div className="pestanas-equipo" role="tablist" aria-label="Secciones de la orden">
-                {pestanas.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={pestana === p.id}
-                    className={pestana === p.id ? 'pestana-equipo activa' : 'pestana-equipo'}
-                    onClick={() => setPestana(p.id)}
-                  >
-                    {p.titulo}
-                    {p.cuenta ? <span className="contador-pestana">{p.cuenta}</span> : null}
-                  </button>
-                ))}
-              </div>
+          <Pestanas
+            etiqueta="Secciones de la orden"
+            pestanas={pestanas}
+            elegida={pestana}
+            onCambio={setPestana}
+          >
+            {pestana === 'detalle' && (
+              <>
+                <RenglonesOrden
+                  orden={orden}
+                  mostrarRecibido={mostrarRecibido}
+                  precios={editandoPrecios ? precios : null}
+                  onPrecio={(id, p) => setPrecios((ps) => ({ ...ps, [id]: p }))}
+                  onCerrar={onCerrar}
+                />
+
+                {editandoPrecios && (
+                  <Recuadro>
+                    <Nota>
+                      Solo cambian los precios: las cantidades y los materiales quedan como están
+                      {orden.estado === 'RECIBIDA' ? ', y el stock no se mueve' : ''}. Después
+                      descargá el PDF de nuevo para mandárselo al proveedor.
+                    </Nota>
+                    <Acciones>
+                      <Button variant="outline" onClick={() => setEditandoPrecios(false)}>
+                        Cancelar
+                      </Button>
+                      <Button
+                        disabled={corregir.isPending || preciosCambiados.length === 0}
+                        onClick={guardarPrecios}
+                      >
+                        {corregir.isPending ? 'Guardando…' : 'Guardar precios'}
+                      </Button>
+                    </Acciones>
+                  </Recuadro>
+                )}
+
+                {orden.observaciones && (
+                  <TextoCon nombre="Observaciones">{orden.observaciones}</TextoCon>
+                )}
+              </>
             )}
 
-            <div role="tabpanel" className="detalle-oc-panel">
-              {pestana === 'detalle' && (
-                <>
-                  <div className="tabla-scroll tabla-cards-contenedor">
-                    <table className="tabla tabla-cards">
-                      <thead>
-                        <tr>
-                          <th>Material</th>
-                          <th>Cantidad</th>
-                          {mostrarRecibido && <th>Recibido</th>}
-                          <th>P. unitario</th>
-                          <th>Subtotal</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {orden.renglones.map((r) => (
-                          <tr key={r.id}>
-                            <td data-etiqueta="Material">
-                              {nombreDelRenglon(r) ?? '—'}
-                              {r.equipoItTipoNombre && (
-                                <span className="texto-suave"> ({r.equipoItTipoNombre})</span>
-                              )}
-                              {/* Las PCs que llegaron con esta compra: quien ve
-                                  Informática va directo a la ficha. */}
-                              {r.equiposItGenerados && r.equiposItGenerados.length > 0 && (
-                                <ul className="texto-chico lista-simple">
-                                  {r.equiposItGenerados.map((e) => (
-                                    <li key={e.id}>
-                                      {puede(P.IT_VER) ? (
-                                        <Link to={`/equipos-it?equipo=${e.id}`} onClick={onCerrar}>
-                                          {e.nombre}
-                                        </Link>
-                                      ) : (
-                                        e.nombre
-                                      )}
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </td>
-                            <td data-etiqueta="Cantidad">
-                              {formatearNumero(r.cantidad)} {r.unidad ?? ''}
-                            </td>
-                            {mostrarRecibido && (
-                              <td
-                                data-etiqueta="Recibido"
-                                className={r.pendiente > 0 ? 'renglon-falta' : 'renglon-completo'}
-                              >
-                                {formatearNumero(r.cantidadRecibida)} de{' '}
-                                {formatearNumero(r.cantidad)}
-                                {r.pendiente > 0 ? (
-                                  ` · falta ${formatearNumero(r.pendiente)}`
-                                ) : (
-                                  <Check className="icono icono-ok" aria-label="completo" />
-                                )}
-                                {r.cantidadDevuelta > 0 &&
-                                  ` · devuelto ${formatearNumero(r.cantidadDevuelta)}`}
-                              </td>
-                            )}
-                            {editandoPrecios ? (
-                              <>
-                                <td data-etiqueta="P. unitario" className="celda-editable">
-                                  <CampoNumero
-                                    className="w-26"
-                                    step="0.01"
-                                    min="0.01"
-                                    placeholder="Sin precio"
-                                    aria-label={`Precio de ${nombreDelRenglon(r) ?? 'el renglón'}`}
-                                    valor={precios[r.id]}
-                                    onCambio={(p) => setPrecios((ps) => ({ ...ps, [r.id]: p }))}
-                                  />
-                                </td>
-                                <td data-etiqueta="Subtotal">
-                                  {precios[r.id] !== undefined
-                                    ? moneda(r.cantidad * (precios[r.id] as number))
-                                    : '—'}
-                                </td>
-                              </>
-                            ) : (
-                              <>
-                                <td
-                                  data-etiqueta="P. unitario"
-                                  className={
-                                    r.precioUnitario === null ? 'renglon-sin-precio' : undefined
-                                  }
-                                >
-                                  {r.precioUnitario === null
-                                    ? 'Sin precio'
-                                    : moneda(r.precioUnitario)}
-                                </td>
-                                <td data-etiqueta="Subtotal">{moneda(r.subtotal)}</td>
-                              </>
-                            )}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+            {pestana === 'entregas' && <EntregasOrden orden={orden} />}
 
-                  {editandoPrecios && (
-                    <div className="panel">
-                      <p className="texto-suave texto-chico">
-                        Solo cambian los precios: las cantidades y los materiales quedan como están
-                        {orden.estado === 'RECIBIDA' ? ', y el stock no se mueve' : ''}. Después
-                        descargá el PDF de nuevo para mandárselo al proveedor.
-                      </p>
-                      <div className="acciones">
-                        <button className="btn" onClick={() => setEditandoPrecios(false)}>
-                          Cancelar
-                        </button>
-                        <button
-                          className="btn btn-primario"
-                          disabled={corregir.isPending || preciosCambiados.length === 0}
-                          onClick={guardarPrecios}
-                        >
-                          {corregir.isPending ? 'Guardando…' : 'Guardar precios'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
+            {pestana === 'devoluciones' && <DevolucionesOrden orden={orden} />}
 
-                  {orden.observaciones && (
-                    <p className="detalle-oc-observaciones">
-                      <span className="texto-suave texto-chico">Observaciones · </span>
-                      {orden.observaciones}
-                    </p>
-                  )}
-                </>
-              )}
+            {/* El papel del remito o la factura: se carga desde que la orden
+                salió, a veces antes de terminar de contar la mercadería. */}
+            {pestana === 'comprobantes' && <ComprobantesOrden ordenId={orden.id} />}
 
-              {pestana === 'entregas' && (
-                <ul className="entregas-lista">
-                  {recepciones.map((e) => (
-                    <li key={e.id}>
-                      <strong>{formatearFecha(e.fecha)}</strong>
-                      {e.remito ? ` · Remito ${e.remito}` : ''}
-                      {e.factura ? ` · Factura ${e.factura}` : ''}
-                      {e.recibidaPorNombre ? ` · recibió ${e.recibidaPorNombre}` : ''}
-                      <div className="texto-suave texto-chico">
-                        {e.renglones
-                          .map((x) => {
-                            const renglon = orden.renglones.find((r) => r.id === x.renglonId);
-                            return `${formatearNumero(x.cantidad)} ${renglon?.unidad ?? ''} ${
-                              renglon ? (nombreDelRenglon(renglon) ?? '') : ''
-                            }`.trim();
-                          })
-                          .join(' · ')}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {pestana === 'devoluciones' && (
-                <ul className="entregas-lista">
-                  {devoluciones.map((d) => (
-                    <li key={d.id}>
-                      <strong>{formatearFecha(d.fecha)}</strong>
-                      {d.notaCredito ? ` · Nota de crédito ${d.notaCredito}` : ''}
-                      {d.monto !== null ? ` · ${moneda(d.monto)} sin IVA` : ''}
-                      {d.registradaPorNombre ? ` · ${d.registradaPorNombre}` : ''}
-                      {d.motivo && <div className="texto-chico">{d.motivo}</div>}
-                      <div className="texto-suave texto-chico">
-                        {d.renglones
-                          .map((x) => {
-                            const renglon = orden.renglones.find((r) => r.id === x.renglonId);
-                            const que = `${formatearNumero(x.cantidad)} ${renglon?.unidad ?? ''} ${
-                              renglon ? (nombreDelRenglon(renglon) ?? '') : ''
-                            }`.trim();
-                            return x.salioDelPanol ? que : `${que} (no salió del pañol)`;
-                          })
-                          .join(' · ')}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {/* El papel del remito o la factura: se carga desde que la orden
-                  salió, a veces antes de terminar de contar la mercadería. */}
-              {pestana === 'comprobantes' && <ComprobantesOrden ordenId={orden.id} />}
-
-              {pestana === 'envios' &&
-                (envios.data && envios.data.length > 0 ? (
-                  <ul className="lista-envios">
-                    {envios.data.map((e) => (
-                      <li key={e.id}>
-                        <span>
-                          {e.via === 'CORREO' ? (
-                            <Mail className="icono" aria-hidden />
-                          ) : (
-                            <MessageCircle className="icono" aria-hidden />
-                          )}{' '}
-                          {e.esReclamo ? 'Reclamo · ' : ''}
-                          {e.destinatarios}
-                          {!e.automatico && <span className="texto-suave"> (a mano)</span>}
-                        </span>
-                        <span className="texto-suave texto-chico">
-                          {formatearFecha(e.enviadoEn)}
-                          {e.usuarioNombre && ` · ${e.usuarioNombre}`}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="texto-suave">Todavía no se le mandó al proveedor.</p>
-                ))}
-            </div>
-          </>
+            {pestana === 'envios' &&
+              (envios.data && envios.data.length > 0 ? (
+                <ListaEnvios envios={envios.data} />
+              ) : (
+                <Nota>Todavía no se le mandó al proveedor.</Nota>
+              ))}
+          </Pestanas>
         )}
-      </div>
+      </CuerpoVentana>
 
       {reclamando && <ReclamarFaltante orden={orden} onCerrar={() => setReclamando(false)} />}
     </Modal>
+  );
+}
+
+/** Lo que se acaba de hacer salió bien. */
+function Hecho({ children }: { children: ReactNode }) {
+  return (
+    <Alert variant="exito" role="status">
+      <Check aria-hidden />
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
   );
 }

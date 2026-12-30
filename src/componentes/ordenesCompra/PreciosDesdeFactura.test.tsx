@@ -128,7 +128,7 @@ describe('PreciosDesdeFactura', () => {
     const sugerir = apiRequestMock.mock.calls.find(([r]) => r.endsWith('/factura/sugerencias'))!;
     expect(sugerir[1].body).toMatchObject({ letra: 'B' });
     const casillas = screen.getAllByRole('checkbox', { name: 'Cargar' });
-    expect(casillas.map((c) => (c as HTMLInputElement).checked)).toEqual([true, false]);
+    expect(casillas.map((c) => c.getAttribute('aria-checked') === 'true')).toEqual([true, false]);
     expect(screen.getByText('Seguro')).toBeInTheDocument();
     expect(screen.getByText('Dudoso')).toBeInTheDocument();
   });

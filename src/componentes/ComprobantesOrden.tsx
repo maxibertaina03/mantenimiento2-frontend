@@ -1,5 +1,5 @@
 import { FileText, Images, Paperclip } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   TIPOS_COMPROBANTE,
   useAdjuntarComprobante,
@@ -13,7 +13,14 @@ import { EXTENSIONES, esAceptado, leerComprobante } from '@/lib/leerComprobante'
 import { formatearFecha } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
 import { confirmar } from '@/lib/confirmar';
+import { BotonArchivo } from './BotonArchivo';
+import { Acciones, Nota } from './Campos';
+import { Lista, Renglon } from './Datos';
 import { Cargando, MensajeError } from './Estados';
+import { TituloSeccion } from './Pagina';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 
 const pesa = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -34,15 +41,13 @@ export function ComprobantesOrden({ ordenId }: { ordenId: string }) {
   const borrar = useBorrarComprobante(ordenId);
   const enlace = useEnlaceComprobante();
 
-  const entrada = useRef<HTMLInputElement>(null);
   const [tipo, setTipo] = useState<TipoComprobante>('REMITO');
   const [aviso, setAviso] = useState<string | null>(null);
   const [preparando, setPreparando] = useState(false);
 
   const comprobantes = data ?? [];
 
-  const alElegir = async (archivo: File | undefined) => {
-    if (!archivo) return;
+  const alElegir = async (archivo: File) => {
     setAviso(null);
 
     if (!esAceptado(archivo)) {
@@ -62,9 +67,6 @@ export function ComprobantesOrden({ ordenId }: { ordenId: string }) {
       setAviso(e instanceof Error ? e.message : 'No se pudo subir el archivo.');
     } finally {
       setPreparando(false);
-      // Sin esto, elegir dos veces el mismo archivo no dispara el evento y
-      // parece que el botón dejó de andar.
-      if (entrada.current) entrada.current.value = '';
     }
   };
 
@@ -92,88 +94,90 @@ export function ComprobantesOrden({ ordenId }: { ordenId: string }) {
 
   return (
     <>
-      <h3 className="subtitulo-form">Comprobantes adjuntos</h3>
+      <TituloSeccion>Comprobantes adjuntos</TituloSeccion>
 
       {isLoading && <Cargando />}
       {error && <MensajeError error={error} />}
 
-      {comprobantes.length === 0 && !isLoading && (
-        <p className="texto-suave texto-chico">
+      {comprobantes.length === 0 && !isLoading && !error && (
+        <Nota>
           Todavía no hay ningún remito ni factura adjunto.
           {puedeAdjuntar ? ' Sacale una foto o subí el PDF.' : ''}
-        </p>
+        </Nota>
       )}
 
       {comprobantes.length > 0 && (
-        <ul className="lista-catalogo">
-          {comprobantes.map((c) => (
-            <li key={c.id}>
-              <span>
-                {c.esImagen ? <Images className="icono" aria-hidden /> : <FileText className="icono" aria-hidden />} <strong>{c.nombre}</strong>
-                <div className="texto-suave texto-chico">
-                  {TIPOS_COMPROBANTE.find((t) => t.valor === c.tipo)?.etiqueta ?? c.tipo} ·{' '}
-                  {pesa(c.tamanoBytes)} · {formatearFecha(c.subidoEn)}
-                  {c.subidoPor ? ` · ${c.subidoPor}` : ''}
-                </div>
-              </span>
-              <span className="acciones-catalogo">
-                <button
-                  className="btn btn-sm"
-                  onClick={() => abrir(c)}
-                  disabled={enlace.isPending}
-                >
-                  {enlace.isPending ? 'Abriendo…' : 'Ver'}
-                </button>
-                {puedeAdjuntar && (
-                  <button className="btn btn-sm" onClick={() => quitar(c)} disabled={borrar.isPending}>
-                    Borrar
-                  </button>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <Lista>
+          {comprobantes.map((c) => {
+            const Icono = c.esImagen ? Images : FileText;
+            return (
+              <Renglon key={c.id} className="max-sm:flex-wrap max-sm:gap-2">
+                <span className="flex min-w-0 items-start gap-2 max-sm:basis-full">
+                  <Icono className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <span className="min-w-0 wrap-anywhere">
+                    <strong>{c.nombre}</strong>
+                    <span className="block text-muted-foreground">
+                      {TIPOS_COMPROBANTE.find((t) => t.valor === c.tipo)?.etiqueta ?? c.tipo} ·{' '}
+                      {pesa(c.tamanoBytes)} · {formatearFecha(c.subidoEn)}
+                      {c.subidoPor ? ` · ${c.subidoPor}` : ''}
+                    </span>
+                  </span>
+                </span>
+                <Acciones className="shrink-0 max-sm:w-full">
+                  <Button variant="outline" onClick={() => abrir(c)} disabled={enlace.isPending}>
+                    {enlace.isPending ? 'Abriendo…' : 'Ver'}
+                  </Button>
+                  {puedeAdjuntar && (
+                    <Button
+                      variant="outline"
+                      onClick={() => quitar(c)}
+                      disabled={borrar.isPending}
+                    >
+                      Borrar
+                    </Button>
+                  )}
+                </Acciones>
+              </Renglon>
+            );
+          })}
+        </Lista>
       )}
 
       {puedeAdjuntar && (
-        <div className="alta-rapida" style={{ marginTop: '0.6rem' }}>
-          <select
-            value={tipo}
-            onChange={(e) => setTipo(e.target.value as TipoComprobante)}
-            aria-label="Tipo de comprobante"
-          >
-            {TIPOS_COMPROBANTE.map((t) => (
-              <option key={t.valor} value={t.valor}>
-                {t.etiqueta}
-              </option>
-            ))}
-          </select>
-          <input
-            ref={entrada}
-            type="file"
-            accept=".pdf,image/*"
-            style={{ display: 'none' }}
-            onChange={(e) => alElegir(e.target.files?.[0])}
-          />
-          <button
-            className="btn"
-            onClick={() => entrada.current?.click()}
-            disabled={preparando || adjuntar.isPending}
-          >
-            <Paperclip className="icono" aria-hidden />
-            {preparando || adjuntar.isPending ? 'Subiendo…' : 'Adjuntar archivo'}
-          </button>
-        </div>
+        <>
+          <div className="flex flex-wrap gap-2">
+            <NativeSelect
+              value={tipo}
+              onChange={(e) => setTipo(e.target.value as TipoComprobante)}
+              aria-label="Tipo de comprobante"
+            >
+              {TIPOS_COMPROBANTE.map((t) => (
+                <NativeSelectOption key={t.valor} value={t.valor}>
+                  {t.etiqueta}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <BotonArchivo
+              accept=".pdf,image/*"
+              disabled={preparando || adjuntar.isPending}
+              onElegir={(archivo) => void alElegir(archivo)}
+            >
+              <Paperclip aria-hidden />
+              {preparando || adjuntar.isPending ? 'Subiendo…' : 'Adjuntar archivo'}
+            </BotonArchivo>
+          </div>
+          <Nota>
+            PDF o foto, hasta 10 MB. Las fotos se achican solas antes de subirlas, con la
+            resolución suficiente para leer los números.
+          </Nota>
+        </>
       )}
 
-      {puedeAdjuntar && (
-        <p className="texto-suave texto-chico">
-          PDF o foto, hasta 10 MB. Las fotos se achican solas antes de subirlas, con la
-          resolución suficiente para leer los números.
-        </p>
+      {aviso && (
+        <Alert variant="aviso">
+          <AlertDescription>{aviso}</AlertDescription>
+        </Alert>
       )}
-
-      {aviso && <div className="alerta alerta-aviso">{aviso}</div>}
       {adjuntar.error && <MensajeError error={adjuntar.error} />}
       {borrar.error && <MensajeError error={borrar.error} />}
     </>

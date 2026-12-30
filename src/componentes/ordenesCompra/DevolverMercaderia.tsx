@@ -2,14 +2,28 @@ import { ScanText, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { useAdjuntarComprobante } from '@/api/comprobantes';
 import { useDevolverOrden, useSugerirDesdeFactura } from '@/api/ordenesCompra';
+import { BotonArchivo } from '@/componentes/BotonArchivo';
 import { CampoNumero } from '@/componentes/CampoNumero';
+import {
+  Acciones,
+  Campo,
+  Casilla,
+  GrillaCampos,
+  Nota,
+  Recuadro,
+} from '@/componentes/Campos';
 import { MensajeError } from '@/componentes/Estados';
+import { TituloSeccion } from '@/componentes/Pagina';
+import { Alert, AlertDescription } from '@/componentes/ui/alert';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
 import { aNeto, interpretarFactura } from '@/lib/factura/interpretarFactura';
 import { formatearNumero } from '@/lib/formato';
 import { esAceptado, leerComprobante } from '@/lib/leerComprobante';
 import { P, usePuede } from '@/lib/permisos';
 import { nombreDelRenglon, type OrdenCompra } from '@/tipos/ordenCompra';
 import { moneda } from './formato';
+import { ListaRevision, RenglonRevision } from './RenglonRevision';
 
 interface Fila {
   cantidad: number | undefined;
@@ -173,105 +187,104 @@ export function DevolverMercaderia({
 
   if (devolvibles.length === 0) {
     return (
-      <div className="panel">
-        <p className="texto-suave">
-          No queda nada para devolver: todo lo que llegó ya volvió al proveedor.
-        </p>
-        <div className="acciones">
-          <button type="button" className="btn" onClick={onCancelar}>
+      <Recuadro>
+        <Nota>No queda nada para devolver: todo lo que llegó ya volvió al proveedor.</Nota>
+        <Acciones>
+          <Button variant="outline" onClick={onCancelar}>
             Volver
-          </button>
-        </div>
-      </div>
+          </Button>
+        </Acciones>
+      </Recuadro>
     );
   }
 
   return (
-    <div className="panel">
-      <h3 className="subtitulo-form">
-        <Undo2 className="icono" aria-hidden /> Devolver al proveedor
-      </h3>
-      <p className="texto-suave texto-chico">
+    <Recuadro>
+      <TituloSeccion>Devolver al proveedor</TituloSeccion>
+      <Nota>
         Lo que se devuelve sale del pañol. Si algo ya se usó y no está en el estante, desmarcá «Sale
         del pañol» en ese renglón.
-      </p>
+      </Nota>
 
-      <div className="grilla-campos">
-        <label>
-          Fecha
-          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-        </label>
-        <label>
-          Nº de nota de crédito
-          <input
-            value={notaCredito}
-            onChange={(e) => setNotaCredito(e.target.value)}
-            placeholder="00008-00000828"
-          />
-        </label>
-        <label>
-          Motivo
-          <input
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            placeholder="No era el modelo, vino fallado…"
-          />
-        </label>
-      </div>
+      <GrillaCampos>
+        <Campo etiqueta="Fecha">
+          {(p) => (
+            <Input {...p} type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          )}
+        </Campo>
+        <Campo etiqueta="Nº de nota de crédito">
+          {(p) => (
+            <Input
+              {...p}
+              value={notaCredito}
+              onChange={(e) => setNotaCredito(e.target.value)}
+              placeholder="00008-00000828"
+            />
+          )}
+        </Campo>
+        <Campo etiqueta="Motivo">
+          {(p) => (
+            <Input
+              {...p}
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              placeholder="No era el modelo, vino fallado…"
+            />
+          )}
+        </Campo>
+      </GrillaCampos>
 
-      <div className="fila-acciones">
-        <label className="btn btn-sm">
-          <ScanText className="icono" aria-hidden />
+      <div className="flex flex-wrap gap-2">
+        <BotonArchivo
+          accept=".pdf,image/*"
+          disabled={leyendo !== null || !puede(P.ORDENES_EDITAR)}
+          onElegir={(archivo) => void leerNotaDeCredito(archivo)}
+        >
+          <ScanText aria-hidden />
           {leyendo ?? 'Leer la nota de crédito (PDF o foto)'}
-          <input
-            type="file"
-            accept=".pdf,image/*"
-            hidden
-            disabled={leyendo !== null || !puede(P.ORDENES_EDITAR)}
-            onChange={(e) => {
-              const archivo = e.target.files?.[0];
-              e.target.value = '';
-              if (archivo) void leerNotaDeCredito(archivo);
-            }}
-          />
-        </label>
-        <button type="button" className="btn btn-sm btn-fantasma" onClick={devolverTodo}>
+        </BotonArchivo>
+        <Button variant="ghost" className="max-sm:h-11" onClick={devolverTodo}>
           Devolver todo
-        </button>
+        </Button>
       </div>
-      {avisoLectura && <div className="alerta alerta-aviso texto-chico">{avisoLectura}</div>}
+      {avisoLectura && (
+        <Alert variant="aviso" role="status">
+          <AlertDescription>{avisoLectura}</AlertDescription>
+        </Alert>
+      )}
 
-      <ul className="revision-factura">
+      <ListaRevision>
         {devolvibles.map((r) => {
           const f = filas[r.id];
           return (
-            <li
+            <RenglonRevision
               key={r.id}
-              className={`revision-renglon${(f.cantidad ?? 0) > 0 ? ' incluido' : ''}`}
-            >
-              <div className="revision-nuestro">
-                <strong>{nombreDelRenglon(r)}</strong>
-                <span className="texto-suave texto-chico">
+              incluido={(f.cantidad ?? 0) > 0}
+              titulo={nombreDelRenglon(r)}
+              detalle={
+                <>
                   Llegó {formatearNumero(r.cantidadRecibida)} {r.unidad ?? ''}
                   {r.cantidadDevuelta > 0 &&
                     ` · ya devuelto ${formatearNumero(r.cantidadDevuelta)}`}
-                </span>
-              </div>
-              <label className="revision-item">
-                <span className="texto-suave texto-chico">
+                </>
+              }
+            >
+              <div className="flex min-w-0 flex-col gap-1.5 self-start">
+                <span className="text-xs text-muted-foreground">
                   Cantidad a devolver (hasta {formatearNumero(maximo(r.id))})
                 </span>
                 <CampoNumero
                   aria-label={`Cantidad a devolver de ${nombreDelRenglon(r)}`}
+                  aria-invalid={(f.cantidad ?? 0) > maximo(r.id) + 0.0005 || undefined}
                   valor={f.cantidad}
                   onCambio={(cantidad) => cambiar(r.id, { cantidad })}
                   min={0}
                   max={maximo(r.id)}
                   step="any"
                 />
-              </label>
-              <div className="revision-precio">
-                <span className="texto-suave texto-chico">Precio sin IVA</span>
+              </div>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <span className="text-xs text-muted-foreground">Precio sin IVA</span>
                 <CampoNumero
                   aria-label={`Precio de ${nombreDelRenglon(r)} en la nota de crédito`}
                   valor={f.precio}
@@ -279,47 +292,46 @@ export function DevolverMercaderia({
                   min={0}
                   step="0.01"
                 />
-                <label className="casilla">
-                  <input
-                    type="checkbox"
-                    checked={f.moverStock}
-                    onChange={(e) => cambiar(r.id, { moverStock: e.target.checked })}
-                  />
-                  Sale del pañol
-                </label>
+                <Casilla
+                  etiqueta="Sale del pañol"
+                  marcada={f.moverStock}
+                  onCambio={(moverStock) => cambiar(r.id, { moverStock })}
+                />
               </div>
-            </li>
+            </RenglonRevision>
           );
         })}
-      </ul>
+      </ListaRevision>
 
       {excedido && (
-        <div className="alerta alerta-aviso texto-chico">
-          De «{nombreDelRenglon(excedido)}» se pueden devolver hasta{' '}
-          {formatearNumero(maximo(excedido.id))}.
-        </div>
+        <Alert variant="aviso">
+          <AlertDescription>
+            De «{nombreDelRenglon(excedido)}» se pueden devolver hasta{' '}
+            {formatearNumero(maximo(excedido.id))}.
+          </AlertDescription>
+        </Alert>
       )}
       {devolver.error && <MensajeError error={devolver.error} />}
 
-      <div className="acciones">
-        <span className="texto-suave texto-chico">
-          {elegidos.length > 0 && monto > 0 && `Acredita ${moneda(monto)} sin IVA`}
-        </span>
-        <button type="button" className="btn" onClick={onCancelar}>
+      <Acciones>
+        {elegidos.length > 0 && monto > 0 && (
+          <span className="text-sm text-muted-foreground max-sm:basis-full sm:mr-auto">
+            Acredita {moneda(monto)} sin IVA
+          </span>
+        )}
+        <Button variant="outline" onClick={onCancelar}>
           Cancelar
-        </button>
-        <button
-          type="button"
-          className="btn btn-primario"
+        </Button>
+        <Button
           disabled={elegidos.length === 0 || Boolean(excedido) || devolver.isPending}
           onClick={() => void confirmar()}
         >
-          <Undo2 className="icono" aria-hidden />
+          <Undo2 aria-hidden />
           {devolver.isPending
             ? 'Guardando…'
             : `Devolver ${elegidos.length === 1 ? '1 renglón' : `${elegidos.length} renglones`}`}
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Acciones>
+    </Recuadro>
   );
 }

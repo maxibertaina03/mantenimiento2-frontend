@@ -1,4 +1,4 @@
-import { Mail, MessageCircle, Printer } from 'lucide-react';
+import { Check, Mail, MessageCircle, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -11,10 +11,15 @@ import {
 import { ApiError } from '@/lib/apiClient';
 import { aNumeroWhatsapp, enlaceCorreo, enlaceWhatsapp, esEmailValido } from '@/lib/envioOrden';
 import { descargarPdfOrdenCompra, pdfOrdenComoBase64 } from '@/lib/pdfOrdenCompra';
-import { formatearFecha } from '@/lib/formato';
+import { Acciones, AccionesVentana, CuerpoVentana, Nota } from './Campos';
 import { ContactoProveedor } from './ContactoProveedor';
+import { Dato, Datos } from './Datos';
 import { MensajeError } from './Estados';
+import { ListaEnvios } from './ListaEnvios';
 import { Modal } from './Modal';
+import { TituloSeccion } from './Pagina';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button, buttonVariants } from './ui/button';
 import type { OrdenCompra } from '@/tipos/ordenCompra';
 
 /**
@@ -88,35 +93,26 @@ export function EnviarOrden({ orden, onCerrar }: { orden: OrdenCompra; onCerrar:
 
   return (
     <Modal titulo={`Enviar ${orden.numero}`} abierto onCerrar={onCerrar}>
-      <div className="formulario-modal">
+      <CuerpoVentana>
         {enviado ? (
-          <div className="alerta alerta-exito">
-            <strong>Orden enviada</strong> a {enviado.para.join(', ')}
-            {enviado.copia.length > 0 && <>, con copia a {enviado.copia.join(', ')}</>}, con el PDF
-            adjunto. La orden quedó <strong>emitida</strong>.
-          </div>
+          <Alert variant="exito" role="status">
+            <Check aria-hidden />
+            <AlertDescription>
+              <strong>Orden enviada</strong> a {enviado.para.join(', ')}
+              {enviado.copia.length > 0 && <>, con copia a {enviado.copia.join(', ')}</>}, con el
+              PDF adjunto. La orden quedó <strong>emitida</strong>.
+            </AlertDescription>
+          </Alert>
         ) : (
           <>
-            <div className="grilla-datos">
-              <div className="dato">
-                <span className="texto-suave texto-chico">Proveedor</span>
-                <span>{orden.proveedorNombre ?? '—'}</span>
-              </div>
-              <div className="dato">
-                <span className="texto-suave texto-chico">Correo del proveedor</span>
-                <span>{tieneEmail ? orden.proveedorEmail : 'Sin correo cargado'}</span>
-              </div>
-              <div className="dato">
-                <span className="texto-suave texto-chico">Teléfono</span>
-                <span>{orden.proveedorTelefono || 'Sin teléfono cargado'}</span>
-              </div>
-              {config?.mailAdministracion && (
-                <div className="dato">
-                  <span className="texto-suave texto-chico">Copia interna</span>
-                  <span>{config.mailAdministracion}</span>
-                </div>
-              )}
-            </div>
+            <Datos enColumna>
+              <Dato etiqueta="Proveedor">{orden.proveedorNombre ?? '—'}</Dato>
+              <Dato etiqueta="Correo del proveedor">
+                {tieneEmail ? orden.proveedorEmail : 'Sin correo cargado'}
+              </Dato>
+              <Dato etiqueta="Teléfono">{orden.proveedorTelefono || 'Sin teléfono cargado'}</Dato>
+              <Dato etiqueta="Copia interna">{config?.mailAdministracion}</Dato>
+            </Datos>
 
             <ContactoProveedor
               proveedorId={orden.proveedorId}
@@ -130,47 +126,36 @@ export function EnviarOrden({ orden, onCerrar }: { orden: OrdenCompra; onCerrar:
 
         {envios && envios.length > 0 && (
           <>
-            <h3 className="subtitulo-form">Ya se mandó</h3>
-            <ul className="lista-envios">
-              {envios.map((e) => (
-                <li key={e.id}>
-                  <span>
-                    {e.via === 'CORREO' ? <Mail className="icono" aria-hidden /> : <MessageCircle className="icono" aria-hidden />} {e.destinatarios}
-                    {!e.automatico && <span className="texto-suave"> (a mano)</span>}
-                  </span>
-                  <span className="texto-suave texto-chico">
-                    {formatearFecha(e.enviadoEn)}
-                    {e.usuarioNombre && ` · ${e.usuarioNombre}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <TituloSeccion>Ya se mandó</TituloSeccion>
+            <ListaEnvios envios={envios} />
           </>
         )}
 
         {!enviado && (
           <>
-            <h3 className="subtitulo-form">Correo</h3>
+            <TituloSeccion>Correo</TituloSeccion>
             {sinSmtp ? (
               <>
-                <div className="alerta alerta-aviso">
-                  El envío automático no está configurado en el servidor. Podés mandarla desde tu
-                  correo, pero <strong>acordate de adjuntar el PDF</strong>.
-                </div>
-                <div className="acciones-envio">
-                  <a className="btn btn-primario" href={urlCorreoManual}>
-                    <Mail className="icono" aria-hidden />
+                <Alert variant="aviso">
+                  <AlertDescription>
+                    El envío automático no está configurado en el servidor. Podés mandarla desde tu
+                    correo, pero <strong>acordate de adjuntar el PDF</strong>.
+                  </AlertDescription>
+                </Alert>
+                <Acciones className="justify-start">
+                  <a data-slot="button" className={buttonVariants()} href={urlCorreoManual}>
+                    <Mail aria-hidden />
                     Abrir mi correo
                   </a>
-                  <button className="btn" onClick={() => descargarPdfOrdenCompra(orden)}>
-                    <Printer className="icono" aria-hidden />
+                  <Button variant="outline" onClick={() => descargarPdfOrdenCompra(orden)}>
+                    <Printer aria-hidden />
                     Descargar el PDF
-                  </button>
-                </div>
+                  </Button>
+                </Acciones>
               </>
             ) : (
               <>
-                <p className="texto-suave texto-chico">
+                <Nota>
                   {tieneEmail ? (
                     <>
                       Sale desde el sistema con el PDF adjunto a{' '}
@@ -189,80 +174,80 @@ export function EnviarOrden({ orden, onCerrar }: { orden: OrdenCompra; onCerrar:
                       dónde mandarla. Cargáselo arriba, o mandásela por WhatsApp.
                     </>
                   )}
-                </p>
-                <div className="acciones-envio">
-                  <button
-                    className="btn btn-primario"
+                </Nota>
+                <Acciones className="justify-start">
+                  <Button
                     onClick={enviarPorCorreo}
                     disabled={enviar.isPending || !hayDondeMandar}
-                    title={hayDondeMandar ? undefined : 'No hay ninguna dirección a la que mandarla'}
+                    title={
+                      hayDondeMandar ? undefined : 'No hay ninguna dirección a la que mandarla'
+                    }
                   >
-                    <Mail className="icono" aria-hidden />
+                    <Mail aria-hidden />
                     {enviar.isPending ? 'Enviando…' : 'Enviar por correo'}
-                  </button>
-                </div>
+                  </Button>
+                </Acciones>
                 {enviar.error && !sinSmtp && <MensajeError error={enviar.error} />}
               </>
             )}
           </>
         )}
 
-        <h3 className="subtitulo-form">WhatsApp</h3>
-        <p className="texto-suave texto-chico">
+        <TituloSeccion>WhatsApp</TituloSeccion>
+        <Nota>
           Abre el chat con el mensaje escrito. <strong>Tocá enviar y adjuntá el PDF</strong>:
           WhatsApp no permite adjuntar archivos desde el navegador. La orden queda registrada como
           enviada apenas se abre el chat.
-        </p>
+        </Nota>
 
-        <div className="acciones-envio">
+        <Acciones className="justify-start">
           {urlWhatsapp && numeroProveedor ? (
-            <button
-              className="btn btn-primario"
+            <Button
               onClick={() => abrirWhatsapp(urlWhatsapp, numeroProveedor)}
               disabled={registrarWhatsapp.isPending}
             >
-              <MessageCircle className="icono" aria-hidden />
+              <MessageCircle aria-hidden />
               Al proveedor
-            </button>
+            </Button>
           ) : (
-            <button className="btn" disabled title="El proveedor no tiene teléfono cargado">
-              <MessageCircle className="icono" aria-hidden />
+            <Button variant="outline" disabled title="El proveedor no tiene teléfono cargado">
+              <MessageCircle aria-hidden />
               Al proveedor
-            </button>
+            </Button>
           )}
 
           {urlWhatsappAdmin && numeroAdmin && (
-            <button
-              className="btn"
+            <Button
+              variant="outline"
               onClick={() => abrirWhatsapp(urlWhatsappAdmin, numeroAdmin)}
               disabled={registrarWhatsapp.isPending}
             >
-              <MessageCircle className="icono" aria-hidden />
+              <MessageCircle aria-hidden />
               A administración
-            </button>
+            </Button>
           )}
 
-          <button className="btn" onClick={() => descargarPdfOrdenCompra(orden)}>
-            <Printer className="icono" aria-hidden />
+          <Button variant="outline" onClick={() => descargarPdfOrdenCompra(orden)}>
+            <Printer aria-hidden />
             Descargar el PDF
-          </button>
-        </div>
+          </Button>
+        </Acciones>
 
         {registrarWhatsapp.error && <MensajeError error={registrarWhatsapp.error} />}
 
         {!urlWhatsapp && orden.proveedorTelefono && (
-          <p className="texto-suave texto-chico">
+          <Nota>
             El teléfono cargado («{orden.proveedorTelefono}») no parece un número de celular
             válido, así que no se puede armar el enlace de WhatsApp.
-          </p>
+          </Nota>
         )}
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             {enviado ? 'Listo' : 'Cerrar'}
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

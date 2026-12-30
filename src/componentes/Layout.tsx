@@ -82,7 +82,7 @@ export function Layout() {
       {/* `contenido` tiene su propio desplazamiento, y ahí adentro nada queda
           pegado abajo: donde hay una barra de guardar, se lo saca. */}
       <main
-        className="contenido has-data-[slot=barra-guardar]:overflow-visible"
+        className="contenido has-data-[slot=barra-guardar]:overflow-visible md:has-data-[slot=comparar-factura]:pb-4"
         inert={menuAbierto}
       >
         {/* Arranque en frio del backend: visible en cualquier pantalla. */}
