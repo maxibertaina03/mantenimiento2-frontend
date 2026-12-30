@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   useActualizarProveedor,
@@ -8,8 +8,33 @@ import {
   type FiltrosProveedores,
 } from '@/api/proveedores';
 import { Cargando, EstadoVacio, MensajeError } from '@/componentes/Estados';
-import { AccionesFila, DatoFicha } from '@/componentes/AccionesFila';
+import { AccionesFila } from '@/componentes/AccionesFila';
+import {
+  AccionesVentana,
+  Campo,
+  CuerpoVentana,
+  GrillaCampos,
+  Nota,
+} from '@/componentes/Campos';
+import { Correo, Dato, Datos } from '@/componentes/Datos';
 import { Modal } from '@/componentes/Modal';
+import {
+  Atajos,
+  CabeceraPagina,
+  CampoBuscar,
+  Paginacion,
+  TituloSeccion,
+} from '@/componentes/Pagina';
+import {
+  Celda,
+  CeldaAcciones,
+  CeldaTitulo,
+  Fila,
+  TablaTarjetas,
+} from '@/componentes/TablaTarjetas';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { Textarea } from '@/componentes/ui/textarea';
 import type { CrearProveedorInput, Proveedor } from '@/tipos/proveedor';
 import { tieneMouse } from '@/lib/dispositivo';
 import { confirmar } from '@/lib/confirmar';
@@ -23,6 +48,17 @@ const FORM_VACIO: CrearProveedorInput = {
   notas: '',
 };
 const LIMITE = 20;
+
+/** Los atajos: clave del filtro, lo que dice y qué muestra. */
+const ATAJOS: [clave: keyof FiltrosProveedores, texto: string, ayuda: string][] = [
+  [
+    'conOrdenesSinPrecio',
+    'Con órdenes sin precio',
+    'Tienen órdenes emitidas o recibidas a las que les falta algún precio',
+  ],
+  ['sinCorreo', 'Sin correo', 'No se les puede mandar la orden por mail'],
+  ['sinTelefono', 'Sin teléfono', 'No se les puede mandar la orden por WhatsApp'],
+];
 
 export function ProveedoresPage() {
   const [buscar, setBuscar] = useState('');
@@ -48,6 +84,7 @@ export function ProveedoresPage() {
     setAtajos((a) => ({ ...a, [clave]: !a[clave] }));
     setPagina(1);
   };
+  const hayAtajos = Object.values(atajos).some(Boolean);
   const eliminar = useEliminarProveedor();
   const [edicion, setEdicion] = useState<Proveedor | null>(null);
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -76,124 +113,75 @@ export function ProveedoresPage() {
 
   return (
     <>
-      <div className="cabecera-pagina">
-        <h1>Proveedores</h1>
-        <button className="btn btn-primario" onClick={abrirNuevo}>
-          <Plus className="icono" aria-hidden />
+      <CabeceraPagina titulo="Proveedores">
+        <Button onClick={abrirNuevo}>
+          <Plus aria-hidden />
           Nuevo proveedor
-        </button>
-      </div>
+        </Button>
+      </CabeceraPagina>
 
-      <div className="buscador">
-        <input
-          type="search"
-          inputMode="search"
-          placeholder="Buscar proveedor por nombre o CUIT…"
-          value={buscar}
-          onChange={(e) => setBuscar(e.target.value)}
-          // Solo con mouse: en el celular abriría el teclado apenas se entra.
-          autoFocus={tieneMouse()}
-        />
-        {isFetching && <span className="texto-suave">buscando…</span>}
-      </div>
+      <CampoBuscar
+        className="mb-3"
+        valor={buscar}
+        onCambio={setBuscar}
+        placeholder="Buscar proveedor por nombre o CUIT…"
+        buscando={isFetching}
+        // Solo con mouse: en el celular abriría el teclado apenas se entra.
+        enfocar={tieneMouse()}
+      />
 
-      <div className="atajos-filtro" role="group" aria-label="Atajos">
-        {(
-          [
-            [
-              'conOrdenesSinPrecio',
-              'Con órdenes sin precio',
-              'Tienen órdenes emitidas o recibidas a las que les falta algún precio',
-            ],
-            ['sinCorreo', 'Sin correo', 'No se les puede mandar la orden por mail'],
-            ['sinTelefono', 'Sin teléfono', 'No se les puede mandar la orden por WhatsApp'],
-          ] as const
-        ).map(([clave, texto, ayuda]) => (
-          <button
-            key={clave}
-            type="button"
-            className={`chip-periodo${atajos[clave] ? ' activo' : ''}`}
-            aria-pressed={Boolean(atajos[clave])}
-            title={ayuda}
-            onClick={() => alternar(clave)}
-          >
-            {texto}
-          </button>
-        ))}
-      </div>
+      <Atajos
+        atajos={ATAJOS.map(([clave, texto, ayuda]) => ({
+          texto,
+          ayuda,
+          activo: Boolean(atajos[clave]),
+          onCambiar: () => alternar(clave),
+        }))}
+      />
 
       {isLoading && <Cargando />}
       {error && <MensajeError error={error} />}
       {eliminar.error && <MensajeError error={eliminar.error} />}
 
-      {data && (
-        <div className="tabla-scroll tabla-cards-contenedor">
-          <table className="tabla tabla-cards">
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>CUIT</th>
-                <th>Email</th>
-                <th>Teléfono</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.datos.map((p) => (
-                <tr key={p.id} className="fila-clickeable" onClick={() => setDetalle(p)}>
-                  <td data-etiqueta="Nombre">{p.nombre}</td>
-                  <td data-etiqueta="CUIT">{p.cuit ?? '—'}</td>
-                  <td data-etiqueta="Email">{p.email ?? '—'}</td>
-                  <td data-etiqueta="Teléfono">{p.telefono ?? '—'}</td>
-                  {/* stopPropagation: los botones no deben abrir la ficha. */}
-                  <td className="celda-acciones" onClick={(e) => e.stopPropagation()}>
-                    <AccionesFila
-                      descripcion={p.nombre}
-                      onVer={() => setDetalle(p)}
-                      onEditar={() => abrirEdicion(p)}
-                      onEliminar={() => borrar(p)}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {data && data.datos.length > 0 && (
+        <TablaTarjetas columnas={['Nombre', 'CUIT', 'Email', 'Teléfono', '']}>
+          {data.datos.map((p) => (
+            <Fila key={p.id} onClick={() => setDetalle(p)}>
+              <CeldaTitulo>{p.nombre}</CeldaTitulo>
+              <Celda etiqueta="CUIT">{p.cuit ?? '—'}</Celda>
+              <Celda etiqueta="Email">{p.email ? <Correo valor={p.email} /> : '—'}</Celda>
+              <Celda etiqueta="Teléfono">{p.telefono ?? '—'}</Celda>
+              {/* stopPropagation: los botones no deben abrir la ficha. */}
+              <CeldaAcciones onClick={(e) => e.stopPropagation()}>
+                <AccionesFila
+                  descripcion={p.nombre}
+                  onVer={() => setDetalle(p)}
+                  onEditar={() => abrirEdicion(p)}
+                  onEliminar={() => borrar(p)}
+                />
+              </CeldaAcciones>
+            </Fila>
+          ))}
+        </TablaTarjetas>
       )}
 
       {data && data.datos.length === 0 && (
         <EstadoVacio>
           {busquedaDebounced
             ? `No se encontraron proveedores para «${busquedaDebounced}».`
-            : 'No hay proveedores cargados todavía.'}
+            : hayAtajos
+              ? 'Ningún proveedor cumple con ese filtro.'
+              : 'No hay proveedores cargados todavía.'}
         </EstadoVacio>
       )}
 
-      {data && data.total > LIMITE && (
-        <div className="acciones" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="texto-suave">{data.total} proveedor(es)</span>
-          <div className="fila-acciones">
-            <button
-              className="btn btn-sm"
-              disabled={pagina <= 1}
-              onClick={() => setPagina((p) => p - 1)}
-            >
-              <ChevronLeft className="icono" aria-hidden />
-              Anterior
-            </button>
-            <span className="texto-suave" style={{ padding: '0 0.5rem' }}>
-              Página {pagina} de {totalPaginas}
-            </span>
-            <button
-              className="btn btn-sm"
-              disabled={pagina >= totalPaginas}
-              onClick={() => setPagina((p) => p + 1)}
-            >
-              Siguiente
-              <ChevronRight className="icono" aria-hidden />
-            </button>
-          </div>
-        </div>
+      {data && (
+        <Paginacion
+          pagina={pagina}
+          paginas={totalPaginas}
+          total={`${data.total} proveedor(es)`}
+          onCambiar={setPagina}
+        />
       )}
 
       <Modal
@@ -202,18 +190,20 @@ export function ProveedoresPage() {
         onCerrar={() => setDetalle(null)}
       >
         {detalle && (
-          <div className="formulario-modal">
-            <div className="grilla-datos">
-              <DatoFicha etiqueta="Nombre" valor={detalle.nombre} />
-              <DatoFicha etiqueta="CUIT" valor={detalle.cuit} />
-              <DatoFicha etiqueta="Email" valor={detalle.email} />
-              <DatoFicha etiqueta="Teléfono" valor={detalle.telefono} />
-              <DatoFicha etiqueta="Dirección" valor={detalle.direccion ?? null} />
-            </div>
+          <CuerpoVentana>
+            <Datos enColumna>
+              <Dato etiqueta="Nombre">{detalle.nombre}</Dato>
+              <Dato etiqueta="CUIT">{detalle.cuit}</Dato>
+              <Dato etiqueta="Email">
+                {detalle.email && <Correo valor={detalle.email} />}
+              </Dato>
+              <Dato etiqueta="Teléfono">{detalle.telefono}</Dato>
+              <Dato etiqueta="Dirección">{detalle.direccion}</Dato>
+            </Datos>
             {detalle.notas && (
               <>
-                <h3 className="subtitulo-form">Notas</h3>
-                <p className="texto-suave">{detalle.notas}</p>
+                <TituloSeccion>Notas</TituloSeccion>
+                <Nota className="whitespace-pre-line">{detalle.notas}</Nota>
               </>
             )}
             {!detalle.cuit &&
@@ -221,13 +211,12 @@ export function ProveedoresPage() {
               !detalle.telefono &&
               !detalle.direccion &&
               !detalle.notas && (
-              <p className="texto-suave">
-                Solo tiene cargado el nombre. Tocá «Editar» para completar los datos.
-              </p>
-            )}
-            <div className="acciones">
-              <button
-                className="btn btn-peligro"
+                <Nota>Solo tiene cargado el nombre. Tocá «Editar» para completar los datos.</Nota>
+              )}
+            <AccionesVentana>
+              <Button
+                variant="destructive"
+                className="sm:mr-auto"
                 onClick={() => {
                   const p = detalle;
                   setDetalle(null);
@@ -235,9 +224,8 @@ export function ProveedoresPage() {
                 }}
               >
                 Eliminar
-              </button>
-              <button
-                className="btn btn-primario"
+              </Button>
+              <Button
                 onClick={() => {
                   const p = detalle;
                   setDetalle(null);
@@ -245,9 +233,9 @@ export function ProveedoresPage() {
                 }}
               >
                 Editar
-              </button>
-            </div>
-          </div>
+              </Button>
+            </AccionesVentana>
+          </CuerpoVentana>
         )}
       </Modal>
 
@@ -306,64 +294,79 @@ function FormularioProveedor({
   };
 
   return (
-    <form onSubmit={enviar}>
+    <CuerpoVentana onEnviar={enviar}>
       {errorMutacion && <MensajeError error={errorMutacion} />}
 
-      <div className="campo">
-        <label>Nombre</label>
-        <input
-          required
-          value={form.nombre}
-          onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-        />
-      </div>
-      <div className="grilla-2">
-        <div className="campo">
-          <label>CUIT</label>
-          <input value={form.cuit} onChange={(e) => setForm({ ...form, cuit: e.target.value })} />
-        </div>
-        <div className="campo">
-          <label>Teléfono</label>
-          <input
-            value={form.telefono}
-            onChange={(e) => setForm({ ...form, telefono: e.target.value })}
+      <Campo etiqueta="Nombre">
+        {(p) => (
+          <Input
+            {...p}
+            required
+            value={form.nombre}
+            onChange={(e) => setForm({ ...form, nombre: e.target.value })}
           />
-        </div>
-      </div>
-      <div className="campo">
-        <label>Email</label>
-        <input
-          type="email"
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-        />
-      </div>
-      <div className="campo">
-        <label>Dirección</label>
-        <input
-          value={form.direccion}
-          maxLength={200}
-          placeholder="Calle, número y localidad"
-          onChange={(e) => setForm({ ...form, direccion: e.target.value })}
-        />
-      </div>
-      <div className="campo">
-        <label>Notas</label>
-        <textarea
-          rows={2}
-          value={form.notas}
-          onChange={(e) => setForm({ ...form, notas: e.target.value })}
-        />
-      </div>
+        )}
+      </Campo>
+      <GrillaCampos>
+        <Campo etiqueta="CUIT">
+          {(p) => (
+            <Input
+              {...p}
+              value={form.cuit}
+              onChange={(e) => setForm({ ...form, cuit: e.target.value })}
+            />
+          )}
+        </Campo>
+        <Campo etiqueta="Teléfono">
+          {(p) => (
+            <Input
+              {...p}
+              value={form.telefono}
+              onChange={(e) => setForm({ ...form, telefono: e.target.value })}
+            />
+          )}
+        </Campo>
+      </GrillaCampos>
+      <Campo etiqueta="Email">
+        {(p) => (
+          <Input
+            {...p}
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+          />
+        )}
+      </Campo>
+      <Campo etiqueta="Dirección">
+        {(p) => (
+          <Input
+            {...p}
+            maxLength={200}
+            placeholder="Calle, número y localidad"
+            value={form.direccion}
+            onChange={(e) => setForm({ ...form, direccion: e.target.value })}
+          />
+        )}
+      </Campo>
+      <Campo etiqueta="Notas">
+        {(p) => (
+          <Textarea
+            {...p}
+            rows={2}
+            value={form.notas}
+            onChange={(e) => setForm({ ...form, notas: e.target.value })}
+          />
+        )}
+      </Campo>
 
-      <div className="acciones">
-        <button type="button" className="btn" onClick={onListo}>
+      <AccionesVentana>
+        <Button variant="outline" onClick={onListo}>
           Cancelar
-        </button>
-        <button type="submit" className="btn btn-primario" disabled={guardando}>
+        </Button>
+        <Button type="submit" disabled={guardando}>
           {guardando ? 'Guardando…' : proveedor ? 'Guardar cambios' : 'Crear proveedor'}
-        </button>
-      </div>
-    </form>
+        </Button>
+      </AccionesVentana>
+    </CuerpoVentana>
   );
 }
