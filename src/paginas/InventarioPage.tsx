@@ -1,20 +1,22 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCategorias } from '@/api/categorias';
 import { useEstanterias } from '@/api/estanterias';
 import { useAbrirToma, useTomas } from '@/api/inventario';
+import { AccionesVentana, Campo, CuerpoVentana, Nota } from '@/componentes/Campos';
 import { Cargando, EstadoVacio, MensajeError } from '@/componentes/Estados';
 import { Modal } from '@/componentes/Modal';
+import { CabeceraPagina } from '@/componentes/Pagina';
+import { Celda, CeldaTitulo, Fila, TablaTarjetas } from '@/componentes/TablaTarjetas';
+import { VARIANTE_ESTADO_TOMA } from '@/componentes/tomaInventario/conteo';
+import { Badge } from '@/componentes/ui/badge';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
 import { formatearFecha } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
-import { alcanceDeToma, ETIQUETA_ESTADO_TOMA, type EstadoToma } from '@/tipos/inventario';
-
-const CLASE_ESTADO: Record<EstadoToma, string> = {
-  ABIERTA: 'badge badge-aviso',
-  CERRADA: 'badge badge-ok',
-  ANULADA: 'badge',
-};
+import { alcanceDeToma, ETIQUETA_ESTADO_TOMA } from '@/tipos/inventario';
 
 /**
  * Las tomas de inventario: contar lo que hay en el pañol y ajustar el stock.
@@ -31,21 +33,17 @@ export function InventarioPage() {
 
   return (
     <>
-      <div className="cabecera-pagina">
-        <div>
-          <h1>Toma de inventario</h1>
-          <p className="texto-suave">
-            Contar lo que hay en el pañol y ajustar el stock a lo contado. Se puede hacer por
-            categoría, por estantería o todo junto.
-          </p>
-        </div>
+      <CabeceraPagina
+        titulo="Toma de inventario"
+        detalle="Contar lo que hay en el pañol y ajustar el stock a lo contado. Se puede hacer por categoría, por estantería o todo junto."
+      >
         {puede(P.INVENTARIO_CONTAR) && (
-          <button className="btn btn-primario" onClick={() => setAbriendo(true)}>
-            <Plus className="icono" aria-hidden />
+          <Button onClick={() => setAbriendo(true)}>
+            <Plus aria-hidden />
             Nueva toma
-          </button>
+          </Button>
         )}
-      </div>
+      </CabeceraPagina>
 
       {isLoading && <Cargando />}
       {error && <MensajeError error={error} />}
@@ -54,45 +52,37 @@ export function InventarioPage() {
       )}
 
       {data && data.length > 0 && (
-        <div className="tabla-scroll tabla-cards-contenedor">
-          <table className="tabla tabla-cards">
-            <thead>
-              <tr>
-                <th>Número</th>
-                <th>Qué se cuenta</th>
-                <th>Avance</th>
-                <th>Abierta</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((t) => (
-                <tr
-                  key={t.id}
-                  className="fila-clickeable"
-                  onClick={() => navegar(`/inventario/${t.id}`)}
+        <TablaTarjetas columnas={['Número', 'Qué se cuenta', 'Avance', 'Abierta', 'Estado']}>
+          {data.map((t) => (
+            <Fila key={t.id} onClick={() => navegar(`/inventario/${t.id}`)}>
+              <CeldaTitulo>
+                <Link
+                  data-slot="numero-toma"
+                  to={`/inventario/${t.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                  <td data-etiqueta="Número">
-                    <strong>{t.numero}</strong>
-                  </td>
-                  <td data-etiqueta="Qué se cuenta">{alcanceDeToma(t)}</td>
-                  <td data-etiqueta="Avance">
-                    {t.contados} de {t.totalRenglones} contados
-                  </td>
-                  <td data-etiqueta="Abierta">
-                    {formatearFecha(t.abiertaEn)}
-                    {t.abiertaPorNombre && (
-                      <div className="texto-suave texto-chico">{t.abiertaPorNombre}</div>
-                    )}
-                  </td>
-                  <td data-etiqueta="Estado">
-                    <span className={CLASE_ESTADO[t.estado]}>{ETIQUETA_ESTADO_TOMA[t.estado]}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  {t.numero}
+                </Link>
+              </CeldaTitulo>
+              <Celda etiqueta="Qué se cuenta">{alcanceDeToma(t)}</Celda>
+              <Celda etiqueta="Avance">
+                {t.contados} de {t.totalRenglones} contados
+              </Celda>
+              <Celda etiqueta="Abierta">
+                {formatearFecha(t.abiertaEn)}
+                {t.abiertaPorNombre && (
+                  <div className="text-xs text-muted-foreground">{t.abiertaPorNombre}</div>
+                )}
+              </Celda>
+              <Celda etiqueta="Estado">
+                <Badge variant={VARIANTE_ESTADO_TOMA[t.estado]}>
+                  {ETIQUETA_ESTADO_TOMA[t.estado]}
+                </Badge>
+              </Celda>
+            </Fila>
+          ))}
+        </TablaTarjetas>
       )}
 
       {abriendo && (
@@ -135,52 +125,66 @@ function NuevaToma({
 
   return (
     <Modal titulo="Nueva toma de inventario" abierto onCerrar={onCerrar}>
-      <form className="formulario-modal" onSubmit={enviar}>
-        <p className="texto-suave texto-chico">
+      <CuerpoVentana onEnviar={enviar}>
+        <Nota>
           Elegí qué contar. Sin elegir nada, se cuenta todo el pañol. Se arma la lista de los
           materiales en uso, ordenada por estantería y fila.
-        </p>
-        <label className="campo">
-          Categoría
-          <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
-            <option value="">Todas</option>
-            {(categorias ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="campo">
-          Estantería
-          <select value={estanteriaId} onChange={(e) => setEstanteriaId(e.target.value)}>
-            <option value="">Todas</option>
-            {(estanterias ?? []).map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="campo">
-          Notas (opcional)
-          <input
-            value={notas}
-            maxLength={500}
-            placeholder="Ej: conteo de fin de mes"
-            onChange={(e) => setNotas(e.target.value)}
-          />
-        </label>
+        </Nota>
+        <Campo etiqueta="Categoría">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={categoriaId}
+              onChange={(e) => setCategoriaId(e.target.value)}
+            >
+              <NativeSelectOption value="">Todas</NativeSelectOption>
+              {(categorias ?? []).map((c) => (
+                <NativeSelectOption key={c.id} value={c.id}>
+                  {c.nombre}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+        </Campo>
+        <Campo etiqueta="Estantería">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={estanteriaId}
+              onChange={(e) => setEstanteriaId(e.target.value)}
+            >
+              <NativeSelectOption value="">Todas</NativeSelectOption>
+              {(estanterias ?? []).map((e) => (
+                <NativeSelectOption key={e.id} value={e.id}>
+                  {e.nombre}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+        </Campo>
+        <Campo etiqueta="Notas (opcional)">
+          {(p) => (
+            <Input
+              {...p}
+              value={notas}
+              maxLength={500}
+              placeholder="Ej: conteo de fin de mes"
+              onChange={(e) => setNotas(e.target.value)}
+            />
+          )}
+        </Campo>
         {abrir.error && <MensajeError error={abrir.error} />}
-        <div className="acciones">
-          <button type="button" className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cancelar
-          </button>
-          <button type="submit" className="btn btn-primario" disabled={abrir.isPending}>
+          </Button>
+          <Button type="submit" disabled={abrir.isPending}>
             {abrir.isPending ? 'Armando la lista…' : 'Abrir la toma'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }
