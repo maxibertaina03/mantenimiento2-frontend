@@ -28,6 +28,7 @@ import {
   useListaEnUrl,
   type EsquemaFiltros,
 } from '@/lib/listaEnUrl';
+import { confirmar } from '@/lib/confirmar';
 
 const LIMITE = 20;
 
@@ -98,11 +99,15 @@ export function EquiposPage() {
   const cambiarFiltro = (parcial: Partial<FiltrosEquipos>) => cambiarFiltros(parcial);
 
   const borrar = async (e: Equipo) => {
-    const aviso =
-      `¿Eliminar "${e.nombre}"?\n\n` +
-      'Si el equipo dejó de usarse, lo correcto es darlo de baja: conserva el historial. ' +
-      'Eliminar es para las cargas equivocadas.';
-    if (!confirm(aviso)) return;
+    const seguir = await confirmar({
+      titulo: `¿Eliminar "${e.nombre}"?`,
+      detalle:
+        'Si el equipo dejó de usarse, lo correcto es darlo de baja: conserva el historial. ' +
+        'Eliminar es para las cargas equivocadas.',
+      aceptar: 'Eliminar',
+      peligro: true,
+    });
+    if (!seguir) return;
     await eliminar.mutateAsync(e.id);
   };
 

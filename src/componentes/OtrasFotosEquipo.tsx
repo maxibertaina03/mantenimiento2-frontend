@@ -11,6 +11,7 @@ import {
 } from '@/api/fotos';
 import { comprimirImagen } from '@/lib/comprimirImagen';
 import { P, usePuede } from '@/lib/permisos';
+import { confirmar } from '@/lib/confirmar';
 import { MensajeError } from './Estados';
 import { SelectorArchivo } from './SelectorArchivo';
 import { VisorFoto } from './VisorFoto';
@@ -97,8 +98,12 @@ export function OtrasFotosEquipo({
     setEditando(null);
   };
 
-  const quitar = (f: FotoDeEquipo) => {
-    if (!confirm(`¿Borrar la foto «${titulo(f)}»?`)) return;
+  const quitar = async (f: FotoDeEquipo) => {
+    if (!(await confirmar({
+      titulo: `¿Borrar la foto «${titulo(f)}»?`,
+      aceptar: 'Borrar',
+      peligro: true,
+    }))) return;
     borrar.mutate(f.id);
   };
 

@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Confirmaciones } from '@/componentes/Confirmaciones';
 
 /**
  * La pantalla donde se le asigna el rol a cada persona.
@@ -71,6 +72,7 @@ function mostrar() {
   return render(
     <QueryClientProvider client={qc}>
       <UsuariosPage />
+      <Confirmaciones />
     </QueryClientProvider>,
   );
 }
@@ -120,15 +122,14 @@ describe('UsuariosPage', () => {
     // Es la forma mas facil de perder el acceso sin querer, y solo otro
     // administrador puede devolverlo.
     const guardados = servidor();
-    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
     mostrar();
 
     const desplegable = await screen.findByLabelText('Rol de informatica');
     await userEvent.selectOptions(desplegable, 'GERENCIA');
 
-    expect(confirmar).toHaveBeenCalled();
+    const pregunta = await screen.findByRole('alertdialog', { name: /Quitarte el rol/ });
+    await userEvent.click(within(pregunta).getByRole('button', { name: 'Cancelar' }));
     expect(guardados).toHaveLength(0);
-    confirmar.mockRestore();
   });
 
   it('muestra que hace cada rol, para no elegir a ciegas', async () => {

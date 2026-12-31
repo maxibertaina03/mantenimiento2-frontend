@@ -71,3 +71,13 @@ export function precargarRuta(ruta: string): void {
   const clave = POR_RUTA[ruta];
   if (clave) CARGAS[clave]().catch(() => undefined);
 }
+
+/**
+ * Para un enlace: baja su pantalla apenas se apoya el dedo, se pasa el mouse o
+ * se llega con el teclado. Para cuando se suelta, ya está, o casi.
+ */
+export const precargar = (ruta: string) => ({
+  onPointerEnter: () => precargarRuta(ruta),
+  onTouchStart: () => precargarRuta(ruta),
+  onFocus: () => precargarRuta(ruta),
+});

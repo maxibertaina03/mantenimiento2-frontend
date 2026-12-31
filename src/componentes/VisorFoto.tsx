@@ -1,17 +1,6 @@
-import { X } from 'lucide-react';
-import { useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { VisorPantalla } from './VisorPantalla';
 
-/**
- * Una foto a pantalla completa. Se cierra tocando en cualquier lado, con la ✕
- * o con Escape.
- *
- * Va al final del documento (portal) y no dentro de quien la abre: abierta
- * desde un buscador dentro de un modal, el modal la recortaría.
- *
- * Escape se atrapa antes que nadie: si no, además de cerrar la foto cerraría
- * el modal de abajo, con lo que se estaba cargando.
- */
+/** Una foto a pantalla completa, con su nombre abajo. */
 export function VisorFoto({
   url,
   titulo,
@@ -21,38 +10,16 @@ export function VisorFoto({
   titulo: string;
   alCerrar: () => void;
 }) {
-  useEffect(() => {
-    const alPresionar = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      alCerrar();
-    };
-    window.addEventListener('keydown', alPresionar, true);
-    return () => window.removeEventListener('keydown', alPresionar, true);
-  }, [alCerrar]);
-
-  return createPortal(
-    <div
-      className="visor-foto"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Foto de ${titulo}`}
-      // Se corta acá para que el buscador de abajo no lo tome como un clic
-      // afuera y se cierre: al volver de la foto, la lista sigue ahí.
-      onMouseDown={(e) => e.stopPropagation()}
-      onClick={(e) => {
-        e.stopPropagation();
-        alCerrar();
-      }}
-    >
-      <figure className="visor-foto-cuadro">
-        <img src={url} alt={titulo} />
-        <figcaption>{titulo}</figcaption>
+  return (
+    <VisorPantalla etiqueta={`Foto de ${titulo}`} alCerrar={alCerrar}>
+      <figure data-slot="visor-foto" className="grid justify-items-center gap-2.5">
+        <img
+          src={url}
+          alt={titulo}
+          className="max-h-[80vh] max-w-[min(92vw,1100px)] rounded-lg bg-card object-contain"
+        />
+        <figcaption className="text-center font-semibold text-white">{titulo}</figcaption>
       </figure>
-      <button type="button" className="visor-logo-cerrar" aria-label="Cerrar">
-        <X className="icono" aria-hidden />
-      </button>
-    </div>,
-    document.body,
+    </VisorPantalla>
   );
 }

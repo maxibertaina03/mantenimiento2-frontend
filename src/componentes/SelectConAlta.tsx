@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { MensajeError } from './Estados';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 
 const AGREGAR = '__agregar__';
 
@@ -77,9 +80,11 @@ export function SelectConAlta({
 
   if (agregando) {
     return (
-      <div className="alta-en-linea">
-        <div className="alta-en-linea-fila">
-          <input
+      <div className="grid gap-1.5">
+        {/* El campo a lo ancho y los botones abajo: en una columna angosta, todo
+            en la misma fila dejaba el campo de dos letras. */}
+        <div className="flex flex-wrap gap-1.5">
+          <Input
             autoFocus
             aria-label={`Nombre ${nombreNuevo}`}
             value={nombre}
@@ -92,20 +97,23 @@ export function SelectConAlta({
                 e.preventDefault();
                 void confirmar();
               }
-              if (e.key === 'Escape') cancelar();
+              // Y Escape cancela solo esto: que no le llegue a la ventana.
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                cancelar();
+              }
             }}
           />
-          <button
-            type="button"
-            className="btn btn-primario"
+          <Button
+            className="flex-1 max-sm:h-11"
             disabled={guardando || !nombre.trim()}
             onClick={() => void confirmar()}
           >
             {guardando ? 'Guardando…' : 'Agregar'}
-          </button>
-          <button type="button" className="btn" onClick={cancelar}>
+          </Button>
+          <Button variant="outline" className="flex-1 max-sm:h-11" onClick={cancelar}>
             Cancelar
-          </button>
+          </Button>
         </div>
         {error !== null && <MensajeError error={error} />}
       </div>
@@ -113,7 +121,8 @@ export function SelectConAlta({
   }
 
   return (
-    <select
+    <NativeSelect
+      className="w-full"
       aria-label={etiqueta}
       value={valor}
       disabled={disabled}
@@ -123,13 +132,13 @@ export function SelectConAlta({
         else onCambio(e.target.value);
       }}
     >
-      <option value="">{vacio}</option>
+      <NativeSelectOption value="">{vacio}</NativeSelectOption>
       {opciones.map((o) => (
-        <option key={o.id} value={o.id}>
+        <NativeSelectOption key={o.id} value={o.id}>
           {o.nombre}
-        </option>
+        </NativeSelectOption>
       ))}
-      {puedeAgregar && <option value={AGREGAR}>{textoAgregar}</option>}
-    </select>
+      {puedeAgregar && <NativeSelectOption value={AGREGAR}>{textoAgregar}</NativeSelectOption>}
+    </NativeSelect>
   );
 }

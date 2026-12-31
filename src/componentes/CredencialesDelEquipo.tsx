@@ -4,8 +4,13 @@ import { useCredenciales, type Credencial } from '@/api/credenciales';
 import { formatearFechaSola } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
 import { VerSecreto } from './AccionesCredencial';
+import { Nota } from './Campos';
+import { Lista, Renglon } from './Datos';
 import { Cargando, MensajeError } from './Estados';
 import { FormularioCredencial } from './FormularioCredencial';
+import { TituloSeccion } from './Pagina';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
 
 /**
  * Las credenciales que pertenecen a un equipo de informática, en su ficha.
@@ -44,16 +49,16 @@ export function CredencialesDelEquipo({
 
   return (
     <>
-      <div className="cabecera-historial">
-        <h3 className="subtitulo-form">
-          <Lock className="icono" aria-hidden /> Contraseñas de este equipo
-          {credenciales.length > 0 && <span className="badge">{credenciales.length}</span>}
-        </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TituloSeccion>
+          <Lock aria-hidden /> Contraseñas de este equipo
+          {credenciales.length > 0 && <Badge variant="outline">{credenciales.length}</Badge>}
+        </TituloSeccion>
         {puedeCargar && (
-          <button type="button" className="btn btn-chico" onClick={() => setCargando(true)}>
-            <Plus className="icono" aria-hidden />
+          <Button variant="outline" className="max-sm:h-11" onClick={() => setCargando(true)}>
+            <Plus aria-hidden />
             Agregar contraseña
-          </button>
+          </Button>
         )}
       </div>
 
@@ -61,38 +66,37 @@ export function CredencialesDelEquipo({
       {error && <MensajeError error={error} />}
 
       {data && credenciales.length === 0 && (
-        <p className="texto-suave texto-chico">Este equipo no tiene ninguna contraseña cargada.</p>
+        <Nota>Este equipo no tiene ninguna contraseña cargada.</Nota>
       )}
 
       {credenciales.length > 0 && (
-        <ul className="lista-simple lista-credenciales-equipo">
+        <Lista>
           {credenciales.map((c) => (
-            <li key={c.id}>
-              <span className="credencial-equipo-que">
+            <Renglon key={c.id}>
+              <span className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
                 <strong>{c.nombre}</strong>
-                <span className="texto-suave texto-chico">
+                <span className="text-muted-foreground">
                   {[c.tipoNombre, c.usuario].filter(Boolean).join(' · ')}
                 </span>
                 {c.proximaRotacion && (
-                  <span className="texto-suave texto-chico">
+                  <span className="text-muted-foreground">
                     Hay que cambiarla el {formatearFechaSola(c.proximaRotacion)}
                   </span>
                 )}
               </span>
               {puedeVer && (
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primario"
+                <Button
+                  className="max-sm:h-11"
                   aria-label={`Ver la contraseña de ${c.nombre}`}
                   onClick={() => setViendo(c)}
                 >
-                  <Eye className="icono" aria-hidden />
+                  <Eye aria-hidden />
                   Ver
-                </button>
+                </Button>
               )}
-            </li>
+            </Renglon>
           ))}
-        </ul>
+        </Lista>
       )}
 
       {viendo && <VerSecreto credencial={viendo} onCerrar={() => setViendo(null)} />}

@@ -8,6 +8,7 @@ import {
   useUnificarResponsables,
   type Responsable,
 } from '@/api/responsables';
+import { confirmar } from '@/lib/confirmar';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
 
@@ -79,19 +80,23 @@ export function ResponsablesEquipo({ onCerrar }: { onCerrar: () => void }) {
   };
 
   const juntar = async (queda: Responsable, seAbsorbe: Responsable) => {
-    if (
-      !confirm(
-        `¿"${seAbsorbe.nombre}" es la misma persona que "${queda.nombre}"?\n\n` +
-          `Sus ${seAbsorbe.equipos} equipo(s) y su historial pasan a "${queda.nombre}", y ` +
-          `"${seAbsorbe.nombre}" queda desactivado. No se borra: si te equivocaste, se puede reactivar.`,
-      )
-    )
-      return;
+    const seguir = await confirmar({
+      titulo: `¿"${seAbsorbe.nombre}" es la misma persona que "${queda.nombre}"?`,
+      detalle:
+        `Sus ${seAbsorbe.equipos} equipo(s) y su historial pasan a "${queda.nombre}", y ` +
+        `"${seAbsorbe.nombre}" queda desactivado. No se borra: si te equivocaste, se puede reactivar.`,
+      aceptar: 'Sí, juntarlos',
+    });
+    if (!seguir) return;
     await unificar.mutateAsync({ queda: queda.id, seAbsorbe: seAbsorbe.id });
   };
 
   const borrar = async (r: Responsable) => {
-    if (!confirm(`¿Eliminar a "${r.nombre}"?`)) return;
+    if (!(await confirmar({
+      titulo: `¿Eliminar a "${r.nombre}"?`,
+      aceptar: 'Eliminar',
+      peligro: true,
+    }))) return;
     await eliminar.mutateAsync(r.id);
   };
 

@@ -88,7 +88,7 @@ describe('CredencialesPage', () => {
   it('cada credencial muestra su tipo, usuario, dónde se usa (como enlace) y las notas', async () => {
     mostrar();
     expect(await screen.findByText('RENDER')).toBeInTheDocument();
-    expect(screen.getByText('Servicio', { selector: '.badge' })).toBeInTheDocument();
+    expect(screen.getByText('Servicio', { selector: '[data-slot=badge]' })).toBeInTheDocument();
     expect(screen.getByText('telecomunicaciones@lacteoslastres.com.ar')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'https://dashboard.render.com/login' }),

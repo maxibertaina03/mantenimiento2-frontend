@@ -6,10 +6,16 @@ import {
   useCrearModelo,
   useModelosDeMarca,
 } from '@/api/catalogosEquipo';
+import { AccionesVentana, Campo, CuerpoVentana, GrillaCampos } from '@/componentes/Campos';
 import { SelectorCatalogo } from '@/componentes/SelectorCatalogo';
 import { MensajeError } from '@/componentes/Estados';
 import { CampoNumero } from '@/componentes/CampoNumero';
 import { Modal } from '@/componentes/Modal';
+import { TituloSeccion } from '@/componentes/Pagina';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
+import { Textarea } from '@/componentes/ui/textarea';
 import { ETIQUETA_ACCESO, ETIQUETA_ESTADO } from '@/tipos/equipoIt';
 import type { CrearEquipoInput, EquipoIt, EstadoEquipoIt } from '@/tipos/equipoIt';
 import { ESTADOS, nombreDelEquipo } from './comun';
@@ -18,6 +24,16 @@ import { ESTADOS, nombreDelEquipo } from './comun';
 const FORMULARIO_VACIO: CrearEquipoInput = {
   tipoId: '',
 };
+
+type CampoDeTexto =
+  | 'codigoInterno'
+  | 'numeroSerie'
+  | 'procesador'
+  | 'sistemaOperativo'
+  | 'direccionIp'
+  | 'direccionMac'
+  | 'nombreEnRed'
+  | 'accesoRemotoId';
 
 /** Toma del equipo solo los campos que el formulario edita. */
 function aFormulario(equipo: EquipoIt): CrearEquipoInput {
@@ -110,6 +126,20 @@ export function ModalAltaEquipo({
     alCerrar();
   };
 
+  /** Un campo de texto común: la mayoría de la ficha son estos. */
+  const campoTexto = (campo: CampoDeTexto, etiqueta: string, placeholder?: string) => (
+    <Campo etiqueta={etiqueta}>
+      {(p) => (
+        <Input
+          {...p}
+          value={form[campo] ?? ''}
+          onChange={(e) => cambiar(campo, e.target.value)}
+          placeholder={placeholder}
+        />
+      )}
+    </Campo>
+  );
+
   return (
     <Modal
       titulo={esEdicion ? `Editar ${nombreDelEquipo(equipo)}` : 'Nuevo equipo'}
@@ -117,43 +147,42 @@ export function ModalAltaEquipo({
       tamano="ancho"
       onCerrar={alCerrar}
     >
-      <form onSubmit={enviar} className="formulario-modal">
-        <div className="grilla-campos">
-          <label>
-            Tipo *
-            <select
-              value={form.tipoId}
-              onChange={(e) => cambiar('tipoId', e.target.value)}
-              required
-            >
-              {(tiposActivos ?? []).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Estado
-            <select
-              value={form.estado ?? 'EN_DEPOSITO'}
-              onChange={(e) => cambiar('estado', e.target.value as EstadoEquipoIt)}
-            >
-              {ESTADOS.map((es) => (
-                <option key={es} value={es}>
-                  {ETIQUETA_ESTADO[es]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Código interno
-            <input
-              value={form.codigoInterno ?? ''}
-              onChange={(e) => cambiar('codigoInterno', e.target.value)}
-              placeholder="IT-0042"
-            />
-          </label>
+      <CuerpoVentana onEnviar={enviar}>
+        <GrillaCampos>
+          <Campo etiqueta="Tipo *">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={form.tipoId}
+                onChange={(e) => cambiar('tipoId', e.target.value)}
+                required
+              >
+                {(tiposActivos ?? []).map((t) => (
+                  <NativeSelectOption key={t.id} value={t.id}>
+                    {t.nombre}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+          </Campo>
+          <Campo etiqueta="Estado">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={form.estado ?? 'EN_DEPOSITO'}
+                onChange={(e) => cambiar('estado', e.target.value as EstadoEquipoIt)}
+              >
+                {ESTADOS.map((es) => (
+                  <NativeSelectOption key={es} value={es}>
+                    {ETIQUETA_ESTADO[es]}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+          </Campo>
+          {campoTexto('codigoInterno', 'Código interno', 'IT-0042')}
           <SelectorCatalogo
             id="equipo-marca"
             etiqueta="Marca"
@@ -180,13 +209,7 @@ export function ModalAltaEquipo({
               (await crearModelo.mutateAsync({ marcaId: form.marcaId as string, nombre })).id
             }
           />
-          <label>
-            Nº de serie
-            <input
-              value={form.numeroSerie ?? ''}
-              onChange={(e) => cambiar('numeroSerie', e.target.value)}
-            />
-          </label>
+          {campoTexto('numeroSerie', 'Nº de serie')}
           <SelectorCatalogo
             id="equipo-ubicacion"
             etiqueta="Ubicación"
@@ -196,166 +219,137 @@ export function ModalAltaEquipo({
             onCambiar={(id) => cambiar('ubicacionId', id || undefined)}
             onCrear={async (nombre) => (await crearUbicacion.mutateAsync({ nombre })).id}
           />
-
-        </div>
+        </GrillaCampos>
 
         {conEspecificaciones && (
           <>
-            <h3 className="subtitulo-form">Especificaciones</h3>
-            <div className="grilla-campos">
-              <label>
-                Procesador
-                <input
-                  value={form.procesador ?? ''}
-                  onChange={(e) => cambiar('procesador', e.target.value)}
-                  placeholder="Intel Core i5-1135G7"
-                />
-              </label>
-              <label>
-                Memoria RAM (GB)
-                <CampoNumero
-                  min={1}
-                  valor={form.memoriaRamGb}
-                  onCambio={(v) => cambiar('memoriaRamGb', v)}
-                />
-              </label>
-              <label>
-                Tipo de disco
-                <select
-                  value={form.discoTipo ?? ''}
-                  onChange={(e) =>
-                    cambiar('discoTipo', (e.target.value || undefined) as CrearEquipoInput['discoTipo'])
-                  }
-                >
-                  <option value="">—</option>
-                  <option value="HDD">HDD</option>
-                  <option value="SSD">SSD</option>
-                  <option value="NVME">NVMe</option>
-                  <option value="EMMC">eMMC</option>
-                </select>
-              </label>
-              <label>
-                Capacidad del disco (GB)
-                <CampoNumero
-                  min={1}
-                  valor={form.discoCapacidadGb}
-                  onCambio={(v) => cambiar('discoCapacidadGb', v)}
-                />
-              </label>
-              <label>
-                Sistema operativo
-                <input
-                  value={form.sistemaOperativo ?? ''}
-                  onChange={(e) => cambiar('sistemaOperativo', e.target.value)}
-                  placeholder="Windows 11 Pro"
-                />
-              </label>
-            </div>
+            <TituloSeccion>Especificaciones</TituloSeccion>
+            <GrillaCampos>
+              {campoTexto('procesador', 'Procesador', 'Intel Core i5-1135G7')}
+              <Campo etiqueta="Memoria RAM (GB)">
+                {(p) => (
+                  <CampoNumero
+                    {...p}
+                    min={1}
+                    valor={form.memoriaRamGb}
+                    onCambio={(v) => cambiar('memoriaRamGb', v)}
+                  />
+                )}
+              </Campo>
+              <Campo etiqueta="Tipo de disco">
+                {(p) => (
+                  <NativeSelect
+                    {...p}
+                    className="w-full"
+                    value={form.discoTipo ?? ''}
+                    onChange={(e) =>
+                      cambiar(
+                        'discoTipo',
+                        (e.target.value || undefined) as CrearEquipoInput['discoTipo'],
+                      )
+                    }
+                  >
+                    <NativeSelectOption value="">—</NativeSelectOption>
+                    <NativeSelectOption value="HDD">HDD</NativeSelectOption>
+                    <NativeSelectOption value="SSD">SSD</NativeSelectOption>
+                    <NativeSelectOption value="NVME">NVMe</NativeSelectOption>
+                    <NativeSelectOption value="EMMC">eMMC</NativeSelectOption>
+                  </NativeSelect>
+                )}
+              </Campo>
+              <Campo etiqueta="Capacidad del disco (GB)">
+                {(p) => (
+                  <CampoNumero
+                    {...p}
+                    min={1}
+                    valor={form.discoCapacidadGb}
+                    onCambio={(v) => cambiar('discoCapacidadGb', v)}
+                  />
+                )}
+              </Campo>
+              {campoTexto('sistemaOperativo', 'Sistema operativo', 'Windows 11 Pro')}
+            </GrillaCampos>
           </>
         )}
 
-        <h3 className="subtitulo-form">Red y acceso remoto</h3>
-        <div className="grilla-campos">
-          <label>
-            Dirección IP
-            <input
-              value={form.direccionIp ?? ''}
-              onChange={(e) => cambiar('direccionIp', e.target.value)}
-              placeholder="192.168.1.50"
-            />
-          </label>
-          <label>
-            Dirección MAC
-            <input
-              value={form.direccionMac ?? ''}
-              onChange={(e) => cambiar('direccionMac', e.target.value)}
-              placeholder="00:1A:2B:3C:4D:5E"
-            />
-          </label>
-          <label>
-            Nombre en la red
-            <input
-              value={form.nombreEnRed ?? ''}
-              onChange={(e) => cambiar('nombreEnRed', e.target.value)}
-              placeholder="PC-ADMIN-01"
-            />
-          </label>
-          <label>
-            Acceso remoto
-            <select
-              value={form.accesoRemoto ?? 'NINGUNO'}
-              onChange={(e) =>
-                cambiar('accesoRemoto', e.target.value as CrearEquipoInput['accesoRemoto'])
-              }
-            >
-              {(Object.keys(ETIQUETA_ACCESO) as (keyof typeof ETIQUETA_ACCESO)[]).map((a) => (
-                <option key={a} value={a}>
-                  {ETIQUETA_ACCESO[a]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {form.accesoRemoto && form.accesoRemoto !== 'NINGUNO' && (
-            <label>
-              ID de acceso remoto
-              <input
-                value={form.accesoRemotoId ?? ''}
-                onChange={(e) => cambiar('accesoRemotoId', e.target.value)}
-                placeholder="123 456 789"
+        <TituloSeccion>Red y acceso remoto</TituloSeccion>
+        <GrillaCampos>
+          {campoTexto('direccionIp', 'Dirección IP', '192.168.1.50')}
+          {campoTexto('direccionMac', 'Dirección MAC', '00:1A:2B:3C:4D:5E')}
+          {campoTexto('nombreEnRed', 'Nombre en la red', 'PC-ADMIN-01')}
+          <Campo etiqueta="Acceso remoto">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={form.accesoRemoto ?? 'NINGUNO'}
+                onChange={(e) =>
+                  cambiar('accesoRemoto', e.target.value as CrearEquipoInput['accesoRemoto'])
+                }
+              >
+                {(Object.keys(ETIQUETA_ACCESO) as (keyof typeof ETIQUETA_ACCESO)[]).map((a) => (
+                  <NativeSelectOption key={a} value={a}>
+                    {ETIQUETA_ACCESO[a]}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+          </Campo>
+          {form.accesoRemoto &&
+            form.accesoRemoto !== 'NINGUNO' &&
+            campoTexto('accesoRemotoId', 'ID de acceso remoto', '123 456 789')}
+        </GrillaCampos>
+
+        <TituloSeccion>Compra y garantía</TituloSeccion>
+        <GrillaCampos>
+          <Campo etiqueta="Fecha de compra">
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                value={form.fechaCompra?.slice(0, 10) ?? ''}
+                onChange={(e) =>
+                  cambiar('fechaCompra', e.target.value ? `${e.target.value}T00:00:00.000Z` : undefined)
+                }
               />
-            </label>
+            )}
+          </Campo>
+          <Campo etiqueta="Garantía hasta">
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                value={form.garantiaHasta?.slice(0, 10) ?? ''}
+                onChange={(e) =>
+                  cambiar('garantiaHasta', e.target.value ? `${e.target.value}T00:00:00.000Z` : undefined)
+                }
+              />
+            )}
+          </Campo>
+        </GrillaCampos>
+
+        <Campo etiqueta="Notas">
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={2}
+              value={form.notas ?? ''}
+              onChange={(e) => cambiar('notas', e.target.value)}
+            />
           )}
-        </div>
-
-        <h3 className="subtitulo-form">Compra y garantía</h3>
-        <div className="grilla-campos">
-          <label>
-            Fecha de compra
-            <input
-              type="date"
-              value={form.fechaCompra?.slice(0, 10) ?? ''}
-              onChange={(e) =>
-                cambiar('fechaCompra', e.target.value ? `${e.target.value}T00:00:00.000Z` : undefined)
-              }
-            />
-          </label>
-          <label>
-            Garantía hasta
-            <input
-              type="date"
-              value={form.garantiaHasta?.slice(0, 10) ?? ''}
-              onChange={(e) =>
-                cambiar(
-                  'garantiaHasta',
-                  e.target.value ? `${e.target.value}T00:00:00.000Z` : undefined,
-                )
-              }
-            />
-          </label>
-        </div>
-
-        <label>
-          Notas
-          <textarea
-            rows={2}
-            value={form.notas ?? ''}
-            onChange={(e) => cambiar('notas', e.target.value)}
-          />
-        </label>
+        </Campo>
 
         {errorGuardar && <MensajeError error={errorGuardar} />}
 
-        <div className="acciones">
-          <button type="button" className="btn" onClick={alCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={alCerrar}>
             Cancelar
-          </button>
-          <button type="submit" className="btn btn-primario" disabled={guardando}>
+          </Button>
+          <Button type="submit" disabled={guardando}>
             {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Guardar equipo'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }
-
-// ─────────────────────────── Detalle ───────────────────────────

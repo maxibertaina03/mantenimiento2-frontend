@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { PlusIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useMaterial, useMateriales, useTraerMaterial } from '@/api/materiales';
 import { formatearNumero } from '@/lib/formato';
-import { leerEscaneo, type Escaneo } from '@/lib/escaneo';
+import type { Escaneo } from '@/lib/escaneo';
 import type { Material } from '@/tipos/material';
 import { tieneMouse } from '@/lib/dispositivo';
+import { useBuscador } from '@/lib/useBuscador';
+import { BuscadorConLista } from './BuscadorConLista';
+import { Button } from './ui/button';
 
 interface Props {
   /** Id del material seleccionado (puede venir preseleccionado por query param). */
@@ -42,13 +46,10 @@ export function ComboMaterial({
   onEscaneo,
   enfocarAlMontar,
 }: Props) {
-  const [texto, setTexto] = useState('');
-  const [busq, setBusq] = useState('');
-  const [abierto, setAbierto] = useState(false);
+  const buscador = useBuscador();
   const [seleccionado, setSeleccionado] = useState<Material | null>(null);
   /** Por qué un escaneo no se pudo usar. Se muestra al lado del campo. */
   const [avisoEscaneo, setAvisoEscaneo] = useState<string | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
 
   const traerMaterial = useTraerMaterial();
 
@@ -58,39 +59,19 @@ export function ComboMaterial({
     if (materialInicial && !seleccionado) setSeleccionado(materialInicial);
   }, [materialInicial, seleccionado]);
 
-  // Debounce del texto de búsqueda.
-  useEffect(() => {
-    const t = setTimeout(() => setBusq(texto), 250);
-    return () => clearTimeout(t);
-  }, [texto]);
-
-  // Cerrar el desplegable al hacer clic afuera.
-  useEffect(() => {
-    const fn = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener('mousedown', fn);
-    return () => document.removeEventListener('mousedown', fn);
-  }, []);
-
-  const { data, isFetching } = useMateriales(1, 20, abierto ? busq : '');
+  const { data, isFetching } = useMateriales(1, 20, buscador.abierto ? buscador.busq : '');
 
   // Se ofrece siempre, con o sin texto. Antes solo aparecía al escribir algo, y
   // así la función quedaba invisible justo para quien no sabe que existe.
-  const buscado = texto.trim();
+  const buscado = buscador.texto.trim();
 
   const elegir = (m: Material) => {
     setSeleccionado(m);
     onCambio(m);
-    setTexto('');
-    setAbierto(false);
+    buscador.cerrar();
   };
 
   const usarEscaneo = async (escaneo: Escaneo) => {
-    // El texto de la dirección no se deja en el campo: no es un nombre de
-    // material y buscarlo no devolvería nada.
-    setTexto('');
-
     if (escaneo.clase === 'equipo') {
       setAvisoEscaneo('Ese QR es de un equipo, no de un material.');
       return;
@@ -114,74 +95,53 @@ export function ComboMaterial({
     }
   };
 
+  const datos = data?.datos ?? [];
+
   return (
-    <div className="combo" ref={ref}>
-      <input
-        type="text"
-        autoFocus={enfocarAlMontar && tieneMouse()}
-        placeholder={seleccionado ? seleccionado.nombre : 'Buscar material por nombre…'}
-        value={abierto ? texto : seleccionado?.nombre ?? ''}
-        onFocus={() => {
-          setAbierto(true);
-          setTexto('');
-        }}
-        onKeyDown={(e) => {
-          // La pistola manda un Enter al final de cada escaneo. Adentro del
-          // formulario de la orden ese Enter la crearía a medio cargar, con los
-          // renglones que hubiera hasta ese momento.
-          if (e.key === 'Enter') e.preventDefault();
-        }}
-        onChange={(e) => {
-          const valor = e.target.value;
-          const escaneo = leerEscaneo(valor);
-          if (escaneo) {
-            void usarEscaneo(escaneo);
-            return;
-          }
-          setTexto(valor);
-          setAbierto(true);
-        }}
-      />
-      {avisoEscaneo && <p className="combo-aviso">{avisoEscaneo}</p>}
-      {abierto && (
-        <div className="combo-lista">
-          {isFetching && <div className="combo-item texto-suave">Buscando…</div>}
-          {!isFetching &&
-            data?.datos.map((m) => (
-              <button type="button" key={m.id} className="combo-item" onClick={() => elegir(m)}>
-                {m.nombre}{' '}
-                <span className="texto-suave">
-                  — stock {formatearNumero(m.stockActual)} {m.unidad}
-                </span>
-              </button>
-            ))}
-          {!isFetching && data && data.datos.length === 0 && !onCrear && (
-            <div className="combo-item texto-suave">Sin resultados</div>
-          )}
-          {!isFetching && data && data.total > data.datos.length && (
-            <div className="combo-item texto-suave" style={{ fontSize: '0.75rem' }}>
-              Mostrando {data.datos.length} de {data.total}. Escribí para afinar la búsqueda.
-            </div>
-          )}
-          {!isFetching && data && data.datos.length === 0 && onCrear && (
-            <div className="combo-item texto-suave">Sin resultados</div>
-          )}
-          {/* Pegado al pie de la lista: con veinte resultados, al final habría
-              que scrollear para descubrir que se puede crear. */}
-          {onCrear && (
-            <button
-              type="button"
-              className="combo-crear"
-              onClick={() => {
-                setAbierto(false);
-                onCrear(buscado);
-              }}
-            >
-              ＋ {buscado ? `Crear el material «${buscado}»` : 'Crear un material nuevo'}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+    <BuscadorConLista
+      buscador={buscador}
+      elegido={seleccionado}
+      placeholder="Buscar material por nombre…"
+      enfocarAlMontar={enfocarAlMontar && tieneMouse()}
+      opciones={
+        isFetching
+          ? []
+          : datos.map((m) => ({
+              id: m.id,
+              nombre: m.nombre,
+              detalle: `stock ${formatearNumero(m.stockActual)} ${m.unidad}`,
+            }))
+      }
+      mensaje={isFetching ? 'Buscando…' : data && datos.length === 0 && 'Sin resultados'}
+      nota={
+        !isFetching &&
+        data &&
+        data.total > datos.length &&
+        `Mostrando ${datos.length} de ${data.total}. Escribí para afinar la búsqueda.`
+      }
+      aviso={avisoEscaneo}
+      onElegir={(id) => {
+        const material = datos.find((m) => m.id === id);
+        if (material) elegir(material);
+      }}
+      onEscaneo={(escaneo) => void usarEscaneo(escaneo)}
+      // Fijo al pie: con veinte resultados, al final habría que scrollear para
+      // descubrir que se puede crear.
+      pie={
+        onCrear && (
+          <Button
+            variant="ghost"
+            className="h-auto min-h-10 w-full justify-start rounded-none border-t border-t-border bg-background px-3 py-2 text-left font-semibold whitespace-normal text-primary max-sm:min-h-11"
+            onClick={() => {
+              buscador.cerrar();
+              onCrear(buscado);
+            }}
+          >
+            <PlusIcon aria-hidden />
+            {buscado ? `Crear el material «${buscado}»` : 'Crear un material nuevo'}
+          </Button>
+        )
+      }
+    />
   );
 }

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useEquipos } from '@/api/equipos';
-import { leerEscaneo } from '@/lib/escaneo';
-import type { ClaseEscaneo } from '@/lib/escaneo';
+import type { Escaneo } from '@/lib/escaneo';
+import { useBuscador } from '@/lib/useBuscador';
 import type { Equipo } from '@/tipos/equipo';
+import { BuscadorConLista } from './BuscadorConLista';
 import { VisorFoto } from './VisorFoto';
 
 interface Props {
@@ -27,16 +28,34 @@ function Miniatura({
   nombre: string;
   onAmpliar: (foto: { url: string; nombre: string }) => void;
 }) {
-  if (!url) return <span className="combo-foto combo-foto-vacia" aria-hidden="true" />;
+  if (!url) {
+    return (
+      <span
+        data-slot="sin-foto"
+        className="block size-11 flex-none rounded-md border border-border bg-muted"
+        aria-hidden="true"
+      />
+    );
+  }
   return (
     <button
       type="button"
-      className="combo-foto-boton"
+      data-slot="foto"
+      className="flex-none cursor-zoom-in rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       title="Tocá para agrandar la foto"
       aria-label={`Ver la foto de ${nombre}`}
-      onClick={() => onAmpliar({ url, nombre })}
+      onClick={(e) => {
+        // Está dentro del renglón: sin esto, además elegiría el equipo.
+        e.stopPropagation();
+        onAmpliar({ url, nombre });
+      }}
     >
-      <img src={url} alt="" className="combo-foto" loading="lazy" />
+      <img
+        src={url}
+        alt=""
+        className="block size-11 rounded-md border border-border bg-muted object-cover"
+        loading="lazy"
+      />
     </button>
   );
 }
@@ -50,36 +69,19 @@ function Miniatura({
  * lado del equipo que se acaba de arreglar.
  */
 export function ComboEquipo({ inicial = null, onCambio }: Props) {
-  const [texto, setTexto] = useState('');
-  const [busq, setBusq] = useState('');
-  const [abierto, setAbierto] = useState(false);
+  const buscador = useBuscador();
   const [seleccionado, setSeleccionado] = useState<Elegido | null>(inicial);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ampliada, setAmpliada] = useState<{ url: string; nombre: string } | null>(null);
   const cerrarFoto = useCallback(() => setAmpliada(null), []);
-  const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const t = setTimeout(() => setBusq(texto), 250);
-    return () => clearTimeout(t);
-  }, [texto]);
-
-  useEffect(() => {
-    const fn = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener('mousedown', fn);
-    return () => document.removeEventListener('mousedown', fn);
-  }, []);
-
-  const { data, isFetching } = useEquipos(1, 20, { buscar: abierto ? busq : '' });
+  const { data, isFetching } = useEquipos(1, 20, { buscar: buscador.abierto ? buscador.busq : '' });
 
   const elegir = (equipo: Elegido | null) => {
     setSeleccionado(equipo);
     onCambio(equipo ? { id: equipo.id, nombre: equipo.nombre } : null);
-    setTexto('');
     setAviso(null);
-    setAbierto(false);
+    buscador.cerrar();
   };
 
   /**
@@ -88,8 +90,7 @@ export function ComboEquipo({ inicial = null, onCambio }: Props) {
    * pide por id: con 326 equipos, el que se escaneó casi nunca está entre los
    * veinte que se están mostrando.
    */
-  const usarEscaneo = (id: string, clase: ClaseEscaneo) => {
-    setTexto('');
+  const usarEscaneo = ({ id, clase }: Escaneo) => {
     if (clase === 'material') {
       setAviso('Ese QR es de un material, no de un equipo.');
       return;
@@ -113,63 +114,45 @@ export function ComboEquipo({ inicial = null, onCambio }: Props) {
     elegir({ id, nombre: 'Equipo escaneado' });
   };
 
+  const datos = data?.datos ?? [];
+
   return (
-    <div className="combo" ref={ref}>
-      <div className="combo-entrada">
-        {!abierto && seleccionado?.fotoUrl && (
-          <Miniatura url={seleccionado.fotoUrl} nombre={seleccionado.nombre} onAmpliar={setAmpliada} />
-        )}
-        <input
-        type="text"
-        placeholder={seleccionado ? seleccionado.nombre : 'Buscar equipo, o escaneá su QR…'}
-        value={abierto ? texto : (seleccionado?.nombre ?? '')}
-        onFocus={() => {
-          setAbierto(true);
-          setTexto('');
+    <>
+      <BuscadorConLista
+        buscador={buscador}
+        elegido={seleccionado}
+        placeholder="Buscar equipo, o escaneá su QR…"
+        opcionVacia="— Sin equipo —"
+        opciones={
+          isFetching
+            ? []
+            : datos.map((e: Equipo) => ({
+                id: e.id,
+                nombre: e.nombre,
+                detalle: e.ubicacionNombre,
+                antes: <Miniatura url={e.fotoUrl} nombre={e.nombre} onAmpliar={setAmpliada} />,
+              }))
+        }
+        mensaje={isFetching ? 'Buscando…' : data && datos.length === 0 && 'Sin resultados'}
+        aviso={aviso}
+        adelante={
+          !buscador.abierto &&
+          seleccionado?.fotoUrl && (
+            <Miniatura
+              url={seleccionado.fotoUrl}
+              nombre={seleccionado.nombre}
+              onAmpliar={setAmpliada}
+            />
+          )
+        }
+        fijo={ampliada !== null}
+        onElegir={(id) => {
+          const e = datos.find((x: Equipo) => x.id === id);
+          elegir(e ? { id: e.id, nombre: e.nombre, fotoUrl: e.fotoUrl } : null);
         }}
-        onKeyDown={(e) => {
-          // La pistola manda Enter al final de cada escaneo, y adentro de un
-          // formulario ese Enter lo enviaría a medio llenar.
-          if (e.key === 'Enter') e.preventDefault();
-        }}
-        onChange={(e) => {
-          const escaneo = leerEscaneo(e.target.value);
-          if (escaneo) {
-            usarEscaneo(escaneo.id, escaneo.clase);
-            return;
-          }
-          setTexto(e.target.value);
-          setAbierto(true);
-        }}
-        />
-      </div>
-      {aviso && <p className="combo-aviso">{aviso}</p>}
+        onEscaneo={usarEscaneo}
+      />
       {ampliada && <VisorFoto url={ampliada.url} titulo={ampliada.nombre} alCerrar={cerrarFoto} />}
-      {abierto && (
-        <div className="combo-lista">
-          <button type="button" className="combo-item texto-suave" onClick={() => elegir(null)}>
-            — Sin equipo —
-          </button>
-          {isFetching && <div className="combo-item texto-suave">Buscando…</div>}
-          {!isFetching &&
-            (data?.datos ?? []).map((e: Equipo) => (
-              <div key={e.id} className="combo-item combo-item-con-foto">
-                <Miniatura url={e.fotoUrl} nombre={e.nombre} onAmpliar={setAmpliada} />
-                <button
-                  type="button"
-                  className="combo-item-elegir"
-                  onClick={() => elegir({ id: e.id, nombre: e.nombre, fotoUrl: e.fotoUrl })}
-                >
-                  {e.nombre}
-                  {e.ubicacionNombre && <span className="texto-suave"> — {e.ubicacionNombre}</span>}
-                </button>
-              </div>
-            ))}
-          {!isFetching && data && data.datos.length === 0 && (
-            <div className="combo-item texto-suave">Sin resultados</div>
-          )}
-        </div>
-      )}
-    </div>
+    </>
   );
 }

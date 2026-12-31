@@ -2,22 +2,18 @@ import { Pencil } from 'lucide-react';
 import { useAsignacionesEquipo, useEliminarEquipo } from '@/api/equiposIt';
 import { CredencialesDelEquipo } from '@/componentes/CredencialesDelEquipo';
 import { TrabajosDelEquipo } from '@/componentes/TrabajosDelEquipo';
-import { MensajeError } from '@/componentes/Estados';
+import { AccionesVentana, CuerpoVentana, Nota } from '@/componentes/Campos';
+import { Dato, Datos } from '@/componentes/Datos';
+import { Cargando, MensajeError } from '@/componentes/Estados';
 import { Modal } from '@/componentes/Modal';
+import { TituloSeccion } from '@/componentes/Pagina';
+import { Badge } from '@/componentes/ui/badge';
+import { Button } from '@/componentes/ui/button';
 import { formatearFecha, formatearFechaSola } from '@/lib/formato';
 import { ETIQUETA_ACCESO, ETIQUETA_ESTADO } from '@/tipos/equipoIt';
 import type { EquipoIt } from '@/tipos/equipoIt';
+import { confirmar } from '@/lib/confirmar';
 import { nombreDelEquipo } from './comun';
-
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | number | null }) {
-  if (valor === null || valor === '' || valor === undefined) return null;
-  return (
-    <div className="dato">
-      <span className="texto-suave texto-chico">{etiqueta}</span>
-      <span>{valor}</span>
-    </div>
-  );
-}
 
 export function ModalDetalleEquipo({
   equipo,
@@ -28,104 +24,111 @@ export function ModalDetalleEquipo({
   alCerrar: () => void;
   alEditar: () => void;
 }) {
-  const { data: historial } = useAsignacionesEquipo(equipo.id);
+  const { data: historial, isLoading, error } = useAsignacionesEquipo(equipo.id);
   const eliminar = useEliminarEquipo();
+
+  const borrar = async () => {
+    const seguir = await confirmar({
+      titulo: `¿Eliminar ${nombreDelEquipo(equipo)}?`,
+      detalle: 'Esta acción no se deshace.',
+      aceptar: 'Eliminar',
+      peligro: true,
+    });
+    if (!seguir) return;
+    await eliminar.mutateAsync(equipo.id);
+    alCerrar();
+  };
 
   return (
     <Modal titulo={nombreDelEquipo(equipo)} abierto tamano="ancho" onCerrar={alCerrar}>
-      <div className="formulario-modal">
-        <div className="grilla-datos">
-          <Dato etiqueta="Código interno" valor={equipo.codigoInterno} />
-          <Dato etiqueta="Tipo" valor={equipo.tipoNombre} />
-          <Dato etiqueta="Estado" valor={ETIQUETA_ESTADO[equipo.estado]} />
-          <Dato etiqueta="Nº de serie" valor={equipo.numeroSerie} />
-          <Dato etiqueta="Marca" valor={equipo.marcaNombre} />
-          <Dato etiqueta="Modelo" valor={equipo.modeloNombre} />
-          <Dato etiqueta="Ubicación" valor={equipo.ubicacionNombre} />
-          <Dato etiqueta="Responsable" valor={equipo.responsableNombre ?? 'Depósito'} />
-        </div>
+      <CuerpoVentana>
+        <Datos>
+          <Dato etiqueta="Código interno">{equipo.codigoInterno}</Dato>
+          <Dato etiqueta="Tipo">{equipo.tipoNombre}</Dato>
+          <Dato etiqueta="Estado">{ETIQUETA_ESTADO[equipo.estado]}</Dato>
+          <Dato etiqueta="Nº de serie">{equipo.numeroSerie}</Dato>
+          <Dato etiqueta="Marca">{equipo.marcaNombre}</Dato>
+          <Dato etiqueta="Modelo">{equipo.modeloNombre}</Dato>
+          <Dato etiqueta="Ubicación">{equipo.ubicacionNombre}</Dato>
+          <Dato etiqueta="Responsable">{equipo.responsableNombre ?? 'Depósito'}</Dato>
+        </Datos>
 
         {(equipo.procesador || equipo.memoriaRamGb || equipo.discoCapacidadGb) && (
           <>
-            <h3 className="subtitulo-form">Especificaciones</h3>
-            <div className="grilla-datos">
-              <Dato etiqueta="Procesador" valor={equipo.procesador} />
-              <Dato
-                etiqueta="Memoria RAM"
-                valor={equipo.memoriaRamGb ? `${equipo.memoriaRamGb} GB` : null}
-              />
-              <Dato
-                etiqueta="Disco"
-                valor={
-                  equipo.discoCapacidadGb
+            <TituloSeccion>Especificaciones</TituloSeccion>
+            <Datos>
+              <Dato etiqueta="Procesador">{equipo.procesador}</Dato>
+              <Dato etiqueta="Memoria RAM">
+                {equipo.memoriaRamGb ? `${equipo.memoriaRamGb} GB` : null}
+              </Dato>
+              <Dato etiqueta="Disco">
+                {equipo.discoCapacidadGb
                     ? `${equipo.discoCapacidadGb} GB ${equipo.discoTipo ?? ''}`.trim()
-                    : null
-                }
-              />
-              <Dato etiqueta="Sistema operativo" valor={equipo.sistemaOperativo} />
-            </div>
+                    : null}
+              </Dato>
+              <Dato etiqueta="Sistema operativo">{equipo.sistemaOperativo}</Dato>
+            </Datos>
           </>
         )}
 
         {(equipo.direccionIp || equipo.nombreEnRed || equipo.accesoRemoto !== 'NINGUNO') && (
           <>
-            <h3 className="subtitulo-form">Red y acceso remoto</h3>
-            <div className="grilla-datos">
-              <Dato etiqueta="Dirección IP" valor={equipo.direccionIp} />
-              <Dato etiqueta="Dirección MAC" valor={equipo.direccionMac} />
-              <Dato etiqueta="Nombre en la red" valor={equipo.nombreEnRed} />
-              <Dato etiqueta="Acceso remoto" valor={ETIQUETA_ACCESO[equipo.accesoRemoto]} />
-              <Dato etiqueta="ID de acceso" valor={equipo.accesoRemotoId} />
-            </div>
+            <TituloSeccion>Red y acceso remoto</TituloSeccion>
+            <Datos>
+              <Dato etiqueta="Dirección IP">{equipo.direccionIp}</Dato>
+              <Dato etiqueta="Dirección MAC">{equipo.direccionMac}</Dato>
+              <Dato etiqueta="Nombre en la red">{equipo.nombreEnRed}</Dato>
+              <Dato etiqueta="Acceso remoto">{ETIQUETA_ACCESO[equipo.accesoRemoto]}</Dato>
+              <Dato etiqueta="ID de acceso">{equipo.accesoRemotoId}</Dato>
+            </Datos>
           </>
         )}
 
         {(equipo.proveedorNombre || equipo.fechaCompra || equipo.garantiaHasta || equipo.compra) && (
           <>
-            <h3 className="subtitulo-form">Compra</h3>
-            <div className="grilla-datos">
-              <Dato etiqueta="Proveedor" valor={equipo.proveedorNombre} />
-              <Dato
-                etiqueta="Orden de compra"
-                valor={equipo.compra ? `Comprado en la ${equipo.compra.numero}` : null}
-              />
-              <Dato
-                etiqueta="Fecha de compra"
-                valor={equipo.fechaCompra ? formatearFechaSola(equipo.fechaCompra) : null}
-              />
-              <Dato
-                etiqueta="Garantía hasta"
-                valor={
-                  equipo.garantiaHasta
+            <TituloSeccion>Compra</TituloSeccion>
+            <Datos>
+              <Dato etiqueta="Proveedor">{equipo.proveedorNombre}</Dato>
+              <Dato etiqueta="Orden de compra">
+                {equipo.compra ? `Comprado en la ${equipo.compra.numero}` : null}
+              </Dato>
+              <Dato etiqueta="Fecha de compra">
+                {equipo.fechaCompra ? formatearFechaSola(equipo.fechaCompra) : null}
+              </Dato>
+              <Dato etiqueta="Garantía hasta">
+                {equipo.garantiaHasta
                     ? `${formatearFechaSola(equipo.garantiaHasta)}${equipo.garantiaVencida ? ' (vencida)' : ''}`
-                    : null
-                }
-              />
-            </div>
+                    : null}
+              </Dato>
+            </Datos>
           </>
         )}
 
         {equipo.notas && (
           <>
-            <h3 className="subtitulo-form">Notas</h3>
-            <p className="texto-suave">{equipo.notas}</p>
+            <TituloSeccion>Notas</TituloSeccion>
+            <Nota className="whitespace-pre-line">{equipo.notas}</Nota>
           </>
         )}
 
-        <h3 className="subtitulo-form">Quién tuvo este equipo</h3>
-        {!historial?.length && <p className="texto-suave">Sin movimientos registrados.</p>}
+        <TituloSeccion>Quién tuvo este equipo</TituloSeccion>
+        {isLoading && <Cargando />}
+        {error && <MensajeError error={error} />}
+        {historial?.length === 0 && <Nota>Sin movimientos registrados.</Nota>}
         {!!historial?.length && (
-          <ul className="linea-tiempo">
+          <ul data-slot="historial" className="grid gap-3">
             {historial.map((a) => (
-              <li key={a.id}>
-                <strong>{a.responsableNombre ?? 'Depósito'}</strong>
-                {a.vigente && <span className="badge badge-ok">Actual</span>}
-                <div className="texto-suave texto-chico">
+              <li key={a.id} data-slot="paso" className="border-l-3 pl-3 text-sm">
+                <span className="flex items-center gap-2">
+                  <strong>{a.responsableNombre ?? 'Depósito'}</strong>
+                  {a.vigente && <Badge variant="exito">Actual</Badge>}
+                </span>
+                <span className="block text-muted-foreground">
                   Desde {formatearFecha(a.desde)}
                   {a.hasta ? ` hasta ${formatearFecha(a.hasta)}` : ''}
                   {a.motivo ? ` · ${a.motivo}` : ''}
                   {a.registradoPorNombre ? ` · registró ${a.registradoPorNombre}` : ''}
-                </div>
+                </span>
               </li>
             ))}
           </ul>
@@ -151,30 +154,24 @@ export function ModalDetalleEquipo({
 
         {eliminar.error && <MensajeError error={eliminar.error} />}
 
-        <div className="acciones">
-          <button className="btn btn-primario" onClick={alEditar}>
-            <Pencil className="icono" aria-hidden />
-            Editar
-          </button>
-          <button
-            className="btn btn-peligro"
+        <AccionesVentana>
+          <Button
+            variant="destructive"
+            className="sm:mr-auto"
             disabled={eliminar.isPending}
-            onClick={async () => {
-              if (!confirm(`¿Eliminar ${nombreDelEquipo(equipo)}? Esta acción no se deshace.`))
-                return;
-              await eliminar.mutateAsync(equipo.id);
-              alCerrar();
-            }}
+            onClick={borrar}
           >
             Eliminar
-          </button>
-          <button className="btn" onClick={alCerrar}>
+          </Button>
+          <Button variant="outline" onClick={alCerrar}>
             Cerrar
-          </button>
-        </div>
-      </div>
+          </Button>
+          <Button onClick={alEditar}>
+            <Pencil aria-hidden />
+            Editar
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }
-
-// ─────────────────────────── Asignación ───────────────────────────

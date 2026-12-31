@@ -18,6 +18,7 @@ import { P, usePuede } from '@/lib/permisos';
 import { stockDeRepuesto } from '@/lib/stockDeRepuesto';
 import type { Equipo, RepuestoEquipo } from '@/tipos/equipo';
 import type { Material } from '@/tipos/material';
+import { confirmar } from '@/lib/confirmar';
 import { CampoNumero } from './CampoNumero';
 import { ComboMaterial } from './ComboMaterial';
 import { Cargando, MensajeError } from './Estados';
@@ -179,8 +180,12 @@ export function RepuestosEquipo({ equipo }: { equipo: Equipo }) {
                 puedeEditar={puedeEditar}
                 ocupado={quitar.isPending}
                 onEditar={() => setEditandoId(r.id)}
-                onQuitar={() => {
-                  if (confirm(`¿Sacar «${r.materialNombre}» de los repuestos de ${equipo.nombre}?`)) {
+                onQuitar={async () => {
+                  if (await confirmar({
+                    titulo: `¿Sacar «${r.materialNombre}» de los repuestos de ${equipo.nombre}?`,
+                    aceptar: 'Sacar',
+                    peligro: true,
+                  })) {
                     quitar.mutate(r.id);
                   }
                 }}

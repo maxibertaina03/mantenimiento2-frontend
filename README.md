@@ -35,7 +35,7 @@ controlar.
 
 ## Stack
 
-React 18 · TypeScript · Vite · React Router · TanStack React Query · Clerk (login) · jsPDF ·
+React 19 · TypeScript · Vite · Tailwind CSS · shadcn/ui · React Router · TanStack React Query · Clerk (login) · jsPDF ·
 Sentry · Vitest + Testing Library
 
 ## Estructura
@@ -44,11 +44,12 @@ Sentry · Vitest + Testing Library
 src/
 ├── App.tsx           las rutas, cada una con su permiso
 ├── paginas/          una por pantalla
-├── componentes/      piezas y modales (ordenesCompra/, ordenesTrabajo/, equiposIt/)
+├── componentes/      piezas y modales (ordenesCompra/, ordenesTrabajo/, equiposIt/); ui/ son las de shadcn/ui
 ├── api/              un archivo por recurso, con los hooks de React Query
 ├── lib/              cliente HTTP, PDFs, QR, fechas, permisos, envíos por WhatsApp…
 ├── tipos/            la forma de los datos que devuelve la API
-└── index.css         los estilos, con variables de color
+├── estilos/          el CSS anterior a shadcn/ui, que se va vaciando, y la base de las piezas nuevas
+└── index.css         las variables de color, tamaño y radio
 docs/manual/          el manual para la gente que usa el sistema (y cómo regenerarlo)
 ```
 

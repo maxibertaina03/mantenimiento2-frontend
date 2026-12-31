@@ -12,4 +12,11 @@ module.exports = {
   rules: {
     'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
   },
+  overrides: [
+    {
+      // Las piezas de shadcn/ui exportan sus variantes al lado del componente.
+      files: ['src/componentes/ui/**'],
+      rules: { 'react-refresh/only-export-components': 'off' },
+    },
+  ],
 };

@@ -1,5 +1,9 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { Campo } from './Campos';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 
 interface Opcion {
   id: string;
@@ -51,6 +55,12 @@ export function SelectorCatalogo({
 
   const visibles = opciones.filter((o) => o.activo !== false || o.id === valor);
 
+  const cancelar = () => {
+    setCargandoNuevo(false);
+    setNombre('');
+    setError(null);
+  };
+
   const confirmar = async () => {
     const limpio = nombre.trim();
     if (!limpio) return;
@@ -67,85 +77,77 @@ export function SelectorCatalogo({
 
   if (cargandoNuevo) {
     return (
-      <div className="campo">
-        <label htmlFor={`${id}-nuevo`}>{etiqueta}</label>
-        <div className="alta-rapida">
-          <input
-            id={`${id}-nuevo`}
-            value={nombre}
-            autoFocus
-            placeholder={placeholderNuevo}
-            onChange={(e) => setNombre(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                void confirmar();
-              }
-              // Escape vuelve al desplegable sin cargar nada: entrar por error
-              // al modo "nuevo" no tiene que dejar a nadie atrapado.
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                setCargandoNuevo(false);
-                setNombre('');
-                setError(null);
-              }
-            }}
-          />
-          <button
-            type="button"
-            className="btn btn-primario btn-sm"
-            onClick={confirmar}
-            disabled={!nombre.trim() || creando}
-          >
-            {creando ? 'Guardando…' : 'Agregar'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => {
-              setCargandoNuevo(false);
-              setNombre('');
-              setError(null);
-            }}
-          >
-            Cancelar
-          </button>
-        </div>
-        {error && <span className="badge badge-error texto-chico">{error}</span>}
-      </div>
+      <Campo id={`${id}-nuevo`} etiqueta={etiqueta} error={error}>
+        {(p) => (
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              {...p}
+              className="w-auto flex-[1_1_12rem]"
+              value={nombre}
+              autoFocus
+              placeholder={placeholderNuevo}
+              onChange={(e) => setNombre(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void confirmar();
+                }
+                // Escape vuelve al desplegable sin cargar nada: entrar por error
+                // al modo "nuevo" no tiene que dejar a nadie atrapado.
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  cancelar();
+                }
+              }}
+            />
+            <Button
+              className="max-sm:h-11"
+              onClick={confirmar}
+              disabled={!nombre.trim() || creando}
+            >
+              {creando ? 'Guardando…' : 'Agregar'}
+            </Button>
+            <Button variant="outline" className="max-sm:h-11" onClick={cancelar}>
+              Cancelar
+            </Button>
+          </div>
+        )}
+      </Campo>
     );
   }
 
   return (
-    <div className="campo">
-      <label htmlFor={id}>{etiqueta}</label>
-      <div className="alta-rapida">
-        <select
-          id={id}
-          value={valor}
-          disabled={deshabilitado}
-          onChange={(e) => onCambiar(e.target.value)}
-        >
-          <option value="">{placeholder}</option>
-          {visibles.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.nombre}
-              {o.activo === false ? ' (desactivado)' : ''}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="btn btn-sm"
-          disabled={deshabilitado}
-          onClick={() => setCargandoNuevo(true)}
-          title={`Cargar ${etiqueta.toLowerCase()} que no esté en la lista`}
-        >
-          <Plus className="icono" aria-hidden />
-          Nueva
-        </button>
-      </div>
-      {ayuda && <span className="texto-suave texto-chico">{ayuda}</span>}
-    </div>
+    <Campo id={id} etiqueta={etiqueta} ayuda={ayuda}>
+      {(p) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <NativeSelect
+            {...p}
+            className="min-w-0 flex-[1_1_7rem]"
+            value={valor}
+            disabled={deshabilitado}
+            onChange={(e) => onCambiar(e.target.value)}
+          >
+            <NativeSelectOption value="">{placeholder}</NativeSelectOption>
+            {visibles.map((o) => (
+              <NativeSelectOption key={o.id} value={o.id}>
+                {o.nombre}
+                {o.activo === false ? ' (desactivado)' : ''}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <Button
+            variant="outline"
+            className="max-sm:h-11"
+            disabled={deshabilitado}
+            onClick={() => setCargandoNuevo(true)}
+            title={`Cargar ${etiqueta.toLowerCase()} que no esté en la lista`}
+          >
+            <Plus aria-hidden />
+            Nueva
+          </Button>
+        </div>
+      )}
+    </Campo>
   );
 }

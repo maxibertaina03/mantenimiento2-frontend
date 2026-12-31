@@ -1,5 +1,7 @@
 import { useId } from 'react';
 import { LUNES_A_VIERNES, ORDEN_SEMANA, TODOS_LOS_DIAS, describirDias } from '@/lib/diasDeTrabajo';
+import { Button } from './ui/button';
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 
 const LETRA: Record<number, string> = { 1: 'L', 2: 'M', 3: 'M', 4: 'J', 5: 'V', 6: 'S', 0: 'D' };
 const NOMBRE: Record<number, string> = {
@@ -27,48 +29,52 @@ export function SelectorDias({
   onCambio: (dias: number[]) => void;
 }) {
   const id = useId();
-  const alternar = (d: number) => {
-    const nuevo = dias.includes(d) ? dias.filter((x) => x !== d) : [...dias, d];
-    // Nunca vacío: un plan que no se hace ningún día no tiene sentido.
-    if (nuevo.length > 0) onCambio([...nuevo].sort((a, b) => a - b));
-  };
   const igual = (a: readonly number[]) =>
     a.length === dias.length && a.every((d) => dias.includes(d));
 
+  const atajo = (texto: string, valor: readonly number[]) => (
+    <Button
+      size="sm"
+      variant={igual(valor) ? 'default' : 'outline'}
+      className="max-sm:h-11"
+      onClick={() => onCambio([...valor])}
+    >
+      {texto}
+    </Button>
+  );
+
   return (
-    <div className="selector-dias" role="group" aria-labelledby={id}>
-      <span id={id} className="selector-dias-titulo">
+    <div className="mb-3.5 grid gap-1.5">
+      <span id={id} className="font-semibold">
         ¿Qué días se hace?
       </span>
-      <div className="selector-dias-fila">
-        {ORDEN_SEMANA.map((d) => (
-          <button
-            key={d}
-            type="button"
-            className={dias.includes(d) ? 'dia-semana activo' : 'dia-semana'}
-            aria-pressed={dias.includes(d)}
-            aria-label={NOMBRE[d]}
-            title={NOMBRE[d]}
-            onClick={() => alternar(d)}
-          >
-            {LETRA[d]}
-          </button>
-        ))}
-        <span className="selector-dias-atajos">
-          <button
-            type="button"
-            className={igual(LUNES_A_VIERNES) ? 'btn btn-chico btn-primario' : 'btn btn-chico'}
-            onClick={() => onCambio([...LUNES_A_VIERNES])}
-          >
-            Lunes a viernes
-          </button>
-          <button
-            type="button"
-            className={igual(TODOS_LOS_DIAS) ? 'btn btn-chico btn-primario' : 'btn btn-chico'}
-            onClick={() => onCambio([...TODOS_LOS_DIAS])}
-          >
-            Todos
-          </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <ToggleGroup
+          multiple
+          variant="outline"
+          spacing={1}
+          aria-labelledby={id}
+          value={dias.map(String)}
+          onValueChange={(elegidos) => {
+            // Nunca vacío: un plan que no se hace ningún día no tiene sentido.
+            if (elegidos.length > 0) onCambio(elegidos.map(Number).sort((a, b) => a - b));
+          }}
+        >
+          {ORDEN_SEMANA.map((d) => (
+            <ToggleGroupItem
+              key={d}
+              value={String(d)}
+              aria-label={NOMBRE[d]}
+              title={NOMBRE[d]}
+              className="size-10 rounded-full bg-card font-semibold text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            >
+              {LETRA[d]}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        <span className="inline-flex gap-1.5">
+          {atajo('Lunes a viernes', LUNES_A_VIERNES)}
+          {atajo('Todos', TODOS_LOS_DIAS)}
         </span>
       </div>
       <span className="texto-suave texto-chico">

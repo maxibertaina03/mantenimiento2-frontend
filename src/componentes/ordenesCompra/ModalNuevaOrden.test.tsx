@@ -32,7 +32,6 @@ const creadas: unknown[] = [];
 
 beforeEach(() => {
   creadas.length = 0;
-  vi.spyOn(window, 'confirm').mockReturnValue(false);
   apiRequestMock.mockReset();
   apiRequestMock.mockImplementation((ruta: string, opciones?: { method?: string; body?: unknown }) => {
     if (ruta.startsWith('/usuarios/me')) {

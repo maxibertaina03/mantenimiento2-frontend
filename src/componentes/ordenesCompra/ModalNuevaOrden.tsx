@@ -26,6 +26,7 @@ import {
   renglonesParaEnviar,
   type RenglonBorrador,
 } from "@/lib/renglonesOrden";
+import { confirmar } from "@/lib/confirmar";
 import { moneda } from "./formato";
 
 export function ModalNuevaOrden({
@@ -252,14 +253,13 @@ export function ModalNuevaOrden({
     // Imprimir la orden es, en la practica, mandarsela al proveedor: si el
     // usuario baja el PDF, la orden pasa directo a "pendiente de recibo" y no
     // hay que acordarse de emitirla despues en otra pantalla.
-    const imprimir = confirm(
-      [
-        `Orden ${orden.numero} creada.`,
-        "",
-        "¿Imprimir y enviar al proveedor?",
-        "Se descarga el PDF y la orden queda pendiente de recibo.",
-      ].join("\n"),
-    );
+    const imprimir = await confirmar({
+      titulo: `Orden ${orden.numero} creada`,
+      detalle:
+        "¿Imprimir y enviar al proveedor? Se descarga el PDF y la orden queda pendiente de recibo.",
+      aceptar: "Imprimir y enviar",
+      cancelar: "Ahora no",
+    });
     if (!imprimir) return;
 
     await descargarPdfOrdenCompra(orden);
@@ -507,6 +507,8 @@ export function ModalNuevaOrden({
                       }
                     >
                       <CampoNumero
+                        className="w-26"
+                        aria-invalid={!r.cantidad || undefined}
                         step="0.001"
                         min="0.001"
                         placeholder="0"
@@ -522,6 +524,7 @@ export function ModalNuevaOrden({
                       {/* Tambien editable: escaneando, el renglón nace sin precio
                           y antes no habia forma de ponerselo sin rehacerlo. */}
                       <CampoNumero
+                        className="w-26"
                         step="0.01"
                         min="0"
                         placeholder="opcional"

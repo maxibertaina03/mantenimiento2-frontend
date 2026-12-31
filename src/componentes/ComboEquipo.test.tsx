@@ -40,7 +40,7 @@ describe('ComboEquipo (maquinas de planta)', () => {
     const alCambiar = vi.fn();
     mostrar(<ComboEquipo onCambio={alCambiar} />);
 
-    await usuario.click(screen.getByRole('textbox'));
+    await usuario.click(screen.getByRole('combobox'));
     await usuario.paste(`${BASE}/equipos-it?equipo=${ID_QR}`);
 
     expect(await screen.findByText(/es de un equipo de informatica/i)).toBeInTheDocument();
@@ -59,14 +59,14 @@ describe('ComboEquipo (maquinas de planta)', () => {
     });
     const usuario = userEvent.setup();
     const alCambiar = vi.fn();
-    const { container } = mostrar(<ComboEquipo onCambio={alCambiar} />);
+    mostrar(<ComboEquipo onCambio={alCambiar} />);
 
-    await usuario.click(screen.getByRole('textbox'));
+    await usuario.click(screen.getByRole('combobox'));
     await screen.findByText('Bomba 2');
-    const fotos = () => [...container.querySelectorAll('img.combo-foto')].map((i) => i.getAttribute('src'));
+    const fotos = () => [...document.querySelectorAll('[data-slot=foto] img')].map((i) => i.getAttribute('src'));
     // El que no tiene foto lleva el hueco, para que los nombres queden alineados.
     expect(fotos()).toEqual(['https://fotos/bomba2.jpg']);
-    expect(container.querySelectorAll('.combo-foto-vacia')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-slot=sin-foto]')).toHaveLength(1);
 
     await usuario.click(screen.getByText('Bomba 2'));
     // Al padre le llega lo de siempre: id y nombre.
@@ -89,7 +89,7 @@ describe('ComboEquipo (maquinas de planta)', () => {
     const usuario = userEvent.setup();
     const alCambiar = vi.fn();
     mostrar(<ComboEquipo onCambio={alCambiar} />);
-    await usuario.click(screen.getByRole('textbox'));
+    await usuario.click(screen.getByRole('combobox'));
 
     await usuario.click(await screen.findByRole('button', { name: 'Ver la foto de Bomba 2' }));
     expect(screen.getByRole('dialog', { name: 'Foto de Bomba 2' })).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('ComboEquipo (maquinas de planta)', () => {
     const alCambiar = vi.fn();
     mostrar(<ComboEquipo onCambio={alCambiar} />);
 
-    await usuario.click(screen.getByRole('textbox'));
+    await usuario.click(screen.getByRole('combobox'));
     await usuario.paste(`${BASE}/equipos?equipo=${ID_QR}`);
 
     expect(alCambiar).toHaveBeenCalledWith(expect.objectContaining({ id: ID_QR }));
@@ -121,7 +121,7 @@ describe('ComboEquipo (maquinas de planta)', () => {
     const alCambiar = vi.fn();
     mostrar(<ComboEquipo onCambio={alCambiar} />);
 
-    await usuario.click(screen.getByRole('textbox'));
+    await usuario.click(screen.getByRole('combobox'));
     await usuario.paste(`${BASE}/materiales/${ID_QR}`);
 
     expect(await screen.findByText(/es de un material/i)).toBeInTheDocument();
@@ -135,7 +135,7 @@ describe('ComboEquipoIt (informatica)', () => {
     const alCambiar = vi.fn();
     mostrar(<ComboEquipoIt onCambio={alCambiar} />);
 
-    await usuario.click(screen.getByRole('textbox'));
+    await usuario.click(screen.getByRole('combobox'));
     await usuario.paste(`${BASE}/equipos-it?equipo=${ID_QR}`);
 
     expect(alCambiar).toHaveBeenCalledWith(expect.objectContaining({ id: ID_QR }));
@@ -146,7 +146,7 @@ describe('ComboEquipoIt (informatica)', () => {
     const alCambiar = vi.fn();
     mostrar(<ComboEquipoIt onCambio={alCambiar} />);
 
-    await usuario.click(screen.getByRole('textbox'));
+    await usuario.click(screen.getByRole('combobox'));
     await usuario.paste(`${BASE}/equipos?equipo=${ID_QR}`);
 
     expect(await screen.findByText(/es de una máquina de planta/i)).toBeInTheDocument();

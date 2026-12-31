@@ -1,0 +1,4679 @@
+/* Los estilos de antes de shadcn/ui. Se achica en cada fase de la migración y
+   desaparece en la última (ver SHADCN_MIGRATION.md): acá no se agrega nada.
+   Las reglas sobre etiquetas sueltas saltean las piezas nuevas (data-slot). */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: var(--texto-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Los íconos (Lucide) se alinean con el texto que acompañan, con un
+   espacio a la derecha cuando van en medio de un texto. */
+.icono {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+  vertical-align: -0.18em;
+  margin-inline-end: 0.3em;
+}
+/* En botones y otros contenedores con `gap`, el espacio ya
+   lo pone el contenedor. */
+:where(.btn, .badge, .enlace-flecha, [role='menuitem'], .tarea-postergada, .accion-grande,
+  .chip, .solapa) > .icono {
+  margin-inline-end: 0;
+}
+.icono-ok {
+  color: var(--exito);
+}
+
+a:where(:not([data-slot])) {
+  color: var(--color-primario);
+  text-decoration: none;
+}
+a:where(:not([data-slot])):hover {
+  text-decoration: underline;
+}
+
+/* Los titulos llevan mas peso del que trae el navegador. Con un sistema de
+   pantallas parecidas entre si, el titulo es lo que le dice a alguien donde
+   esta parado, y a 700 competia con el texto normal. */
+h1:where(:not([data-slot])) {
+  font-size: var(--texto-2xl);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+  margin: 0 0 0.25rem;
+}
+h2:where(:not([data-slot])) {
+  font-size: var(--texto-lg);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  margin: 0 0 0.75rem;
+}
+h3:where(:not([data-slot])) {
+  font-weight: 650;
+}
+
+/* ── Layout ── */
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+.contenido {
+  flex: 1;
+  padding: 1.75rem 2rem 3rem;
+  overflow-x: auto;
+  min-width: 0;
+}
+/* El contenido no se estira de más en pantallas muy anchas. */
+.app > .contenido > * {
+  max-width: 1400px;
+}
+.cabecera-pagina {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 1.4rem;
+  gap: 0.75rem 1rem;
+}
+.cabecera-pagina h1 {
+  margin: 0;
+}
+/* La línea que explica la pantalla, debajo del título. */
+.cabecera-pagina p,
+.subtitulo-pagina {
+  margin: 0.3rem 0 0;
+  color: var(--texto-suave);
+  font-size: var(--texto-base);
+}
+
+/* Los botones de la cabecera, para que no se peguen entre si. */
+.acciones-cabecera {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Cabecera de cada bloque de la pantalla de inicio: titulo + contador. */
+.cabecera-bloque {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+.cabecera-bloque h2 {
+  margin: 0;
+}
+
+/* Listas de la pantalla de inicio: un renglon por cosa pendiente. */
+.lista-inicio {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+.lista-inicio li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+.lista-inicio li:last-child {
+  border-bottom: none;
+}
+
+/* Panel dentro de otro panel: el formulario de contacto del proveedor. */
+.panel-embebido {
+  margin: 0.5rem 0 1rem;
+  padding: 0.9rem;
+  box-shadow: none;
+}
+
+/* Por donde ya salio una orden. */
+.lista-envios {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.lista-envios li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+.lista-envios li:last-child {
+  border-bottom: none;
+}
+
+/* Los huecos de carga en la pantalla de inicio: por que el sistema no avisa. */
+.lista-huecos {
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+}
+.lista-huecos li + li {
+  margin-top: 0.5rem;
+}
+
+/* Solapas de la pantalla de listas de equipos. */
+.solapas {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--color-borde);
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.solapa {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.5rem 0.9rem;
+  font: inherit;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+.solapa:hover { color: var(--color-texto); }
+.solapa.activa {
+  color: var(--color-primario);
+  border-bottom-color: var(--color-primario);
+  font-weight: 600;
+}
+/* Dos pestañas que se reparten el ancho: en el celular van una al lado de la
+   otra, en vez de una abajo de la otra. */
+@media (max-width: 640px) {
+  .solapas-parejas { flex-wrap: nowrap; }
+  .solapas-parejas .solapa {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0.55rem 0.3rem;
+    font-size: var(--texto-sm);
+    white-space: nowrap;
+  }
+}
+
+/* Alta rapida de un item de catalogo: un campo y un boton. */
+.alta-rapida {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.alta-rapida input { flex: 1 1 12rem; min-width: 0; }
+
+/* Listas de catalogo: nombre a la izquierda, acciones a la derecha. */
+.lista-catalogo {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+.lista-catalogo li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+.lista-catalogo li:last-child { border-bottom: none; }
+.lista-catalogo li.inactivo { opacity: 0.55; }
+.acciones-catalogo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+.lista-etiquetas { max-height: 16rem; }
+
+/* Barra de progreso de la carga masiva de fotos. */
+.barra-progreso {
+  height: 0.6rem;
+  background: var(--color-borde);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.5rem 0;
+}
+.barra-progreso-relleno {
+  height: 100%;
+  background: var(--color-primario);
+  transition: width 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .barra-progreso-relleno { transition: none; }
+}
+
+/* Panel de aviso: un material fuera de circulacion, y usos parecidos. */
+.panel-aviso {
+  background: var(--color-alerta-fondo);
+  color: var(--color-alerta-texto);
+  border-color: currentColor;
+}
+
+/* ── Panel / card ── */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra);
+  padding: 1.25rem 1.35rem;
+  margin-bottom: 1.25rem;
+}
+
+/* ── Tabla ── */
+.tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  overflow: hidden;
+  box-shadow: var(--sombra);
+}
+.tabla th,
+.tabla td {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--borde);
+}
+.tabla tbody tr:last-child td {
+  border-bottom: none;
+}
+.tabla th {
+  background: var(--panel-suave);
+  font-weight: 500;
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+  white-space: nowrap;
+}
+.tabla tbody tr {
+  transition: background 0.1s;
+}
+.tabla tbody tr:hover {
+  background: #f8faff;
+}
+.tabla .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Botones ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  background: var(--panel);
+  color: var(--texto);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--texto-base);
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  box-shadow: var(--sombra);
+  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+.btn:hover {
+  text-decoration: none;
+  background: var(--panel-suave);
+  border-color: var(--borde-fuerte);
+}
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--anillo-foco);
+}
+.btn .icono {
+  width: 16px;
+  height: 16px;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-primario {
+  background: var(--primario);
+  border-color: var(--primario);
+  color: #fff;
+}
+.btn-primario:hover {
+  background: var(--primario-hover);
+  border-color: var(--primario-hover);
+}
+.btn-peligro {
+  color: var(--peligro);
+  border-color: var(--peligro-borde);
+}
+.btn-peligro:hover {
+  background: var(--peligro-suave);
+  border-color: var(--peligro-borde);
+}
+/* Sin borde ni fondo: acciones secundarias dentro de un bloque. */
+.btn-fantasma {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--texto-suave);
+}
+.btn-fantasma:hover {
+  background: var(--panel-suave);
+  border-color: transparent;
+  color: var(--texto);
+}
+.btn-sm {
+  padding: 0.32rem 0.65rem;
+  font-size: var(--texto-sm);
+}
+
+/* ── Formularios ── */
+.campo {
+  margin-bottom: 0.9rem;
+}
+.campo label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 0.35rem;
+  font-size: var(--texto-sm);
+  color: #374151;
+}
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  font-size: var(--texto-base);
+  font-family: inherit;
+  background: var(--panel);
+  color: var(--texto);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+  outline: none;
+  border-color: var(--primario);
+  box-shadow: var(--anillo-foco);
+}
+.grilla-2 {
+  display: grid;
+  /* auto-fit en vez de `1fr 1fr`: con dos columnas fijas, en un modal angosto
+     cada campo quedaba con ~110px y el texto de los <select> se cortaba
+     ("Elegí una categ..."). Asi cada campo nunca baja de 220px y, si no entran
+     dos, pasa a una sola columna solo. */
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 1rem;
+}
+/* Los items de grid traen min-width:auto y se niegan a achicarse, desbordando
+   la celda. Esto los deja encogerse hasta su contenedor. */
+.grilla-2 > *,
+.grilla-campos > * {
+  min-width: 0;
+}
+.grilla-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0 1rem;
+}
+.grilla-filtros .campo {
+  margin-bottom: 0.5rem;
+}
+
+/* ── Buscador rápido ── */
+/* Puede partirse en renglones: en Servicios lleva cuatro botones de plazo, y
+   en el celular el último se salía de la pantalla. */
+.buscador {
+  flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.buscador input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.85rem 0.6rem 2.4rem;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  font-size: 1rem; /* 16px: evita el zoom automático al enfocar en iOS */
+  font-family: inherit;
+  background: var(--panel)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+    no-repeat 0.8rem center;
+  box-shadow: var(--sombra);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.buscador input:focus {
+  outline: none;
+  border-color: var(--primario);
+  box-shadow: var(--anillo-foco);
+}
+
+/* Equipos con su foto chica: se reconoce la máquina sin leer el nombre. */
+.combo-foto {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--panel-suave);
+  border: 1px solid var(--color-borde);
+}
+.combo-foto-vacia {
+  display: block;
+}
+/* ── Badges / estados ── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radio-pildora);
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  background: var(--panel-suave);
+  color: var(--texto-suave);
+  /* El borde toma el color del estado, más suave. */
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+.badge-entrada {
+  background: var(--exito-suave);
+  color: var(--exito);
+}
+.badge-bajo {
+  background: var(--color-alerta-fondo);
+  color: var(--color-alerta-texto);
+}
+
+/* ── Mensajes ── */
+.alerta {
+  position: relative;
+  padding: 0.75rem 1rem 0.75rem 2.6rem;
+  border-radius: var(--radio);
+  margin-bottom: 1rem;
+  border: 1px solid;
+  font-size: var(--texto-base);
+}
+/* Cada cartel trae su ícono: así no hace falta un emoji en cada mensaje y
+   todos se ven iguales. */
+.alerta::before {
+  content: '';
+  position: absolute;
+  left: 0.9rem;
+  top: 0.85rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  background: currentColor;
+  -webkit-mask: var(--icono-cartel) no-repeat center / contain;
+  mask: var(--icono-cartel) no-repeat center / contain;
+}
+.alerta-aviso {
+  --icono-cartel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E");
+}
+.alerta-error {
+  --icono-cartel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6M9 9l6 6'/%3E%3C/svg%3E");
+}
+.alerta-exito {
+  --icono-cartel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+}
+.alerta-aviso {
+  background: var(--color-alerta-fondo);
+  border-color: var(--color-alerta-borde);
+  color: var(--color-alerta-texto);
+}
+.alerta-error {
+  background: var(--peligro-suave);
+  border-color: var(--peligro-borde);
+  color: var(--color-peligro);
+}
+.alerta-exito {
+  background: var(--exito-suave);
+  border-color: var(--exito-borde);
+  color: var(--color-exito);
+}
+.texto-suave {
+  color: var(--color-texto-suave);
+}
+
+/* El material ya existía: se ofrece usarlo en vez de solo decir que no. */
+.aviso-repetido {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--alerta-borde);
+  border-radius: 8px;
+  background: var(--alerta-suave);
+  color: var(--alerta-texto);
+  font-size: var(--texto-base);
+}
+.aviso-repetido p {
+  margin: 0;
+}
+
+.modal-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+@media (max-width: 640px) {
+  .modal-cuerpo {
+    padding: 1rem 1.1rem calc(1.25rem + env(safe-area-inset-bottom));
+  }
+}
+.acciones {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+.fila-acciones {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+/* ── Scroll horizontal para tablas anchas (clave en celular) ── */
+.tabla-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ───────────────────────── Responsive (celular / tablet) ───────────────────────── */
+@media (max-width: 768px) {
+  .app {
+    flex-direction: column;
+  }
+
+  .contenido {
+    padding: 1rem;
+  }
+  .cabecera-pagina {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .cabecera-pagina h1 {
+    font-size: var(--texto-xl);
+  }
+
+  /* Formularios y paneles a una sola columna */
+  .grilla-2 {
+    grid-template-columns: 1fr;
+  }
+
+  /* Las celdas no se parten: la tabla scrollea horizontal dentro de .tabla-scroll */
+  .tabla th,
+  .tabla td {
+    white-space: nowrap;
+  }
+}
+
+/* Cartel de "iniciando el servidor" (arranque en frio del plan free). */
+.girando {
+  display: inline-block;
+  animation: girar 1.6s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .girando {
+    animation: none;
+  }
+}
+
+/* Boton que se ve como un enlace (accion dentro de un cartel). */
+.boton-enlace {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ─────────── Módulos IT y Órdenes de compra ─────────── */
+
+.texto-chico {
+  font-size: var(--texto-xs);
+}
+
+.subtitulo-form {
+  margin: 1.1rem 0 0.5rem;
+  font-size: var(--texto-md);
+  font-weight: 700;
+  border-bottom: 1px solid var(--color-borde, var(--borde));
+  padding-bottom: 0.3rem;
+  /* Una barrita del color de la marca al costado. Ubica las secciones de un
+     vistazo sin agregar otra linea ni otro recuadro. */
+  border-left: 3px solid var(--color-primario);
+  padding-left: 0.55rem;
+}
+
+/* Filtros: buscador ancho + selects que no se estiran de más.
+   Van con `>` a propósito. Sin eso, la regla también alcanzaba a los <select>
+   metidos adentro de un .campo de un formulario, y ahí el `flex-basis` deja de
+   significar ancho: el label de un modal es flex en COLUMNA, así que 190px
+   pasaban a ser 190px de ALTO. El desplegable quedaba del tamaño de una tarjeta. */
+.grilla-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.grilla-filtros > input[type='search'] {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.grilla-filtros > select {
+  flex: 0 1 190px;
+}
+
+/* Formularios dentro de modales */
+.formulario-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.grilla-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.7rem;
+}
+.grilla-campos label,
+.formulario-modal > label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: var(--texto-base);
+}
+
+/* Fila para armar un renglón de la orden de compra */
+.alta-renglon {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 0.5rem;
+  align-items: start;
+}
+@media (max-width: 700px) {
+  .alta-renglon {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Acciones dentro de una celda de tabla */
+.fila-acciones-celda {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+/* Tarjetas de resumen del módulo IT */
+.tarjetas-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+.tarjeta-resumen {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra);
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+  font-weight: 500;
+}
+.tarjeta-numero {
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  /* El número es el dato; la etiqueta de abajo solo lo explica. */
+  color: var(--texto);
+}
+
+/* Ficha de datos (detalle de equipo / orden) */
+.grilla-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.7rem;
+}
+/* Un correo o un enlace largo no tiene espacios donde cortar: sin esto se salía
+   de su columna y se pisaba con la de al lado. */
+.grilla-datos > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dato {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+/* Historial de asignaciones */
+
+/* Badges que faltaban para estados */
+.badge-ok,
+.badge-entrada {
+  background: var(--exito-suave);
+  color: var(--exito);
+}
+.badge-ok::before,
+.badge-aviso::before,
+.badge-bajo::before,
+.badge-error::before,
+.badge-parcial::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.badge-aviso {
+  background: var(--color-alerta-fondo);
+  color: var(--color-alerta-texto);
+}
+/* Recibida en parte: llegó algo, falta algo. Ni el amarillo de «esperando»
+   ni el verde de «finalizada». */
+.badge-parcial {
+  background: var(--info-suave);
+  color: var(--info);
+}
+.badge-error {
+  background: var(--peligro-suave);
+  color: var(--peligro);
+}
+
+/* ─────────── Ajustes de formularios en modales ─────────── */
+
+/* Campos del formulario dentro del modal: etiqueta arriba, control abajo. */
+.formulario-modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: var(--texto-base);
+  font-weight: 500;
+}
+.formulario-modal input,
+.formulario-modal select,
+.formulario-modal textarea {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-borde, var(--borde-fuerte));
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+  background: var(--color-panel, #fff);
+  color: inherit;
+}
+.formulario-modal input:focus,
+.formulario-modal select:focus,
+.formulario-modal textarea:focus {
+  outline: 2px solid var(--color-primario, var(--primario));
+  outline-offset: 1px;
+}
+
+/* Acciones del formulario: pegadas abajo y alineadas a la derecha. */
+.formulario-modal .acciones,
+.modal-cuerpo > .acciones {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-borde, var(--borde));
+}
+
+/* ─────────── Responsive (celular) ─────────── */
+@media (max-width: 640px) {
+  /* Los botones del final (Registrar, Guardar, Cancelar) quedan pegados
+     abajo y siempre a la vista, aunque el formulario sea largo. */
+  .modal-cuerpo > .acciones:last-child,
+  .modal-cuerpo > form > .acciones:last-child {
+    position: sticky;
+    bottom: calc(-1.25rem - env(safe-area-inset-bottom));
+    z-index: 2;
+    margin: 0.4rem -1.1rem calc(-1.25rem - env(safe-area-inset-bottom));
+    padding: 0.75rem 1.1rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-top: 1px solid var(--borde);
+    box-shadow: 0 -6px 14px rgba(16, 24, 40, 0.06);
+  }
+  /* Los botones de texto largo («Más datos: quién lo hizo, costo…») bajan de
+     renglón en vez de salirse de la ventana. */
+  .modal-cuerpo .btn {
+    white-space: normal;
+    text-align: center;
+  }
+  /* Campos en una fila de filtros dentro de un formulario: de a dos. */
+  .grilla-filtros > label.campo,
+  .grilla-filtros > .campo {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: 0;
+  }
+  .grilla-filtros input[type='date'],
+  .grilla-filtros input[type='datetime-local'] {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Todos los formularios pasan a una sola columna. */
+  .grilla-campos,
+  .grilla-datos {
+    grid-template-columns: 1fr;
+  }
+
+  /* Filtros: el buscador a lo ancho, los desplegables de a dos y las
+     casillas como chips en fila. Apilados de a uno empujaban la lista media
+     pantalla hacia abajo. */
+  .grilla-filtros {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .grilla-filtros > input[type='search'] {
+    flex: 1 1 100%;
+  }
+  .grilla-filtros > select {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: 0;
+  }
+  .grilla-filtros > label.casilla {
+    flex: 0 0 auto;
+  }
+
+  /* Los botones de accion se estiran para ser tocables. */
+  .formulario-modal .acciones .btn,
+  .modal-cuerpo > .acciones .btn {
+    flex: 1 1 auto;
+  }
+
+  /* Cabecera de pagina apilada. */
+  .cabecera-pagina {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+  .cabecera-pagina .btn {
+    width: 100%;
+  }
+
+  /* Tarjetas de resumen: que entren de a dos. */
+  .tarjeta-resumen {
+    flex: 1 1 calc(50% - 0.7rem);
+    min-width: 0;
+  }
+
+  /* Objetivos tactiles mas comodos. */
+  .btn {
+    min-height: 40px;
+  }
+  .fila-acciones-celda .btn,
+  .fila-acciones .btn {
+    min-height: 34px;
+  }
+}
+
+/* ─────────── Alta de renglones de la orden de compra ─────────── */
+.alta-renglon {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: end;
+  padding: 0.9rem;
+  border: 1px solid var(--color-borde, var(--borde));
+  border-radius: 10px;
+  background: var(--color-fondo, var(--panel-suave));
+}
+
+/* El alta de un equipo tiene un campo mas que la de un material —que es, y
+   ademas cuantas unidades—, y con cuatro columnas el boton se caia al
+   renglon siguiente. */
+.alta-renglon-equipo {
+  /* La segunda columna entra "Herramienta" completo; cortado se lee
+     "Herrami..." y no se sabe que dice. */
+  grid-template-columns: minmax(0, 1.9fr) minmax(9.5rem, 1.1fr) minmax(4.5rem, 0.6fr) minmax(6rem, 0.9fr) auto;
+}
+/* Con el tipo de informática son seis campos, y en una fila el tipo quedaba
+   en una letra y el boton bajaba solo. En dos filas de tres: que es, y cuanto. */
+.alta-renglon-equipo.alta-renglon-equipo-it {
+  grid-template-columns: minmax(0, 1.3fr) minmax(12.5rem, 1.1fr) minmax(10rem, 1fr);
+}
+.alta-renglon-equipo-it .alta-renglon-boton {
+  justify-self: start;
+}
+@media (max-width: 860px) {
+  .alta-renglon-equipo,
+  .alta-renglon-equipo.alta-renglon-equipo-it {
+    grid-template-columns: 1fr;
+  }
+}
+.alta-renglon label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  min-width: 0;
+}
+.alta-renglon-boton {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .alta-renglon {
+    grid-template-columns: 1fr 1fr;
+  }
+  /* El buscador de material y el boton ocupan la fila completa. */
+  .alta-renglon-material,
+  .alta-renglon-boton {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ═══════════ Que ningún texto quede cortado en los formularios ═══════════ */
+
+/* El padding y el borde entran DENTRO del ancho declarado: sin esto, un
+   `width: 100%` mas padding desborda al contenedor. */
+input,
+select,
+textarea,
+button {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+/* Los <select> son el caso critico: no recortan con puntos suspensivos, así
+   que si no entran, el texto se corta a la mitad. Se les da un piso de ancho
+   y permiso para encogerse solo hasta ahí. */
+.campo select,
+.formulario-modal select,
+.grilla-2 select,
+.grilla-campos select {
+  min-width: 0;
+  width: 100%;
+  /* Deja lugar a la flecha del desplegable para que no pise al texto. */
+  padding-right: 2rem;
+}
+
+/* Filas de campo + botón al lado (ej: Categoría + "Nueva"): si no entran en
+   una línea, el botón baja en vez de aplastar al control. */
+.campo-con-boton {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.campo-con-boton > select,
+.campo-con-boton > input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.campo-con-boton > .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Las etiquetas pueden ocupar dos renglones antes que recortarse. */
+.campo label,
+.formulario-modal label {
+  overflow-wrap: anywhere;
+}
+
+/* Un campo que necesita todo el ancho de la grilla (textos largos, combos). */
+.campo-ancho {
+  grid-column: 1 / -1;
+}
+
+/* ═══════════ Tablas que se vuelven tarjetas en celular ═══════════
+   Una tabla de 7 columnas en un teléfono obliga a scrollear de costado y se
+   pierde de vista a qué fila pertenece cada dato. Con `.tabla-cards`, en
+   pantallas chicas cada fila pasa a ser una tarjeta y cada celda muestra su
+   encabezado al lado (via data-etiqueta). En escritorio no cambia nada. */
+@media (max-width: 700px) {
+  .tabla-cards {
+    display: block;
+  }
+  .tabla-cards thead {
+    /* Oculto para lectores de pantalla también: cada celda ya dice su etiqueta. */
+    display: none;
+  }
+  .tabla-cards tbody,
+  .tabla-cards tr,
+  .tabla-cards td {
+    display: block;
+    width: auto;
+  }
+  .tabla-cards tr {
+    border: 1px solid var(--color-borde, var(--borde));
+    border-radius: 10px;
+    padding: 0.7rem 0.85rem;
+    margin-bottom: 0.7rem;
+    background: var(--color-panel, #fff);
+  }
+  .tabla-cards tr:hover {
+    background: var(--color-panel, #fff);
+  }
+  .tabla-cards td {
+    border: none;
+    padding: 0.28rem 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.9rem;
+    text-align: right;
+  }
+  /* El encabezado de la columna, al lado del dato. */
+  .tabla-cards td::before {
+    content: attr(data-etiqueta);
+    font-weight: 600;
+    font-size: var(--texto-xs);
+    color: var(--color-texto-suave);
+    text-align: left;
+    flex: 0 0 auto;
+  }
+  /* La primera celda es el título de la tarjeta: sin etiqueta, a la
+     izquierda y a lo ancho. Así cada tarjeta empieza diciendo qué es. */
+  .tabla-cards td:first-child {
+    justify-content: flex-start;
+    text-align: left;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--borde);
+    font-size: var(--texto-md);
+  }
+  .tabla-cards td:first-child::before {
+    content: none;
+  }
+  /* Celdas sin etiqueta (las de acciones): ocupan la fila completa. */
+  .tabla-cards td[data-etiqueta='']::before,
+  .tabla-cards td:not([data-etiqueta])::before {
+    content: none;
+  }
+  .tabla-cards td.celda-acciones {
+    justify-content: stretch;
+    padding-top: 0.6rem;
+    margin-top: 0.35rem;
+    border-top: 1px solid var(--color-borde, var(--borde));
+  }
+  .tabla-cards td.celda-acciones .fila-acciones {
+    width: 100%;
+  }
+  .tabla-cards td.celda-acciones .btn {
+    flex: 1 1 auto;
+  }
+  /* En tarjetas el scroll horizontal ya no hace falta. */
+  .tabla-cards-contenedor {
+    overflow-x: visible;
+  }
+}
+
+/* Paginación: en celular el texto va arriba y los botones abajo, a lo ancho. */
+@media (max-width: 640px) {
+  .paginacion {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .paginacion .btn {
+    width: 100%;
+  }
+  .paginacion span {
+    text-align: center;
+  }
+}
+
+/* ═══════════ Acciones de fila (ver / editar / eliminar) ═══════════ */
+.acciones-fila {
+  display: flex;
+  gap: 0.15rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.btn-icono {
+  padding: 0.4rem;
+  line-height: 1;
+  font-size: var(--texto-md);
+  min-width: 2rem;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--texto-tenue);
+}
+.btn-icono:hover {
+  background: var(--panel-suave);
+  border-color: var(--borde);
+  color: var(--texto);
+}
+.btn-icono .icono {
+  width: 17px;
+  height: 17px;
+}
+/* En la fila que se apunta, los íconos se ven un poco más. */
+tr:hover .btn-icono {
+  color: var(--texto-suave);
+}
+.btn-icono-peligro:hover {
+  background: var(--peligro-suave);
+  border-color: var(--peligro-borde);
+  color: var(--peligro);
+}
+
+/* La fila entera abre el detalle. El cursor lo anticipa. */
+.fila-clickeable {
+  cursor: pointer;
+}
+.fila-clickeable:focus-visible {
+  outline: 2px solid var(--color-primario, var(--primario));
+  outline-offset: -2px;
+}
+
+@media (max-width: 700px) {
+  /* En tarjeta, las acciones van a lo ancho y con altura tactil. */
+  .tabla-cards .acciones-fila {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  .tabla-cards .btn-icono {
+    flex: 1 1 auto;
+    min-height: 40px;
+    font-size: var(--texto-md);
+  }
+}
+
+/* Casilla de verificación con su etiqueta al lado, no arriba. */
+.campo-check {
+  flex-direction: row !important;
+  align-items: flex-start;
+  gap: 0.5rem !important;
+  font-weight: 400 !important;
+}
+.campo-check input[type='checkbox'] {
+  width: auto !important;
+  margin-top: 0.15rem;
+  flex: 0 0 auto;
+}
+
+/* Botones de envío de la orden: se apilan a lo ancho en celular. */
+.acciones-envio {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.acciones-envio .btn {
+  flex: 1 1 auto;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Filtros del listado de materiales. */
+.filtros-materiales {
+  margin-bottom: 1rem;
+}
+.filtros-grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+.filtros-grilla label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: var(--texto-sm);
+  color: var(--color-texto-suave);
+}
+.filtros-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-borde);
+}
+.filtro-check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--texto-base);
+  cursor: pointer;
+}
+.filtro-check input {
+  width: auto;
+  margin: 0;
+}
+
+/* Etiquetas de estado de los equipos y avisos varios. */
+.etiqueta {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.estado-operativo { background: var(--exito-suave); color: var(--exito); }
+.estado-en_reparacion { background: var(--color-alerta-fondo); color: var(--color-alerta-texto); }
+.estado-fuera_de_servicio { background: var(--peligro-suave); color: var(--peligro); }
+.estado-dado_de_baja { background: var(--borde); color: var(--texto-suave); }
+.etiqueta-aviso { background: var(--color-alerta-fondo); color: var(--color-alerta-texto); }
+
+/* Resumen de la detección al importar equipos. */
+.cifras-importacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde);
+  color: var(--color-texto-suave);
+  font-size: var(--texto-base);
+}
+.cifras-importacion b {
+  color: var(--color-texto);
+  font-size: var(--texto-lg);
+  margin-right: 0.25rem;
+}
+.fila-inactiva { opacity: 0.55; }
+
+/* Foto del equipo en la ficha. */
+.foto-equipo {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+}
+/* Las otras fotos de un equipo: la chapa, el tablero. */
+.otras-fotos-titulo {
+  font-weight: 600;
+  font-size: var(--texto-base);
+}
+.galeria-fotos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+.galeria-foto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.galeria-foto-ver {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.galeria-foto-ver img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.galeria-foto-ver:hover,
+.galeria-foto-ver:focus-visible {
+  border-color: var(--color-primario);
+}
+.galeria-foto-nombre {
+  font-size: var(--texto-sm);
+  overflow-wrap: anywhere;
+}
+.galeria-foto-acciones,
+.galeria-foto-editar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.galeria-foto-acciones {
+  flex-wrap: nowrap;
+}
+.galeria-foto-acciones .btn {
+  padding-inline: 0.55rem;
+}
+/* En el celular, una por fila: más grandes, que la chapa se tiene que leer. */
+@media (max-width: 480px) {
+  .galeria-fotos {
+    grid-template-columns: 1fr;
+  }
+}
+.galeria-foto-editar .input {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.otras-fotos-alta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.otras-fotos-alta > .input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.otras-fotos-alta > :not(.input) {
+  flex: 1 1 220px;
+}
+
+/* Ficha del material: los datos y, al costado, la foto para reconocerlo.
+   En el celular la foto baja abajo de los datos. */
+.ficha-material {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+@media (min-width: 760px) {
+  .ficha-material:has(.foto-material) {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+}
+/* En la lista: una miniatura al lado del nombre de los que tienen foto. */
+.nombre-con-foto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--texto);
+}
+.nombre-material {
+  color: var(--texto);
+}
+.nombre-material:hover,
+tr:hover .nombre-material {
+  color: var(--primario);
+}
+/* El nombre y, abajo, dónde está guardado: se encuentra sin abrir la ficha. */
+.nombre-y-lugar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.nombre-material {
+  font-weight: 600;
+}
+.lugar-material {
+  font-size: var(--texto-xs);
+  color: var(--texto-suave);
+}
+.miniatura-material {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  object-fit: cover;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--panel-suave);
+}
+/* Sin foto: un recuadro con un ícono tenue, así la columna queda pareja. */
+.miniatura-vacia {
+  display: grid;
+  place-items: center;
+  color: var(--borde-fuerte);
+}
+.miniatura-vacia svg {
+  width: 17px;
+  height: 17px;
+}
+
+.foto-material {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+.foto-material .btn {
+  align-self: flex-start;
+}
+
+.foto-equipo-vacia {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  color: var(--color-texto-suave);
+  font-size: var(--texto-base);
+}
+
+/* Historial de intervenciones. */
+.cabecera-historial {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.resumen-mantenimiento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde);
+  color: var(--color-texto-suave);
+  font-size: var(--texto-base);
+}
+.resumen-mantenimiento b {
+  color: var(--color-texto);
+  font-size: var(--texto-md);
+  margin-right: 0.2rem;
+}
+.hito {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-borde);
+  border-left: 3px solid var(--color-borde);
+  border-radius: 0 var(--radio) var(--radio) 0;
+  background: var(--color-panel);
+}
+/* El color del borde dice de un vistazo si fue rotura o mantenimiento. */
+.hito-correctivo { border-left-color: var(--color-peligro); }
+.hito-preventivo { border-left-color: var(--color-exito); }
+.hito-mejora { border-left-color: var(--color-primario); }
+.hito-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+.hito-descripcion { margin: 0 0 0.25rem; white-space: pre-wrap; }
+.tipo-correctivo { background: var(--peligro-suave); color: var(--peligro); }
+.tipo-preventivo { background: var(--exito-suave); color: var(--exito); }
+.tipo-mejora { background: var(--primario-suave); color: var(--primario-texto); }
+
+/* Planes de mantenimiento. */
+.lista-planes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-borde);
+  border-left: 3px solid var(--color-borde);
+  border-radius: 0 var(--radio) var(--radio) 0;
+  background: var(--color-panel);
+}
+/* El borde dice de un vistazo qué urge, sin leer la fila. */
+.plan-vencido { border-left-color: var(--color-peligro); }
+.plan-por_vencer { border-left-color: var(--color-alerta-borde); }
+.plan-al_dia { border-left-color: var(--color-exito); }
+.plan-datos { flex: 1 1 260px; min-width: 0; }
+.plan-acciones { display: flex; align-items: center; gap: 0.4rem; }
+.plan-etq-vencido { background: var(--peligro-suave); color: var(--peligro); }
+.plan-etq-por_vencer { background: var(--color-alerta-fondo); color: var(--color-alerta-texto); }
+.plan-etq-al_dia { background: var(--exito-suave); color: var(--exito); }
+.sugerencias-periodicidad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+
+/* La confirmacion de cada escaneo en la orden de compra. Con la pistola en la
+   mano no se mira la tabla entera: se mira este renglon para saber que entro. */
+.aviso-escaneo {
+  margin: 0.35rem 0 0;
+  font-size: var(--texto-sm);
+  color: var(--color-exito);
+}
+.aviso-escaneo.es-error {
+  color: var(--color-peligro);
+}
+/* La cantidad y el precio se cargan en la propia tabla: escaneando, los
+   renglones nacen sin cantidad y se completan despues. */
+.celda-editable input {
+  width: 6.5rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  font-size: var(--texto-md);
+}
+.celda-editable input:focus {
+  outline: none;
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+.celda-editable .texto-suave {
+  margin-left: 0.35rem;
+  font-size: var(--texto-sm);
+}
+/* Un renglón de una orden ya emitida que salió sin precio: es lo que hay que
+   completar para volver a mandarle la orden al proveedor. */
+.renglon-sin-precio {
+  color: var(--alerta-texto);
+  font-weight: 600;
+}
+.renglon-sin-cantidad input {
+  border-color: var(--color-peligro);
+  background: var(--peligro-suave);
+}
+
+/* Una tarea de «Lo que hay que hacer»: el texto y, a la derecha, el botón. */
+.etiqueta.etiqueta-sin-responsable {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px dashed var(--borde-fuerte);
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  color: var(--texto-suave);
+  font-size: var(--texto-xs);
+  font-weight: 500;
+}
+
+/* ── Repuestos de un equipo ── */
+.repuestos {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.repuesto {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--color-panel);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+.repuesto-info {
+  flex: 1;
+  min-width: 0;
+}
+.repuesto-nombre {
+  font-weight: 600;
+  color: var(--color-texto);
+  text-decoration: none;
+}
+.repuesto-nombre:hover {
+  color: var(--color-primario);
+  text-decoration: underline;
+}
+.repuesto-editando {
+  background: var(--panel-suave);
+}
+.repuesto-editando .acciones {
+  margin-top: 0;
+}
+.chip-stock {
+  flex: none;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip-stock-ok { background: var(--exito-suave); color: var(--exito); }
+.chip-stock-bajo { background: var(--color-alerta-fondo); color: var(--color-alerta-texto); }
+.chip-stock-sin { background: var(--peligro-suave); color: var(--peligro); }
+.chip-stock-fuera { background: var(--panel-suave); color: var(--color-texto-suave); }
+.aviso-repuestos {
+  margin: 0 0 0.5rem;
+  font-size: var(--texto-sm);
+  color: var(--color-alerta-texto);
+}
+
+/* En celular: el nombre arriba y el stock con los botones abajo. */
+@media screen and (max-width: 640px) {
+  .repuesto {
+    flex-wrap: wrap;
+  }
+  .repuesto-info {
+    flex-basis: 100%;
+  }
+  .repuesto .acciones-catalogo {
+    margin-left: auto;
+  }
+}
+
+/* Los repuestos como atajos al cargar lo que se usó en un trabajo. */
+.atajos-repuestos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.6rem;
+}
+.atajo-repuesto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--primario-borde);
+  border-radius: 999px;
+  background: var(--primario-suave);
+  color: var(--primario-texto);
+  font: inherit;
+  font-size: var(--texto-sm);
+  cursor: pointer;
+}
+.atajo-repuesto:hover:not(:disabled) {
+  background: var(--primario-suave);
+}
+.atajo-repuesto:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.atajo-repuesto-cantidad {
+  font-size: var(--texto-xs);
+  color: var(--color-texto-suave);
+}
+
+/* En la ficha del material: las máquinas que lo llevan, con su foto. */
+.equipos-de-material {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.5rem;
+}
+.equipo-de-material {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  color: var(--color-texto);
+  text-decoration: none;
+}
+.equipo-de-material:hover {
+  border-color: var(--color-primario);
+  background: var(--panel-suave);
+}
+
+/* ═══════════ La página de un equipo (/equipos/:id) ═══════════ */
+.volver {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+}
+.cabecera-equipo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.cabecera-equipo-foto-boton {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+  line-height: 0;
+  border-radius: 10px;
+}
+.cabecera-equipo-foto {
+  width: 88px;
+  height: 88px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--color-borde);
+  background: var(--panel-suave);
+}
+.cabecera-equipo-foto-vacia {
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: var(--texto-xs);
+  color: var(--color-texto-suave);
+}
+.cabecera-equipo-datos {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.cabecera-equipo-datos h1 {
+  margin: 0;
+  font-size: var(--texto-2xl);
+  line-height: 1.2;
+}
+.cabecera-equipo-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-texto-suave);
+}
+.cabecera-equipo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex: none;
+}
+
+/* Las pestañas: en el celular se deslizan de costado en vez de partirse. */
+.pestanas-equipo {
+  display: flex;
+  gap: 0.25rem;
+  margin: 1rem 0 0;
+  border-bottom: 1px solid var(--color-borde);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pestanas-equipo::-webkit-scrollbar {
+  display: none;
+}
+.pestana-equipo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem 0.9rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+.pestana-equipo:hover {
+  color: var(--color-texto);
+}
+.pestana-equipo.activa {
+  color: var(--color-primario);
+  border-bottom-color: var(--color-primario);
+}
+.pestana-equipo:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -2px;
+}
+.contador-pestana {
+  font-size: var(--texto-xs);
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--primario-suave);
+  color: var(--color-primario);
+}
+.contador-pestana-alerta {
+  background: var(--color-alerta-fondo);
+  color: var(--color-alerta-texto);
+}
+.pestanas-equipo + .panel {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* El resumen: lo que hay que mirar al lado de los datos. */
+.resumen-equipo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+.resumen-equipo > section {
+  min-width: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.resumen-equipo .subtitulo-form {
+  margin-top: 0;
+}
+.lista-mirar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.renglon-mirar,
+.ultimo-trabajo {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-panel);
+  font: inherit;
+  text-align: left;
+  color: var(--color-texto);
+  cursor: pointer;
+}
+.renglon-mirar:hover,
+.ultimo-trabajo:hover {
+  border-color: var(--color-primario);
+}
+.renglon-mirar > span:first-child {
+  min-width: 0;
+}
+.ultimo-trabajo {
+  display: grid;
+  gap: 0.1rem;
+  justify-content: stretch;
+}
+
+@media screen and (max-width: 640px) {
+  .cabecera-equipo {
+    flex-wrap: wrap;
+  }
+  .cabecera-equipo-foto {
+    width: 64px;
+    height: 64px;
+  }
+  .cabecera-equipo-datos h1 {
+    font-size: var(--texto-xl);
+  }
+  .cabecera-equipo-acciones {
+    flex-basis: 100%;
+  }
+  .cabecera-equipo-acciones .btn {
+    flex: 1;
+  }
+}
+
+/* ── «Al pie de la máquina»: el modo de botones grandes al escanear el QR ── */
+.modo-rapido {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+.acciones-grandes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.accion-grande {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 1.1rem 0.5rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-panel);
+  font: inherit;
+  font-size: var(--texto-md);
+  font-weight: 600;
+  color: var(--color-texto);
+  cursor: pointer;
+  box-shadow: var(--sombra);
+}
+.accion-grande span {
+  font-size: var(--texto-2xl);
+  line-height: 1;
+  color: var(--color-primario);
+}
+.accion-grande-principal {
+  background: var(--color-primario);
+  border-color: var(--color-primario);
+  color: #fff;
+}
+.accion-grande-principal span {
+  color: #fff;
+}
+.ver-ficha-completa {
+  justify-self: center;
+}
+
+.foto-equipo + .selector-archivo-compacto {
+  margin-top: 0.6rem;
+}
+
+.alta-renglon-dias {
+  flex-basis: 100%;
+}
+
+/* Lista corta sin viñetas, para enumerar cosas dentro de una ficha. */
+.lista-simple {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+.lista-simple li {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+.lista-simple li:last-child {
+  border-bottom: none;
+}
+
+/* ─────────── Calendario ─────────── */
+
+.barra-calendario {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+
+/* Siete columnas iguales. `minmax(0,1fr)` y no `1fr`: los items de grid traen
+   min-width auto y un titulo largo ensancharia su columna, desalineando la
+   semana entera. */
+/* Tarjetas sueltas y no una grilla con lineas: cada dia es una cosa con la que
+   se puede interactuar, y el aire entre ellas es lo que deja que una se levante
+   al pasar por encima sin pisar a la de al lado.
+
+   Nada de `overflow: hidden` aca: cortaria la sombra y el relieve. */
+.calendario {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.calendario-cabecera {
+  padding: 0.4rem;
+  text-align: center;
+  font-weight: 600;
+  font-size: var(--texto-sm);
+  color: var(--color-texto-suave);
+}
+.calendario-dia {
+  background: var(--color-panel);
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  min-height: 108px;
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  /* Para que el que se levanta quede por encima de sus vecinos. */
+  position: relative;
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+/* El relieve solo donde hay con qué apuntar. En una pantalla táctil el
+   navegador simula el hover y la tarjeta se queda agrandada después de tocarla,
+   que es peor que no tener el efecto. */
+@media (hover: hover) {
+  .calendario-dia.con-tareas:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 10px 22px rgb(15 23 42 / 0.14);
+    z-index: 2;
+    cursor: pointer;
+  }
+}
+
+.calendario-dia.otro-mes {
+  background: var(--color-fondo);
+  border-style: dashed;
+}
+.calendario-dia.otro-mes .calendario-numero {
+  opacity: 0.45;
+}
+.calendario-dia.es-hoy {
+  border-color: var(--color-primario);
+  box-shadow: inset 0 0 0 1px var(--color-primario);
+}
+@media (hover: hover) {
+  .calendario-dia.es-hoy.con-tareas:hover {
+    box-shadow:
+      inset 0 0 0 1px var(--color-primario),
+      0 10px 22px rgb(15 23 42 / 0.14);
+  }
+}
+
+/* El resumen de lo que no entra en la casilla. */
+.calendario-mas {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--color-primario);
+  font: inherit;
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  text-align: left;
+  padding: 0.1rem 0.2rem;
+  border-radius: 4px;
+}
+.calendario-mas:hover {
+  background: var(--color-fondo);
+}
+
+/* Las tareas del día, dentro del modal. */
+.lista-tareas-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.calendario-numero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--texto-xs);
+  color: var(--color-texto-suave);
+}
+.calendario-agregar {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--color-primario);
+  font-size: var(--texto-md);
+  line-height: 1;
+  padding: 0 0.2rem;
+  opacity: 0;
+}
+/* El «+» aparece al pasar por encima: siete por semana siempre visibles son
+   cuarenta y dos botones compitiendo con el contenido. */
+.calendario-dia:hover .calendario-agregar {
+  opacity: 1;
+}
+.calendario-tarea {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-left: 3px solid var(--color-primario);
+  background: var(--color-fondo);
+  border-radius: 4px;
+  padding: 0.25rem 0.35rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--texto-xs);
+}
+.calendario-tarea:hover {
+  filter: brightness(0.97);
+}
+.calendario-tarea-titulo {
+  display: block;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* El color del borde lo pone la pantalla según de quién sea la tarea (ver
+   `coloresUsuario.ts`). El estado no lo usa: se lee por el tachado y la
+   opacidad, que se ven igual en una impresora en blanco y negro. */
+.calendario-tarea.estado-hecha {
+  opacity: 0.6;
+}
+
+/* Sin duenio: punteado además de color. El punteado es lo único que sobrevive
+   a una impresora en blanco y negro, y estas son justo las que hay que ver. */
+.calendario-tarea.sin-asignar {
+  border-left-style: dashed;
+  border-left-width: 4px;
+}
+.calendario-tarea.estado-hecha .calendario-tarea-titulo {
+  text-decoration: line-through;
+}
+.calendario-tarea.estado-cancelada {
+  opacity: 0.45;
+}
+/* Una rutina que venció sin hacerse: tachada en rojo, que también se ve en
+   blanco y negro por el tachado. */
+.calendario-tarea.estado-incompleta {
+  background: #fef2f2;
+}
+.calendario-tarea.estado-incompleta .calendario-tarea-titulo {
+  text-decoration: line-through;
+  color: var(--color-error, #b91c1c);
+}
+/* En proceso: alguien la tomó. Un subrayado de puntos, que también se ve en
+   blanco y negro. */
+.calendario-tarea.estado-en_proceso .calendario-tarea-titulo {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+/* ─── Tablero: pendiente → en proceso → listo ─── */
+.tablero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.tablero-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+.tablero-barra .atajos-filtro {
+  margin: 0;
+}
+.tablero-solapas {
+  display: none;
+}
+.tablero-columnas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  align-items: start;
+}
+.tablero-columna {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 12rem;
+  padding: 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--panel-suave);
+  transition: background 0.15s, border-color 0.15s;
+}
+.tablero-columna.encima {
+  border-color: var(--primario);
+  background: var(--primario-suave);
+}
+.tablero-columna-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.2rem;
+  font-size: 0.95rem;
+}
+.tablero-enProceso .tablero-columna-titulo {
+  color: var(--alerta);
+}
+.tablero-hechas .tablero-columna-titulo {
+  color: var(--exito);
+}
+.tablero-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--primario);
+  border-radius: var(--radio);
+  background: var(--panel);
+  touch-action: manipulation;
+}
+.tablero-tarjeta.movible {
+  cursor: grab;
+}
+.tablero-tarjeta.arrastrando {
+  position: relative;
+  z-index: 10;
+  cursor: grabbing;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.tablero-tarjeta:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+.tablero-hechas .tablero-tarjeta {
+  opacity: 0.75;
+}
+.tablero-tarjeta-titulo {
+  font-size: 0.92rem;
+}
+.tablero-en-proceso {
+  color: var(--alerta);
+  font-weight: 600;
+}
+.tablero-tarjeta-etiqueta {
+  color: var(--texto-suave);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.tablero-tarjeta-solicitud {
+  background: var(--alerta-suave);
+}
+.tablero-solicitud-texto {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tablero-tarjeta-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+.tablero-tarjeta-acciones:empty {
+  display: none;
+}
+.tablero-mover {
+  align-self: flex-start;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.8rem;
+  width: auto;
+}
+@media (max-width: 760px) {
+  /* En el teléfono, una columna por vez, con solapas para cambiar. */
+  .tablero-solapas {
+    display: flex;
+  }
+  .tablero-columnas {
+    grid-template-columns: 1fr;
+  }
+  .tablero-columna:not(.visible-movil) {
+    display: none;
+  }
+}
+
+/* ─── Referencia de colores ─── */
+/* ─────────── Pestanias de clasificacion ───────────
+   Maquinas y herramientas son dos cosas distintas y se buscan por separado.
+   Como pestanias y no como un desplegable mas: es un clic, y de entrada se ve
+   cuantas hay de cada una. */
+.pestanias-clasificacion {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  flex-wrap: wrap;
+}
+.pestania {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--color-borde);
+  background: var(--color-panel);
+  color: var(--color-texto);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font: inherit;
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pestania:hover {
+  border-color: var(--color-primario);
+}
+.pestania.activa {
+  background: var(--color-primario);
+  border-color: var(--color-primario);
+  color: #fff;
+}
+.pestania-cuenta {
+  background: var(--color-fondo);
+  color: var(--color-texto-suave);
+  border-radius: 999px;
+  padding: 0.05rem 0.45rem;
+  font-size: var(--texto-xs);
+}
+.pestania.activa .pestania-cuenta {
+  background: rgb(255 255 255 / 0.25);
+  color: #fff;
+}
+
+/* En el papel las pestanias no dicen nada: lo que se filtro ya se ve en la
+   lista impresa. */
+@media print {
+  .pestanias-clasificacion {
+    display: none;
+  }
+}
+
+.calendario-referencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0 0 0.6rem;
+  font-size: var(--texto-xs);
+  color: var(--color-texto-suave);
+}
+.calendario-referencia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.calendario-marca {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 3px;
+  flex: none;
+}
+.calendario-marca-sin-asignar {
+  background: transparent;
+  border: 2px dashed var(--alerta);
+}
+
+/* ─────────── Impresión ─────────── */
+
+.solo-imprimir {
+  display: none;
+}
+
+@media print {
+  /* Horizontal: un calendario son siete columnas, y en vertical cada dia queda
+     tan angosto que los titulos no entran. */
+  @page {
+    size: landscape;
+    margin: 10mm;
+  }
+
+  /* Fuera todo lo que no es el calendario. El menú lleva «no-imprimir». */
+  .no-imprimir,
+  .btn {
+    display: none !important;
+  }
+
+  .solo-imprimir {
+    display: block;
+  }
+
+  /* El layout es flex con la barra al costado: sacada la barra, el contenido
+     tiene que ocupar la hoja entera en vez de quedar con su padding de
+     pantalla. */
+  html,
+  body,
+  .app,
+  .contenido,
+  .pagina {
+    display: block;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    background: #fff;
+    color: #000;
+  }
+
+  .solo-imprimir {
+    margin: 0 0 4mm;
+    font-size: 13pt;
+  }
+
+}
+
+/* Elegir qué imprimir: cada opción con su radio o casilla al lado, no arriba
+   (el estilo general de los modales pone la etiqueta sobre el control). */
+.elegir-impresion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.elegir-impresion legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+}
+.formulario-modal label.elegir-impresion-opcion {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.55rem;
+  cursor: pointer;
+}
+.formulario-modal .elegir-impresion-opcion input {
+  width: auto;
+  margin-top: 0.2rem;
+  flex: none;
+}
+.formulario-modal .elegir-impresion-semana {
+  margin-left: 1.6rem;
+  width: calc(100% - 1.6rem);
+}
+
+/* Qué columnas lleva un reporte (ElegirColumnas): casillas en dos columnas,
+   grandes para el dedo. */
+.elegir-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.elegir-columnas legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+}
+.formulario-modal label.elegir-columnas-opcion {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.5rem;
+  cursor: pointer;
+  font-weight: 400;
+}
+.formulario-modal .elegir-columnas-opcion input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+
+/* ─────────── El calendario en papel (CalendarioImpreso) ───────────
+   Dos hojas pensadas para imprimir, en vez de la grilla de la pantalla: la
+   semana del taller, con todo y casillas para tildar, y el mes resumido con la
+   lista día por día. Fuera de @media print no se ven (`solo-imprimir`). */
+
+.impreso {
+  font-size: 9pt;
+  color: #000;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.impreso-titulo {
+  margin: 0 0 2mm;
+  font-size: 13pt;
+}
+.impreso-pie {
+  margin: 2mm 0 0;
+  font-size: 7.5pt;
+  color: var(--texto-suave);
+}
+.impreso-referencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 4mm;
+  margin: 0 0 2.5mm;
+  font-size: 8pt;
+}
+.impreso-referencia {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.2mm;
+}
+.impreso-marca {
+  width: 3mm;
+  height: 3mm;
+  border-radius: 0.6mm;
+}
+.impreso-marca-sin-asignar {
+  border: 0.5mm dashed var(--alerta);
+}
+.impreso-cantidad {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 7.5pt;
+  color: var(--texto-suave);
+}
+
+/* Un renglón: casilla para tildar, el título y debajo dónde y quién. */
+.impreso-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+}
+.impreso-tarea {
+  display: flex;
+  gap: 1.2mm;
+  padding: 0.8mm 1.2mm;
+  border: 0.2mm solid var(--texto-tenue);
+  border-left: 1.2mm solid;
+  break-inside: avoid;
+}
+.impreso-sin-asignar {
+  border-left-style: dashed;
+}
+.impreso-casilla {
+  font-size: 11pt;
+  line-height: 1;
+}
+.impreso-tarea-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.impreso-tarea-datos {
+  font-size: 7.5pt;
+  color: var(--texto-suave);
+}
+.impreso-hecha strong,
+.impreso-mes-titulo.impreso-hecha {
+  text-decoration: line-through;
+  color: var(--texto-suave);
+}
+
+/* La misma tarea en varias máquinas: el título una vez, y un renglón corto
+   por máquina, cada uno con su casilla. */
+.impreso-grupo-titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 1mm;
+  margin: 0 0 0.6mm;
+  break-after: avoid;
+}
+.impreso-sublista {
+  gap: 0.5mm;
+}
+.impreso-sub {
+  align-items: center;
+  padding: 0.3mm 1mm;
+}
+.impreso-sub .impreso-casilla {
+  font-size: 9.5pt;
+}
+.impreso-sub .impreso-tarea-datos {
+  font-size: 7.5pt;
+  color: #000;
+}
+.impreso-sub.impreso-hecha .impreso-tarea-datos {
+  text-decoration: line-through;
+  color: var(--texto-suave);
+}
+
+/* La semana: siete columnas, una sola fila. Un día cargado crece hacia abajo
+   sin desarmar los demás. */
+.impreso-semana-grilla {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 0.3mm solid var(--texto-tenue);
+}
+.impreso-dia {
+  border-left: 0.3mm solid var(--texto-tenue);
+  padding: 1.2mm;
+  min-height: 150mm;
+}
+.impreso-dia:first-child {
+  border-left: none;
+}
+.impreso-dia-cabecera {
+  display: flex;
+  align-items: baseline;
+  font-weight: 700;
+  font-size: 10pt;
+  margin: 0 0 1.5mm;
+  padding-bottom: 1mm;
+  border-bottom: 0.3mm solid var(--texto-tenue);
+}
+
+/* El mes: casillas de alto fijo, que entra siempre en una hoja. */
+.impreso-mes-grilla {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 0.3mm solid var(--texto-tenue);
+  border-left: 0.3mm solid var(--texto-tenue);
+}
+.impreso-mes-cabecera,
+.impreso-mes-dia {
+  border-right: 0.3mm solid var(--texto-tenue);
+  border-bottom: 0.3mm solid var(--texto-tenue);
+  padding: 0.8mm 1.2mm;
+}
+.impreso-mes-cabecera {
+  font-weight: 700;
+  text-align: center;
+  background: var(--borde);
+}
+.impreso-mes-dia {
+  height: 27mm;
+  overflow: hidden;
+}
+.impreso-otro-mes {
+  background: var(--panel-suave);
+  color: var(--texto-tenue);
+}
+.impreso-mes-numero {
+  display: flex;
+  align-items: baseline;
+  font-weight: 700;
+}
+.impreso-mes-titulo {
+  margin-top: 0.6mm;
+  padding-left: 1mm;
+  border-left: 1mm solid;
+  font-size: 7.5pt;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.impreso-mes-mas {
+  margin-top: 0.6mm;
+  font-size: 7.5pt;
+  color: var(--texto-suave);
+}
+
+/* Día por día: en hoja aparte, a dos columnas. */
+.impreso-por-dia-columnas {
+  columns: 2;
+  column-gap: 6mm;
+}
+.impreso-por-dia-bloque {
+  margin: 0 0 3mm;
+  /* Un día entero en la misma columna: el encabezado solo, o dos renglones
+     sueltos en otra hoja, no se entienden. Un día más largo que una columna
+     se parte igual, que es lo único que se puede hacer. */
+  break-inside: avoid;
+}
+/* En la lista, el título y lo demás en una sola línea: ocupa la mitad. */
+.impreso-por-dia .impreso-tarea {
+  padding: 0.4mm 1.2mm;
+}
+.impreso-por-dia .impreso-tarea-texto {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 2mm;
+}
+.impreso-por-dia .impreso-casilla {
+  font-size: 9.5pt;
+}
+.impreso-por-dia-titulo {
+  display: flex;
+  align-items: baseline;
+  margin: 0 0 1.2mm;
+  font-size: 10pt;
+  border-bottom: 0.3mm solid var(--texto-tenue);
+  break-after: avoid;
+}
+
+@media print {
+  /* La grilla del mes en su hoja, y la lista desde la hoja siguiente. */
+  .impreso-mes > .impreso-hoja + .impreso-hoja {
+    break-before: page;
+  }
+}
+
+/* Un botón que se ve como un enlace: para ir a la ficha de otro equipo. */
+.btn-enlace {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-primario);
+  text-align: left;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.btn-enlace :is(b, strong) {
+  font-weight: inherit;
+}
+.btn-enlace:hover {
+  text-decoration: underline;
+}
+.btn-enlace:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+/* ═══════════ Filtros sueltos: con el mismo estilo que el resto ═══════════ */
+
+/* Los buscadores y desplegables que van sueltos en una fila de filtros —y el
+   rol de cada usuario— no tenían ninguna regla: se veían como el control
+   crudo del navegador, con borde negro, y en el celular medían 18px de alto,
+   imposibles de tocar con el dedo. */
+.grilla-filtros > input,
+.grilla-filtros > select,
+.tabla td > select {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background-color: var(--color-panel);
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--texto-base);
+}
+.grilla-filtros > select,
+.tabla td > select {
+  padding-right: 2rem;
+}
+.grilla-filtros > input:focus,
+.grilla-filtros > select:focus,
+.tabla td > select:focus {
+  outline: none;
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+/* El nombre del día solo hace falta en la agenda del celular (ver abajo). */
+.calendario-dia-semana {
+  display: none;
+}
+
+/* ═══════════ Celular ═══════════ */
+@media screen and (max-width: 640px) {
+  /* 16px en todo lo que se escribe o se elige. Con menos, el iPhone agranda la
+     pantalla sola cada vez que se toca un campo, y no vuelve atrás. */
+  .campo input,
+  .campo select,
+  .campo textarea,
+  .formulario-modal input,
+  .formulario-modal select,
+  .formulario-modal textarea,
+  .grilla-filtros > input,
+  .grilla-filtros > select,
+  .tabla td > select {
+    font-size: 16px;
+  }
+  /* Y altos como para tocarlos con el dedo, con guantes o las manos mojadas. */
+  .grilla-filtros > input,
+  .grilla-filtros > select,
+  .tabla td > select,
+  .campo input:not([type='checkbox']):not([type='radio']),
+  .campo select {
+    min-height: 44px;
+  }
+
+  /* Los botones de la cabecera, de a dos por fila y con el principal arriba y
+     a lo ancho. Apilados de a uno, en Materiales eran siete botones que
+     empujaban la lista casi una pantalla entera hacia abajo. */
+  .cabecera-pagina .fila-acciones,
+  .cabecera-pagina .acciones-cabecera {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .cabecera-pagina .fila-acciones .btn,
+  .cabecera-pagina .acciones-cabecera .btn {
+    width: 100%;
+    min-width: 0;
+  }
+  .cabecera-pagina .fila-acciones .btn-primario,
+  .cabecera-pagina .acciones-cabecera .btn-primario {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  /* El calendario pasa a ser una agenda: un día debajo del otro, solo los que
+     tienen algo (y hoy). Siete columnas en 360px dejaban cada casilla de
+     menos de 50px, y las tareas se leían «R...», «joseigr». */
+  .calendario {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .calendario-cabecera,
+  .calendario-dia.otro-mes,
+  .calendario-dia:not(.con-tareas):not(.es-hoy) {
+    display: none;
+  }
+  .calendario-dia {
+    min-height: 0;
+    padding: 0.6rem 0.7rem;
+  }
+  .calendario-numero {
+    font-size: var(--texto-md);
+    font-weight: 700;
+    color: var(--color-texto);
+  }
+  .calendario-dia-semana {
+    display: inline;
+    margin-right: 0.3rem;
+    font-weight: 600;
+    color: var(--color-texto-suave);
+  }
+  /* En una pantalla táctil no hay "pasar por encima": el + tiene que verse. */
+  .calendario-agregar {
+    opacity: 1;
+    font-size: var(--texto-xl);
+    min-width: 44px;
+    min-height: 36px;
+  }
+  .calendario-tarea {
+    font-size: var(--texto-base);
+    padding: 0.45rem 0.6rem;
+  }
+  /* Con todo el ancho, el título entra entero: nada de puntos suspensivos. */
+  .calendario-tarea-titulo {
+    white-space: normal;
+  }
+}
+
+/* ─────────── Recepción en varias entregas (órdenes de compra) ─────────── */
+
+.recibir-tabla td {
+  vertical-align: middle;
+}
+.recibir-tabla .celda-llega {
+  min-width: 7.5rem;
+}
+.renglon-falta {
+  color: var(--alerta);
+  font-weight: 600;
+}
+.renglon-completo {
+  color: var(--exito);
+}
+.entregas-lista {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.texto-reclamo {
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: var(--texto-sm);
+  padding: 0.6rem 0.75rem;
+  background: var(--color-fondo);
+  border-radius: 8px;
+}
+
+/* ─────────── Detalle de una orden de compra ───────────
+   Arriba lo que se mira siempre (quién, estado, total, la acción de ahora);
+   abajo, pestañas. Así no hay que bajar hasta el final para recibir. */
+.detalle-oc-cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+.detalle-oc-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.detalle-oc-proveedor {
+  font-size: var(--texto-md);
+}
+.detalle-oc-total {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: var(--texto-md);
+}
+.detalle-oc-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.9rem;
+}
+.detalle-oc-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+.detalle-oc .pestanas-equipo {
+  margin-top: 0;
+}
+.detalle-oc-panel {
+  padding-top: 0.5rem;
+}
+.detalle-oc-observaciones {
+  margin: 0.75rem 0 0;
+}
+.detalle-oc-motivo {
+  margin: 0.35rem 0 0;
+  overflow-wrap: anywhere;
+}
+/* En el celular: la acción principal ocupa todo el ancho, las demás de a dos. */
+@media (max-width: 600px) {
+  .detalle-oc-acciones > .btn {
+    flex: 1 1 calc(50% - 0.45rem);
+  }
+  .detalle-oc-acciones > .btn-primario {
+    flex-basis: 100%;
+  }
+  .detalle-oc-total {
+    margin-left: 0;
+  }
+}
+
+/* El aviso de «está en un taller» en la ficha del equipo, con sus botones. */
+.aviso-taller {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.aviso-taller-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ─────────── Hoy: una tarjeta por cada cosa pendiente ───────────
+   Tocando una se despliega su lista abajo. Todo entra en una pantalla. */
+/* ─────────── Hoy ───────────
+   En el celular, todo en columna y en el orden del HTML: primero las tareas
+   de cada uno. En la compu, las tarjetas arriba a lo ancho y debajo las
+   tareas al lado del detalle de la tarjeta elegida. */
+.hoy {
+  display: grid;
+  gap: 1.1rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'tareas' 'tarjetas' 'detalle';
+  align-items: start;
+}
+.hoy-tareas { grid-area: tareas; display: grid; gap: 1.1rem; align-content: start; }
+.hoy-tareas:empty { display: none; }
+.hoy .tarjetas-hoy { grid-area: tarjetas; }
+.hoy-detalle { grid-area: detalle; }
+.hoy > .panel,
+.hoy-tareas > .panel { margin-bottom: 0; }
+@media (min-width: 1100px) {
+  .hoy {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    grid-template-areas: 'tarjetas tarjetas' 'tareas detalle';
+  }
+  /* Sin tareas propias, el detalle usa todo el ancho. */
+  .hoy:has(.hoy-tareas:empty) {
+    grid-template-areas: 'tarjetas tarjetas' 'detalle detalle';
+  }
+}
+
+/* Las tarjetas de números: ícono con el color de la urgencia, número y qué es. */
+.tarjetas-hoy {
+  display: grid;
+  /* Las seis en una fila en la compu; en una tablet bajan solas. */
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 0.75rem;
+}
+.tarjeta-hoy {
+  --tono: var(--primario);
+  --tono-suave: var(--primario-suave);
+  /* Qué es y su ícono arriba; el número abajo, que es lo que se mira. */
+  display: grid;
+  grid-template: 'titulo icono' auto 'numero numero' auto 'detalle detalle' 1fr / 1fr auto;
+  align-items: start;
+  gap: 0.4rem 0.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--panel);
+  box-shadow: var(--sombra);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.tarjeta-hoy:hover {
+  box-shadow: var(--sombra-hover);
+  transform: translateY(-1px);
+}
+.tarjeta-hoy:focus-visible {
+  outline: none;
+  box-shadow: var(--anillo-foco);
+}
+.tarjeta-hoy.activa {
+  border-color: var(--tono);
+  box-shadow: 0 0 0 1px var(--tono), var(--sombra-hover);
+}
+.tono-rojo { --tono: var(--peligro); --tono-suave: var(--peligro-suave); }
+.tono-ambar { --tono: var(--alerta); --tono-suave: var(--alerta-suave); }
+.tono-azul { --tono: var(--primario); --tono-suave: var(--primario-suave); }
+.tono-verde { --tono: var(--exito); --tono-suave: var(--exito-suave); }
+.tono-violeta { --tono: var(--info); --tono-suave: var(--info-suave); }
+.tono-gris { --tono: var(--texto-suave); --tono-suave: var(--panel-suave); }
+.tarjeta-hoy-icono {
+  grid-area: icono;
+  color: var(--tono);
+}
+.tarjeta-hoy-icono svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.tarjeta-hoy-textos {
+  display: contents;
+}
+.tarjeta-hoy-numero {
+  grid-area: numero;
+  font-size: 1.7rem;
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+}
+/* Lo urgente se lee rojo antes de leer la etiqueta. */
+.tarjeta-hoy-urgente .tarjeta-hoy-numero,
+.tono-ambar .tarjeta-hoy-numero {
+  color: var(--tono);
+}
+.tarjeta-hoy-titulo {
+  grid-area: titulo;
+  font-weight: 500;
+  font-size: var(--texto-sm);
+  color: var(--texto-suave);
+  /* Dos renglones siempre: así los números quedan a la misma altura. */
+  min-height: 2lh;
+  line-height: 1.35;
+}
+.tarjeta-hoy-detalle {
+  grid-area: detalle;
+  font-size: var(--texto-xs);
+  color: var(--texto-suave);
+}
+.huecos-hoy {
+  margin-top: 1.1rem;
+}
+.huecos-hoy summary {
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .tarjetas-hoy {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .tarjeta-hoy {
+    padding: 0.8rem 0.85rem;
+  }
+}
+
+/* ─────────── Panel con lista: cabecera, renglones de borde a borde y pie ─────────── */
+.panel-lista {
+  padding: 0;
+  overflow: hidden;
+}
+.panel-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem 0.85rem;
+}
+.panel-cabecera h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--texto-md);
+}
+.panel-pie {
+  padding: 0.6rem 1.25rem;
+  border-top: 1px solid var(--borde);
+}
+.panel-lista .lista-inicio {
+  margin: 0;
+}
+.panel-lista .lista-inicio li {
+  padding: 0.7rem 1.25rem;
+  border-bottom: none;
+  border-top: 1px solid var(--borde);
+}
+.panel-lista > p {
+  padding: 0 1.25rem;
+}
+.enlace-flecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: var(--texto-sm);
+}
+
+/* Las rutinas de todos los días, juntas en un renglón que se despliega. */
+.grupo-rutinas {
+  border-top: 1px solid var(--borde);
+}
+.grupo-rutinas-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.75rem 1.25rem;
+  border: none;
+  background: var(--panel-suave);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.grupo-rutinas-cabecera:hover {
+  background: var(--primario-suave);
+}
+.grupo-rutinas-icono {
+  width: 46px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radio);
+  background: var(--info-suave);
+  color: var(--info);
+}
+.grupo-rutinas-icono svg {
+  width: 20px;
+  height: 20px;
+}
+.flecha-grupo {
+  margin-left: auto;
+  color: var(--texto-suave);
+  transition: transform 0.15s;
+}
+.flecha-grupo.abierta {
+  transform: rotate(180deg);
+}
+.lista-rutinas .fila-tarea-hoy {
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+  background: var(--panel-suave);
+}
+
+/* Tareas de Hoy: la fecha en un cuadradito, rojo si ya venció. */
+.lista-tareas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fila-tarea-hoy {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--borde);
+}
+.cuadro-fecha {
+  width: 46px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3rem 0;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--panel);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.cuadro-fecha b {
+  font-size: var(--texto-lg);
+}
+.cuadro-fecha small {
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--texto-suave);
+}
+.cuadro-fecha.vencida {
+  border-color: var(--peligro-borde);
+  background: var(--peligro-suave);
+  color: var(--peligro);
+}
+.cuadro-fecha.hoy {
+  border-color: var(--primario-borde);
+  background: var(--primario-suave);
+  color: var(--primario-texto);
+}
+.cuadro-fecha.hoy b {
+  font-size: var(--texto-sm);
+  padding: 0.35rem 0;
+}
+.tarea-que {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.tarea-postergada {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.4rem;
+}
+.fila-tarea-hoy .fila-acciones {
+  flex: none;
+}
+@media (max-width: 600px) {
+  .fila-tarea-hoy {
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+  }
+  .fila-tarea-hoy .fila-acciones {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* El modo del plan: dos opciones con su ejemplo. */
+.modo-proxima {
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  padding: 0.6rem 0.85rem 0.75rem;
+}
+.modo-proxima legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+/* Las etiquetas del formulario van en columna; acá, el círculo al lado del texto. */
+.formulario-modal .modo-proxima label.casilla {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.45rem 0 0;
+  font-weight: normal;
+}
+.modo-proxima .casilla input {
+  width: auto;
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+}
+.lista-postergaciones {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--color-alerta-texto);
+}
+
+/* ─────────── Toma de inventario ───────────
+   Pensada para el celular: un renglón por material, el campo a mano. */
+.cabecera-toma-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.cabecera-toma-titulo h1 {
+  margin: 0;
+}
+.avance-toma {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  overflow: hidden;
+  margin: 0.6rem 0 0.3rem;
+}
+.avance-toma-barra {
+  height: 100%;
+  background: var(--color-primario);
+  transition: width 0.2s;
+}
+.grupo-toma {
+  margin-bottom: 1rem;
+}
+.grupo-toma-titulo {
+  font-size: var(--texto-md);
+  margin: 0.75rem 0 0.4rem;
+  color: var(--color-texto-suave);
+}
+.renglon-toma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--color-panel);
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  margin-bottom: 0.4rem;
+}
+.renglon-toma-difiere {
+  border-color: var(--color-alerta-borde);
+  background: var(--color-alerta-fondo);
+}
+.renglon-toma-material {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+.renglon-toma-material .btn-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: inherit;
+}
+.renglon-toma-material .btn-enlace .icono { width: 13px; height: 13px; }
+/* «En cero»: lo que figura en 0 se mira y se confirma junto. */
+.panel-en-cero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+}
+.panel-en-cero p { margin: 0; flex: 1 1 18rem; }
+.aviso-en-cero { margin: 0 0 0.75rem; }
+/* Lo que se cambió de lugar en la toma, al final de la lista. */
+.reubicados-toma { margin-top: 1rem; padding: 0.9rem 1.1rem; }
+.reubicados-toma h2 { font-size: var(--texto-base); margin: 0 0 0.5rem; }
+.reubicados-toma ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+.renglon-toma-conteo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.renglon-toma-conteo input {
+  width: 7rem;
+  text-align: right;
+  font-size: var(--texto-md);
+  padding: 0.45rem 0.6rem;
+}
+.renglon-toma-valor {
+  font-weight: 700;
+  min-width: 3rem;
+  text-align: right;
+}
+.renglon-toma-estado {
+  min-width: 1.2rem;
+  color: var(--color-texto-suave);
+}
+.lista-confirmar-toma {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.lista-confirmar-toma li + li {
+  margin-top: 0.35rem;
+}
+.lista-diferencias {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--color-alerta-texto);
+}
+@media (max-width: 600px) {
+  .renglon-toma-conteo {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .renglon-toma-conteo input {
+    flex: 1;
+    max-width: 10rem;
+  }
+}
+
+/* ─────────── Controles sueltos (fuera de .campo): todos con el mismo aspecto ─────────── */
+:where(:not([data-slot])):where(select, textarea, input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'])) {
+  font-family: inherit;
+  font-size: var(--texto-base);
+  color: var(--texto);
+  background-color: var(--panel);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  padding: 0.5rem 0.65rem;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+:where(:not([data-slot])):where(select, textarea, input):focus-visible {
+  outline: none;
+  border-color: var(--primario);
+  box-shadow: var(--anillo-foco);
+}
+input[type='checkbox']:where(:not([data-slot])),
+input[type='radio']:where(:not([data-slot])) {
+  accent-color: var(--primario);
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+}
+
+/* Casillas de los filtros («Solo las mías», «En talleres externos»): chips que
+   se prenden en azul. Se tocan fácil con el dedo y se ve de un vistazo qué
+   filtro está puesto. */
+label.casilla {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  background: var(--panel);
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+label.casilla:hover {
+  border-color: var(--borde-fuerte);
+}
+/* Un filtro de «uno de estos» (radio) es el chip entero: el puntito sobra.
+   Se esconde a la vista pero sigue ahí para el teclado y el lector. */
+label.casilla input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+label.casilla:has(input[type='radio']:focus-visible) {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+label.casilla:has(input:checked) {
+  background: var(--primario-suave);
+  border-color: var(--primario-borde);
+  color: var(--primario-texto);
+}
+label.casilla .icono {
+  margin: 0;
+}
+.grilla-filtros {
+  align-items: center;
+}
+
+/* Varios campos en una fila (filtros con etiqueta): en la compu de costado,
+   en el celular bajan solos cuando no entran. */
+.fila-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0 1rem;
+}
+
+/* ─────────── Tablas: lo que no se parte ─────────── */
+/* El número de orden o el nombre en la primera columna, en un renglón. */
+.tabla td:first-child > strong {
+  white-space: nowrap;
+}
+.fila-acciones-celda {
+  flex-wrap: nowrap;
+}
+/* En la compu, las acciones de una fila van en un renglón («Ver» al lado
+   de «PDF», no uno arriba del otro). En el celular la tarjeta las reparte. */
+@media (min-width: 769px) {
+  .celda-acciones .fila-acciones {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+}
+/* Las notas largas del historial no estiran cada fila a diez renglones. */
+.tabla td[data-etiqueta='Notas'] {
+  min-width: 14rem;
+  max-width: 24rem;
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+}
+
+@media (max-width: 640px) {
+  /* Filtros: los desplegables de a dos, y las casillas como chips debajo. */
+  .grilla-filtros > select {
+    flex: 1 1 calc(50% - 0.6rem);
+    min-width: 0;
+  }
+  /* Las tarjetas de números van en una fila que se desliza de costado: en
+     Equipos son cinco, y en una grilla de a dos ocupaban media pantalla. */
+  .tarjetas-resumen {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(42%, max-content);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    padding: 0.1rem 1rem 0.3rem;
+  }
+  .tarjetas-resumen::-webkit-scrollbar {
+    display: none;
+  }
+  .tarjeta-resumen {
+    scroll-snap-align: start;
+  }
+  .tarjeta-resumen {
+    padding: 0.75rem 0.9rem;
+  }
+  .tarjeta-numero {
+    font-size: var(--texto-xl);
+  }
+}
+
+/* ─────────── Elegir el tipo de movimiento: tres botones grandes ─────────── */
+.selector-tipo {
+  border: none;
+  padding: 0;
+  margin: 0 0 0.9rem;
+  min-width: 0;
+}
+.selector-tipo legend {
+  font-weight: 600;
+  font-size: var(--texto-sm);
+  color: #374151;
+  margin-bottom: 0.35rem;
+  padding: 0;
+}
+.opciones-tipo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+/* `.selector-tipo .opcion-tipo` y no solo `.opcion-tipo`: el fieldset lleva
+   la clase `campo`, y `.campo label` lo pisaba con display:block. */
+.selector-tipo .opcion-tipo {
+  --tono: var(--primario);
+  --tono-suave: var(--primario-suave);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  background: var(--panel);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.opcion-tipo .icono {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  color: var(--texto-tenue);
+}
+/* El radio queda para el teclado y los lectores de pantalla; se ve el botón. */
+.opcion-tipo input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.opcion-tipo:has(input:focus-visible) {
+  box-shadow: var(--anillo-foco);
+}
+.opcion-tipo:has(input:checked) {
+  border-color: var(--tono);
+  background: var(--tono-suave);
+  color: var(--tono);
+}
+.opcion-tipo:has(input:checked) .icono {
+  color: var(--tono);
+}
+.selector-tipo .tipo-entrada { --tono: var(--exito); --tono-suave: var(--exito-suave); }
+.selector-tipo .tipo-salida { --tono: var(--peligro); --tono-suave: var(--peligro-suave); }
+.selector-tipo .tipo-ajuste { --tono: var(--info); --tono-suave: var(--info-suave); }
+
+/* ─────────── Anotador de pendientes ─────────── */
+.anotador {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+}
+.anotador-linea {
+  display: flex;
+  gap: 0.5rem;
+}
+.anotador-linea input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--texto-md);
+  padding: 0.6rem 0.8rem;
+}
+.anotador-opciones {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.anotador .fila-campos .campo {
+  margin-bottom: 0;
+}
+.lista-pendientes {
+  list-style: none;
+  margin: 0 0 1rem;
+}
+.fila-pendiente {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.8rem 1.15rem;
+  border-top: 1px solid var(--borde);
+}
+.fila-pendiente:first-child {
+  border-top: none;
+}
+.fila-pendiente.urgente {
+  box-shadow: inset 3px 0 0 var(--peligro);
+}
+/* El círculo para tildar: grande para el dedo, se llena de verde al pasar. */
+.tilde-pendiente {
+  width: 22px;
+  height: 22px;
+  margin-top: 0.1rem;
+  flex: none;
+  border: 2px solid var(--borde-fuerte);
+  border-radius: 50%;
+  background: var(--panel);
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.tilde-pendiente:hover,
+.tilde-pendiente:focus-visible {
+  outline: none;
+  border-color: var(--exito);
+  background: var(--exito-suave);
+}
+.tilde-pendiente.tildado {
+  border-color: var(--exito);
+  background: var(--exito) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E") no-repeat center / 14px;
+  cursor: default;
+}
+.pendiente-cuerpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.pendiente-texto {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.fila-pendiente.hecho .pendiente-texto {
+  text-decoration: line-through;
+  color: var(--texto-suave);
+}
+.pendiente-datos {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+}
+.pendiente-dato {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--texto-sm);
+  color: var(--texto-suave);
+}
+.pendiente-dato .icono {
+  margin: 0;
+}
+.hechos-pendientes {
+  margin-top: 0.5rem;
+}
+@media (max-width: 640px) {
+  .anotador-linea .btn {
+    padding-inline: 0.8rem;
+  }
+}
+
+/* Lo de abajo de cada pantalla no queda tapado por la barra del celular. */
+@media (max-width: 768px) {
+  .contenido {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ── Sectores ─────────────────────────────────────────────────────────────
+   Una tarjeta por sector, y en el sector, sus totales y sus trabajos. */
+.grilla-sectores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.9rem;
+}
+.tarjeta-sector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.tarjeta-sector:hover { border-color: var(--primario-borde); box-shadow: var(--sombra); }
+.tarjeta-sector-titulo { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--texto-md); }
+.tarjeta-sector-titulo .icono { color: var(--primario); }
+.tarjeta-sector-numeros { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: var(--texto-sm); }
+.totales-sector {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+}
+.totales-sector-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.9rem 1.1rem;
+}
+.lista-trabajos-sector { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.trabajo-sector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.trabajo-sector:hover { border-color: var(--primario-borde); }
+.lista-maquinas-sector { list-style: none; margin: 0; padding: 0; }
+.lista-maquinas-sector li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--borde);
+}
+.lista-maquinas-sector li:last-child { border-bottom: none; }
+@media (max-width: 640px) {
+  .grilla-sectores, .totales-sector { grid-template-columns: 1fr; }
+}
+
+/* ── La recorrida de tareas (HacerTareas) ──────────────────────────────────
+   Pensada para el dedo: la máquina en grande, y los botones altos y de todo
+   el ancho en el celular. Dos toques por tarea. */
+.hoja-tarea {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.hoja-tarea-listo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radio);
+  background: var(--exito-suave);
+  color: var(--exito);
+  font-weight: 600;
+}
+.hoja-tarea-que {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.hoja-tarea-principal {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+.hoja-tarea-secundario {
+  font-size: var(--texto-md);
+  color: var(--texto-suave);
+}
+.hoja-tarea-datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hoja-tarea-fin {
+  margin: 0;
+  font-size: var(--texto-md);
+}
+.hoja-tarea-botones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.btn-grande {
+  justify-content: center;
+  min-height: 3.25rem;
+  font-size: var(--texto-md);
+}
+.hoja-tarea-secundarios {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.hoja-tarea-secundarios .btn { min-height: 2.75rem; }
+.hoja-tarea-secundarios .btn:only-child { margin-left: auto; }
+.grupo-rutinas-todas {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 1rem 0.75rem;
+}
+@media (max-width: 640px) {
+  .grupo-rutinas-todas .btn { width: 100%; justify-content: center; min-height: 2.75rem; }
+}
+
+.con-icono { display: inline-flex; align-items: center; gap: 0.35rem; }
+.con-icono .icono { width: 15px; height: 15px; color: var(--texto-suave); }
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+/* ─────────── Informes ───────────
+   Tarjetas de números arriba, gráficos y tablas abajo. Se imprime la pestaña
+   que se está mirando, con el membrete (`membrete-informe`). */
+
+.selector-periodo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.selector-periodo-atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip-periodo {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip-periodo:hover {
+  color: var(--texto);
+}
+.chip-periodo.activo {
+  border-color: var(--primario);
+  background: var(--primario-suave);
+  color: var(--primario);
+}
+.chip-periodo:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 1px;
+}
+.selector-periodo-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.campo-chico {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+.campo-chico input,
+.campo-chico select {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--texto-base);
+  font-weight: 400;
+}
+
+.contenido-informe {
+  margin-top: 1rem;
+}
+.kpis-informe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.kpi-informe {
+  --tono: var(--primario);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--borde);
+  border-top: 3px solid var(--tono);
+  border-radius: var(--radio);
+  background: var(--panel);
+  box-shadow: var(--sombra);
+}
+.kpi-azul { --tono: var(--primario); }
+.kpi-verde { --tono: var(--exito); }
+.kpi-rojo { --tono: var(--peligro); }
+.kpi-ambar { --tono: var(--alerta); }
+.kpi-violeta { --tono: var(--info); }
+.kpi-gris { --tono: var(--borde-fuerte, #cbd5e1); }
+.kpi-informe-etiqueta {
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+.kpi-informe-valor {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  /* Un nombre largo se corta con «…» (el completo, al pasar el mouse) en vez
+     de partirse en la mitad de una palabra. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi-informe-detalle {
+  font-size: var(--texto-xs);
+  color: var(--texto-suave);
+}
+
+.bloque-informe-titulo {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+}
+.bloque-informe-ayuda {
+  margin: 0 0 0.75rem;
+}
+.grilla-informe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 0 1.25rem;
+}
+.grafico-informe {
+  width: 100%;
+  min-width: 0;
+}
+
+.tabla-informe th,
+.tabla-informe td {
+  padding: 0.55rem 0.75rem;
+  white-space: nowrap;
+}
+/* El nombre y los títulos pueden ir en dos renglones: si no, la tabla se
+   sale de su bloque cuando van dos lado a lado. */
+.tabla-informe th,
+.tabla-informe td:first-child {
+  white-space: normal;
+}
+.tabla-informe td:first-child {
+  min-width: 9rem;
+}
+.tabla-informe .numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.barrita-informe {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 96px;
+}
+.barrita-informe-pista {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--panel-suave);
+  border: 1px solid var(--borde);
+  overflow: hidden;
+}
+.barrita-informe-relleno {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.barrita-informe-texto {
+  min-width: 3.5rem;
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.membrete-informe {
+  align-items: center;
+  gap: 4mm;
+  padding-bottom: 3mm;
+  margin-bottom: 4mm;
+  border-bottom: 2px solid #c8102e;
+}
+.membrete-informe-titulo {
+  margin: 0;
+  font-size: 15pt;
+}
+.membrete-informe-periodo {
+  margin: 1mm 0 0;
+  font-size: 9pt;
+  color: #475569;
+}
+
+@media (max-width: 640px) {
+  .kpis-informe {
+    grid-template-columns: 1fr 1fr;
+  }
+  .kpi-informe-valor {
+    font-size: 1.3rem;
+  }
+  .selector-periodo-atajos {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chip-periodo {
+    flex: none;
+  }
+}
+
+@media print {
+  .membrete-informe.solo-imprimir {
+    display: flex;
+  }
+  .kpi-informe,
+  .bloque-informe,
+  .barrita-informe-relleno {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .kpis-informe {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3mm;
+  }
+  .kpi-informe,
+  .bloque-informe {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .bloque-informe {
+    padding: 3mm 4mm;
+    margin-bottom: 4mm;
+  }
+  .grilla-informe {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 4mm;
+  }
+  .tabla-informe {
+    box-shadow: none;
+  }
+}
+
+/* ─────────── Precios desde la factura (PreciosDesdeFactura) ─────────── */
+.lista-facturas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.btn-subir-factura {
+  align-self: flex-start;
+  cursor: pointer;
+}
+.leyendo-factura {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.5rem 0;
+}
+.leyendo-factura progress {
+  width: 100%;
+  height: 10px;
+}
+.factura-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.factura-cabecera label {
+  flex: 1 1 180px;
+}
+.revision-factura {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.revision-renglon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 10rem;
+  gap: 0.5rem 0.9rem;
+  align-items: start;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--panel-suave);
+}
+.revision-renglon.incluido {
+  border-color: var(--primario-borde, var(--primario));
+  background: var(--panel);
+}
+.revision-nuestro,
+.revision-item,
+.revision-precio {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.formulario-modal .revision-item > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.formulario-modal .revision-precio label.casilla {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 400;
+}
+.formulario-modal .revision-precio label.casilla input {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.texto-alerta {
+  color: var(--alerta);
+}
+/* El precio de la factura pasado a nuestra unidad (por metro → por barra). */
+.por-metro {
+  color: var(--exito);
+}
+.btn-por-metro {
+  align-self: flex-start;
+}
+.factura-sin-usar summary {
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .revision-renglon {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Precios desde la factura es una página entera. Al revisar ocupa todo el
+   alto y todo el ancho: la factura y los renglones se ven sin desplazarse. */
+.contenido > .pagina-factura.comparando {
+  max-width: none;
+  height: calc(100dvh - 2.75rem);
+  display: flex;
+  flex-direction: column;
+}
+.contenido:has(> .pagina-factura.comparando) {
+  padding-bottom: 1rem;
+}
+.pagina-factura.comparando .cabecera-pagina {
+  margin-bottom: 0.9rem;
+}
+.pagina-factura > .formulario-modal:not(.factura-comparar),
+.pagina-factura > .leyendo-factura {
+  max-width: 760px;
+}
+
+/* La revisión a la izquierda y la factura original a la derecha, para
+   comparar. Cada lado se desplaza solo; los botones quedan siempre abajo. */
+.factura-comparar {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.9rem 1.25rem;
+}
+.factura-revision-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+.factura-comparar .revision-factura {
+  gap: 0.45rem;
+}
+/* Renglones compactos: nuestro material, el ítem de la factura, el precio y
+   la casilla, en una sola franja. */
+.factura-comparar .revision-renglon {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 11.5rem;
+  padding: 0.55rem 0.75rem;
+  align-items: center;
+}
+.factura-comparar .revision-precio {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+.factura-comparar .revision-precio input[type='number'],
+.factura-comparar .revision-precio input:not([type]) {
+  min-width: 0;
+}
+.formulario-modal.factura-comparar .revision-precio label.casilla {
+  padding: 0;
+  border: 0;
+  background: none;
+  min-height: 0;
+  white-space: nowrap;
+}
+.factura-original {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+.factura-original-barra {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.factura-original-barra strong {
+  flex: 1;
+}
+.factura-original-vista {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--panel-suave);
+}
+.factura-original-vista iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.factura-original-vista img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+/* Ampliada: a tamaño real, para leer un número dudoso. */
+.factura-original-vista.ampliada img {
+  width: auto;
+  height: auto;
+  max-width: none;
+  cursor: zoom-out;
+}
+.factura-acciones {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+@media (max-width: 1000px) {
+  .factura-comparar .revision-renglon {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  /* En el teléfono, una debajo de la otra: la factura con alto propio. */
+  .contenido > .pagina-factura.comparando {
+    height: auto;
+  }
+  .factura-comparar {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .factura-comparar > * {
+    flex-shrink: 0;
+  }
+  .factura-revision-lado {
+    overflow: visible;
+  }
+  .factura-original-vista {
+    flex: none;
+    height: 70vh;
+  }
+}
+
+/* Gasto por material (Informes → Compras): buscador y exportar arriba de la tabla. */
+.gasto-material-barra {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.gasto-material-barra input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--texto);
+  font: inherit;
+}
+
+/* Órdenes de compra: los atajos de un toque y el panel de más filtros. */
+.atajos-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.9rem;
+}
+.filtros-ordenes {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(140px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+@media (max-width: 900px) {
+  .filtros-ordenes {
+    grid-template-columns: 1fr 1fr;
+  }
+  .filtros-ordenes > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Exportar con vista previa (ElegirColumnas): las columnas a la izquierda y
+   la hoja a la derecha, con el estilo del PDF (encabezado azul, filas
+   alternadas). En el celular, una debajo de la otra. */
+.exportar-con-previa {
+  display: grid;
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+/* En el modal completo, la vista previa llena todo el alto que queda. */
+.exportar-completo {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.exportar-completo .exportar-con-previa {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+}
+.exportar-completo .vista-previa-reporte {
+  min-height: 0;
+}
+.exportar-completo .vista-previa-hoja {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+}
+.exportar-completo .vista-previa-tabla {
+  font-size: 0.78rem;
+}
+.exportar-con-previa .elegir-columnas {
+  grid-template-columns: 1fr;
+}
+.elegir-columnas-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.vista-previa-reporte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.vista-previa-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.vista-previa-hoja {
+  overflow: auto;
+  max-height: 420px;
+  padding: 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: #fff;
+  box-shadow: inset 0 0 0 4px var(--panel-suave);
+}
+.vista-previa-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+  color: #1f2933;
+}
+.vista-previa-tabla th {
+  background: #2563eb;
+  color: #fff;
+  font-weight: 700;
+  text-align: left;
+  padding: 0.35rem 0.45rem;
+  white-space: nowrap;
+}
+.vista-previa-tabla td {
+  padding: 0.3rem 0.45rem;
+  border-bottom: 1px solid #eef1f4;
+  vertical-align: top;
+  max-width: 18rem;
+}
+.vista-previa-tabla tbody tr:nth-child(even) td {
+  background: #f6f8fa;
+}
+.vista-previa-vacia {
+  margin: 1.5rem 0;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .exportar-con-previa {
+    grid-template-columns: 1fr;
+  }
+  .exportar-con-previa .elegir-columnas {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+  .vista-previa-hoja {
+    max-height: 300px;
+  }
+}
+@media (max-width: 760px) {
+  /* Apiladas, la vista previa no tiene de dónde sacar alto: lleva uno propio. */
+  .exportar-completo .vista-previa-hoja {
+    min-height: 280px;
+  }
+}
+
+/* ─── Solicitudes de trabajo ─── */
+.lista-solicitudes {
+  list-style: none;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.tarjeta-solicitud {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--primario);
+  border-radius: var(--radio);
+  background: var(--panel);
+  font: inherit;
+  cursor: pointer;
+}
+.tarjeta-solicitud:hover {
+  border-color: var(--borde-fuerte, var(--borde));
+  box-shadow: var(--sombra-hover);
+}
+.tarjeta-solicitud.urgente {
+  border-left-color: var(--color-error, #dc2626);
+  background: #fef2f2;
+}
+.tarjeta-solicitud-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.tarjeta-solicitud-texto {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.detalle-solicitud-texto {
+  white-space: pre-wrap;
+  font-size: 1.02rem;
+}
+.fotos-solicitud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.foto-solicitud {
+  position: relative;
+  display: block;
+  width: 7.5rem;
+  height: 7.5rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+  background: var(--panel-suave);
+}
+.foto-solicitud img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.foto-solicitud-cargando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+.foto-solicitud-quitar {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  padding: 0.15rem;
+  min-height: 0;
+}
+.foto-solicitud-agregar {
+  min-height: 3rem;
+}
+.urgencia-solicitud {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.urgencia-solicitud legend {
+  margin-bottom: 0.35rem;
+  font-weight: 500;
+}
+.urgencia-solicitud .casilla.urgencia-urgente:has(input:checked) {
+  background: #fef2f2;
+  border-color: var(--color-error, #dc2626);
+  color: var(--color-error, #b91c1c);
+}
+.caja-accion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--panel-suave);
+}
+.acciones-solicitud {
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  /* En el celular, los campos de la solicitud más grandes: se carga con el pulgar. */
+  .nueva-solicitud textarea,
+  .nueva-solicitud select {
+    font-size: 1rem;
+  }
+  .foto-solicitud {
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+}
+
+/* La máquina que se reconoció en lo que se escribió, o las opciones. */
+.sugerencia-equipo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-top: 0.35rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+.sugerencia-equipo .icono {
+  width: 14px;
+  height: 14px;
+}
+.sugerencia-equipo .chip-periodo {
+  font-size: 0.8rem;
+}
+
+/* El aviso del día anterior: lo que vence mañana. */
+.vence-manana .panel-cabecera h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.vence-manana .panel-cabecera h2 .icono {
+  color: var(--alerta);
+}
+.vence-manana > p {
+  margin: 0 0 0.5rem;
+}
+
+/* ── Varios sectores en una orden de trabajo ── */
+.elegir-sectores {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.fichas-sectores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ficha-sector {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.25rem 0.2rem 0.8rem;
+  border: 1px solid var(--primario-borde);
+  border-radius: 999px;
+  background: var(--primario-suave);
+  color: var(--primario-texto);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+}
+.ficha-sector-quitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ficha-sector-quitar:hover,
+.ficha-sector-quitar:focus-visible {
+  background: var(--primario-borde);
+}
+.agregar-sector {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.agregar-sector > .icono {
+  flex-shrink: 0;
+  color: var(--texto-suave);
+}
+.agregar-sector select {
+  flex: 1;
+  min-width: 0;
+}
+

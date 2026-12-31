@@ -6,7 +6,14 @@ import {
   usePermisosPorRol,
   type Rol,
 } from '@/api/permisos';
+import { Campo, Casilla } from '@/componentes/Campos';
+import { Lista, Renglon } from '@/componentes/Datos';
 import { Cargando, MensajeError } from '@/componentes/Estados';
+import { CabeceraPagina } from '@/componentes/Pagina';
+import { Alert, AlertDescription } from '@/componentes/ui/alert';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardHeader } from '@/componentes/ui/card';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
 
 /**
  * Qué puede hacer cada rol.
@@ -69,82 +76,95 @@ export function PermisosPage() {
 
   return (
     <>
-      <div className="cabecera-pagina">
-        <div>
-          <h1>Permisos</h1>
-          <p className="texto-suave">Qué puede hacer cada rol. Se aplica en el momento.</p>
-        </div>
-      </div>
+      <CabeceraPagina
+        titulo="Permisos"
+        detalle="Qué puede hacer cada rol. Se aplica en el momento."
+      />
 
-      <div className="fila-campos">
-        <div className="campo">
-          <label htmlFor="rol">Rol</label>
-          <select id="rol" value={rol} onChange={(e) => setRol(e.target.value as Rol)}>
+      <Campo etiqueta="Rol" ayuda={definicion?.descripcion} className="mb-4 max-w-md">
+        {(p) => (
+          <NativeSelect
+            {...p}
+            className="w-full"
+            value={rol}
+            onChange={(e) => setRol(e.target.value as Rol)}
+          >
             {ROLES.map((r) => (
-              <option key={r.rol} value={r.rol}>
+              <NativeSelectOption key={r.rol} value={r.rol}>
                 {r.etiqueta}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
-        </div>
-      </div>
-
-      {definicion && <p className="texto-suave texto-chico">{definicion.descripcion}</p>}
+          </NativeSelect>
+        )}
+      </Campo>
 
       {esAdmin && (
-        <div className="alerta alerta-aviso">
-          Al administrador no se le puede quitar <strong>Cambiar qué puede hacer cada rol</strong>.
-          Si se pudiera, y sos el único administrador, el sistema quedaría sin nadie capaz de volver
-          a habilitarlo y habría que arreglarlo por fuera.
-        </div>
+        <Alert variant="aviso" role="note" className="mb-4">
+          <AlertDescription>
+            Al administrador no se le puede quitar{' '}
+            <strong>Cambiar qué puede hacer cada rol</strong>. Si se pudiera, y sos el único
+            administrador, el sistema quedaría sin nadie capaz de volver a habilitarlo y habría que
+            arreglarlo por fuera.
+          </AlertDescription>
+        </Alert>
       )}
 
-      {grupos.map(([grupo, items]) => (
-        <section key={grupo} style={{ marginTop: '1.2rem' }}>
-          <h3 className="subtitulo-form">{grupo}</h3>
-          <ul className="lista-catalogo">
-            {items.map((item) => {
-              const bloqueado = esAdmin && item.permiso === 'permisos.administrar';
-              return (
-                <li key={item.permiso}>
-                  <label className="filtro-check" style={{ margin: 0 }}>
-                    <input
-                      type="checkbox"
-                      checked={marcados?.has(item.permiso) ?? false}
-                      disabled={bloqueado}
-                      onChange={() => alternar(item.permiso)}
+      <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
+        {grupos.map(([grupo, items]) => (
+          <Card key={grupo} size="sm" className="gap-2">
+            <CardHeader>
+              <h2 data-slot="card-title" className="text-base font-semibold">
+                {grupo}
+              </h2>
+            </CardHeader>
+            <CardContent>
+              <Lista>
+                {items.map((item) => (
+                  <Renglon
+                    key={item.permiso}
+                    className="py-0 max-sm:flex-col max-sm:items-stretch max-sm:gap-0"
+                  >
+                    <Casilla
+                      className="flex-1 py-1.5"
+                      etiqueta={item.etiqueta}
+                      marcada={marcados?.has(item.permiso) ?? false}
+                      disabled={esAdmin && item.permiso === 'permisos.administrar'}
+                      onCambio={() => alternar(item.permiso)}
                     />
-                    {item.etiqueta}
-                  </label>
-                  <span className="texto-suave texto-chico">{item.permiso}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+                    <span className="shrink-0 text-xs text-muted-foreground max-sm:-mt-1 max-sm:pb-2 max-sm:pl-7">
+                      {item.permiso}
+                    </span>
+                  </Renglon>
+                ))}
+              </Lista>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
-      {guardar.error && <MensajeError error={guardar.error} />}
-
-      <div className="acciones" style={{ position: 'sticky', bottom: 0, paddingTop: '0.8rem' }}>
-        <span className="texto-suave">
-          {marcados?.size ?? 0} permiso(s) marcado(s)
-          {hayCambios ? ' · sin guardar' : ''}
-        </span>
-        <button
-          className="btn"
-          disabled={!hayCambios}
-          onClick={() => setMarcados(new Set(guardados))}
-        >
-          Deshacer
-        </button>
-        <button
-          className="btn btn-primario"
-          disabled={!hayCambios || guardar.isPending}
-          onClick={aplicar}
-        >
-          {guardar.isPending ? 'Guardando…' : 'Guardar cambios'}
-        </button>
+      {/* Pegada abajo, siempre a la vista; en el celular, arriba de la barra. */}
+      <div
+        data-slot="barra-guardar"
+        className="sticky bottom-3 z-10 mt-4 rounded-xl border bg-card px-4 py-3 shadow-md celular:bottom-[calc(4.25rem+env(safe-area-inset-bottom))]"
+      >
+        {guardar.error && <MensajeError error={guardar.error} />}
+        <div className="flex flex-wrap items-center justify-end gap-2 max-sm:[&>button]:h-11 max-sm:[&>button]:flex-1">
+          <span className="mr-auto text-sm text-muted-foreground max-sm:basis-full" aria-live="polite">
+            {marcados?.size ?? 0} permiso(s) marcado(s)
+            {hayCambios ? ' · sin guardar' : ''}
+          </span>
+          <Button
+            variant="outline"
+            className="bg-card"
+            disabled={!hayCambios}
+            onClick={() => setMarcados(new Set(guardados))}
+          >
+            Deshacer
+          </Button>
+          <Button disabled={!hayCambios || guardar.isPending} onClick={aplicar}>
+            {guardar.isPending ? 'Guardando…' : 'Guardar cambios'}
+          </Button>
+        </div>
       </div>
     </>
   );

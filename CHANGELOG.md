@@ -4,6 +4,27 @@ Lo que cambia en cada versión de las pantallas, escrito para quien usa el siste
 sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones,
 [versionado semántico](https://semver.org/lang/es/) (ver [CONTRIBUTING.md](CONTRIBUTING.md#las-versiones)).
 
+## [1.32.0] — 2026-12-31
+
+Primera parte del diseño nuevo. Los datos, los permisos y lo que hace cada pantalla son los mismos. Compras, Pañol, Equipos, Hoy, calendario, órdenes de trabajo e Informes ya toman los colores y las ventanas nuevas, y su diseño completo llega en las próximas versiones.
+
+### Cambiado
+- **Aspecto nuevo en todo el sistema**, con los colores de siempre: letra, bordes, botones y tarjetas más parejos.
+- **El menú**, en la computadora y en el celular, y la pantalla de ingreso. Las opciones de cada uno son las mismas y están en el mismo lugar.
+- **Las ventanas y las preguntas de confirmación** son del sistema y ya no del navegador. Escape o tocar afuera siguen preguntando antes de perder lo cargado.
+- **Los buscadores** de materiales, equipos y proveedores funcionan todos igual, también con el teclado: la lista se abre al tocar, escribir o usar las flechas, y Enter elige lo marcado. La pistola QR se usa como siempre.
+- **Equipos IT, Contraseñas, Usuarios y Permisos** estrenan el diseño completo. En el celular, los filtros quedan detrás del botón «Filtros».
+- **Hace falta un navegador al día:** Chrome 111 o más nuevo, que en los celulares pide Android 7 o más.
+
+### Corregido
+- **En el celular ya no se cortan los correos largos** en las pantallas de Informática y administración.
+- **En una tablet, la tabla de Equipos IT entra en la pantalla.**
+- **«Guardar cambios» de Permisos queda siempre a la vista.** Antes había que bajar toda la pantalla.
+- **La ficha de un equipo de informática avisa si está cargando o si falló** quién lo tuvo. Antes decía «Sin movimientos registrados» en los dos casos.
+
+### Cambiado (para quien desarrolla)
+- React 19, Tailwind 4 y shadcn/ui. El plan y el avance están en `SHADCN_MIGRATION.md`.
+
 ## [1.31.2] — 2026-12-24
 
 ### Cambiado (para quien desarrolla)

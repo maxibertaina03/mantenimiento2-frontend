@@ -16,7 +16,8 @@ export function VersionSistema() {
   const { data } = useVersionServidor();
   return (
     <p
-      className="version-sistema"
+      data-slot="version"
+      className="text-xs text-muted-foreground"
       title={data ? `Servidor ${data.version}+${data.commit}` : undefined}
     >
       Pantallas v{VERSION_PANTALLAS}

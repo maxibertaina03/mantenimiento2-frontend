@@ -49,6 +49,7 @@ import {
   ETIQUETA_TIPO_TRABAJO,
 } from '@/tipos/ordenTrabajo';
 import type { Material } from '@/tipos/material';
+import { confirmar, pedirTexto } from '@/lib/confirmar';
 import { CLASE_ESTADO } from './estado';
 
 type Pestana = 'materiales' | 'detalle' | 'envios';
@@ -271,8 +272,13 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
                   type="button"
                   className="btn btn-peligro"
                   disabled={anular.isPending}
-                  onClick={() => {
-                    const motivo = prompt('¿Por qué se anula esta orden?');
+                  onClick={async () => {
+                    const motivo = await pedirTexto({
+                      titulo: '¿Por qué se anula esta orden?',
+                      etiqueta: 'Motivo',
+                      aceptar: 'Anular la orden',
+                      peligro: true,
+                    });
                     if (motivo) anular.mutate({ id, motivo });
                   }}
                 >
@@ -287,8 +293,13 @@ export function ModalDetalleOrden({ id, onCerrar }: { id: string; onCerrar: () =
                   type="button"
                   className="btn btn-peligro"
                   disabled={eliminar.isPending}
-                  onClick={() => {
-                    if (!confirm(`¿Eliminar la orden ${orden.numero}? No se puede deshacer.`)) {
+                  onClick={async () => {
+                    if (!(await confirmar({
+                      titulo: `¿Eliminar la orden ${orden.numero}?`,
+                      detalle: 'No se puede deshacer.',
+                      aceptar: 'Eliminar',
+                      peligro: true,
+                    }))) {
                       return;
                     }
                     eliminar.mutate(id, { onSuccess: onCerrar });

@@ -1,6 +1,5 @@
+import { cn } from 'cn';
 import {
-  ChevronLeft,
-  ChevronRight,
   Eye,
   History,
   KeyRound,
@@ -23,27 +22,32 @@ import {
   type FiltrosCredenciales,
 } from '@/api/credenciales';
 import { HistorialCredencial, RotarCredencial, VerSecreto } from '@/componentes/AccionesCredencial';
+import { Campo, CampoCompuesto, Casilla } from '@/componentes/Campos';
 import { ComboEquipoIt } from '@/componentes/ComboEquipoIt';
+import { Correo, Dato, Datos, TextoOEnlace } from '@/componentes/Datos';
 import { FormularioCredencial } from '@/componentes/FormularioCredencial';
 import { Cargando, EstadoVacio, MensajeError } from '@/componentes/Estados';
 import { MenuDesplegable } from '@/componentes/MenuDesplegable';
+import { BarraFiltros, CabeceraPagina, CampoBuscar, Paginacion } from '@/componentes/Pagina';
+import { Badge } from '@/componentes/ui/badge';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardFooter } from '@/componentes/ui/card';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
 import { P, usePuede } from '@/lib/permisos';
+import { confirmar } from '@/lib/confirmar';
 
 const LIMITE = 20;
 
 /** Cómo se ve el estado de rotación. */
-const ROTACION: Record<EstadoRotacion, { texto: string; clase: string }> = {
-  'sin-rotacion': { texto: 'sin vencimiento', clase: 'badge' },
-  'al-dia': { texto: 'al día', clase: 'badge badge-ok' },
-  'por-vencer': { texto: 'por vencer', clase: 'badge badge-aviso' },
-  vencida: { texto: 'vencida', clase: 'badge badge-error' },
-};
+const ROTACION = {
+  'sin-rotacion': { texto: 'sin vencimiento', variante: 'outline' },
+  'al-dia': { texto: 'al día', variante: 'exito' },
+  'por-vencer': { texto: 'por vencer', variante: 'alerta' },
+  vencida: { texto: 'vencida', variante: 'peligro' },
+} as const satisfies Record<EstadoRotacion, { texto: string; variante: string }>;
 
 const fechaCorta = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('es-AR', { dateStyle: 'short' }) : '—';
-
-/** Si «dónde se usa» es una dirección web, se puede abrir. */
-const esEnlace = (url: string) => /^https?:\/\//i.test(url);
 
 /**
  * El baúl de credenciales.
@@ -100,101 +104,103 @@ export function CredencialesPage() {
   const abrirEdicion = (c: Credencial) => setFormulario(c);
 
   const borrar = async (c: Credencial) => {
-    if (
-      !confirm(
-        `¿Borrar "${c.nombre}" y todo su historial?\n\n` +
-          'Si solo dejaste de usarla, conviene desactivarla: así se conserva el registro de quién vio qué.',
-      )
-    )
-      return;
+    const seguir = await confirmar({
+      titulo: `¿Borrar "${c.nombre}" y todo su historial?`,
+      detalle:
+        'Si solo dejaste de usarla, conviene desactivarla: así se conserva el registro de quién vio qué.',
+      aceptar: 'Borrar',
+      peligro: true,
+    });
+    if (!seguir) return;
     await eliminar.mutateAsync(c.id);
   };
 
+  const filtrosPuestos = [tipoId, rotacion, equipoIt, verInactivas].filter(Boolean).length;
+
   return (
     <>
-      <div className="cabecera-pagina">
-        <div>
-          <h1>Contraseñas</h1>
-          <p className="texto-suave">
-            Se guardan cifradas. Para ver una hay que pedirla, y queda registrado quién la vio.
-          </p>
-        </div>
+      <CabeceraPagina
+        titulo="Contraseñas"
+        detalle="Se guardan cifradas. Para ver una hay que pedirla, y queda registrado quién la vio."
+      >
         {puedeEditar && (
-          <button className="btn btn-primario" onClick={abrirNueva}>
-            <Plus className="icono" aria-hidden />
+          <Button onClick={abrirNueva}>
+            <Plus aria-hidden />
             Nueva credencial
-          </button>
+          </Button>
         )}
-      </div>
+      </CabeceraPagina>
 
-      <div className="buscador">
-        <input
-          type="search"
-          inputMode="search"
-          placeholder="Buscar por nombre, usuario o notas…"
-          value={buscar}
-          onChange={(e) => setBuscar(e.target.value)}
-        />
-        {isFetching && <span className="texto-suave">buscando…</span>}
-      </div>
+      <BarraFiltros
+        activos={filtrosPuestos}
+        buscador={
+          <CampoBuscar
+            valor={buscar}
+            onCambio={setBuscar}
+            placeholder="Buscar por nombre, usuario o notas…"
+            buscando={isFetching}
+          />
+        }
+      >
+        <Campo etiqueta="Tipo">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={tipoId}
+              onChange={(e) => {
+                setTipoId(e.target.value);
+                setPagina(1);
+              }}
+            >
+              <NativeSelectOption value="">Todos</NativeSelectOption>
+              {(tipos ?? []).map((t) => (
+                <NativeSelectOption key={t.id} value={t.id}>
+                  {t.nombre}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+        </Campo>
 
-      <div className="filtros-credenciales">
-        <label className="campo">
-          Tipo
-          <select
-            value={tipoId}
-            onChange={(e) => {
-              setTipoId(e.target.value);
-              setPagina(1);
-            }}
-          >
-            <option value="">Todos</option>
-            {(tipos ?? []).map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Campo etiqueta="Rotación">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={rotacion}
+              onChange={(e) => {
+                setRotacion(e.target.value as FiltrosCredenciales['rotacion']);
+                setPagina(1);
+              }}
+            >
+              <NativeSelectOption value="">Todas</NativeSelectOption>
+              <NativeSelectOption value="pendiente">Hay que cambiarlas</NativeSelectOption>
+              <NativeSelectOption value="vencida">Vencidas</NativeSelectOption>
+              <NativeSelectOption value="por-vencer">Vencen esta semana</NativeSelectOption>
+            </NativeSelect>
+          )}
+        </Campo>
 
-        <label className="campo">
-          Rotación
-          <select
-            value={rotacion}
-            onChange={(e) => {
-              setRotacion(e.target.value as FiltrosCredenciales['rotacion']);
-              setPagina(1);
-            }}
-          >
-            <option value="">Todas</option>
-            <option value="pendiente">Hay que cambiarlas</option>
-            <option value="vencida">Vencidas</option>
-            <option value="por-vencer">Vencen esta semana</option>
-          </select>
-        </label>
-
-        <div className="campo">
-          <span>Equipo de informática</span>
+        <CampoCompuesto etiqueta="Equipo de informática">
           <ComboEquipoIt
+            etiqueta="Equipo de informática"
             onCambio={(e) => {
               setEquipoIt(e);
               setPagina(1);
             }}
           />
-        </div>
-      </div>
+        </CampoCompuesto>
 
-      <label className="casilla">
-        <input
-          type="checkbox"
-          checked={verInactivas}
-          onChange={(e) => {
-            setVerInactivas(e.target.checked);
+        <Casilla
+          etiqueta="Mostrar también las desactivadas"
+          marcada={verInactivas}
+          onCambio={(marcada) => {
+            setVerInactivas(marcada);
             setPagina(1);
           }}
         />
-        Mostrar también las desactivadas
-      </label>
+      </BarraFiltros>
 
       {isLoading && <Cargando />}
       {error && <MensajeError error={error} />}
@@ -202,120 +208,24 @@ export function CredencialesPage() {
       {actualizar.error && !formulario && <MensajeError error={actualizar.error} />}
 
       {data && data.datos.length > 0 && (
-        <ul className="lista-credenciales">
-          {data.datos.map((c) => {
-            const estado = ROTACION[c.estadoRotacion];
-            return (
-              <li key={c.id} className={`panel tarjeta-credencial ${c.activo ? '' : 'inactiva'}`}>
-                <div className="tarjeta-credencial-cabecera">
-                  <span className="tarjeta-credencial-icono" aria-hidden>
-                    <KeyRound />
-                  </span>
-                  <div className="tarjeta-credencial-titulo">
-                    <strong>{c.nombre}</strong>
-                    <span className="tarjeta-credencial-etiquetas">
-                      {c.tipoNombre && <span className="badge">{c.tipoNombre}</span>}
-                      {!c.activo && <span className="badge badge-error">desactivada</span>}
-                    </span>
-                  </div>
-                  <span className="tarjeta-credencial-rotacion">
-                    <span className={estado.clase}>{estado.texto}</span>
-                    {c.proximaRotacion && (
-                      <span className="texto-suave texto-chico">
-                        cambiarla el {fechaCorta(c.proximaRotacion)}
-                      </span>
-                    )}
-                  </span>
-                </div>
-
-                <dl className="tarjeta-credencial-datos">
-                  <div>
-                    <dt>Usuario</dt>
-                    <dd>{c.usuario ?? '—'}</dd>
-                  </div>
-                  <div>
-                    <dt>Dónde se usa</dt>
-                    <dd>
-                      {c.url ? (
-                        esEnlace(c.url) ? (
-                          <a href={c.url} target="_blank" rel="noreferrer noopener">
-                            {c.url}
-                          </a>
-                        ) : (
-                          c.url
-                        )
-                      ) : (
-                        '—'
-                      )}
-                    </dd>
-                  </div>
-                  {c.equipoItNombre && (
-                    <div>
-                      <dt>Equipo</dt>
-                      <dd className="con-icono">
-                        <Monitor className="icono" aria-hidden />
-                        {c.equipoItNombre}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-
-                {c.notas && (
-                  <p className="tarjeta-credencial-notas">
-                    <StickyNote className="icono" aria-hidden />
-                    <span>{c.notas}</span>
-                  </p>
-                )}
-
-                <div className="tarjeta-credencial-acciones">
-                  <button className="btn btn-sm btn-primario" onClick={() => setViendo(c)}>
-                    <Eye className="icono" aria-hidden />
-                    Ver
-                  </button>
-                  {puedeEditar && (
-                    <button className="btn btn-sm" onClick={() => setRotando(c)}>
-                      <KeyRound className="icono" aria-hidden />
-                      Cambiar
-                    </button>
-                  )}
-                  <MenuDesplegable
-                    texto="Más"
-                    Icono={MoreHorizontal}
-                    opciones={[
-                      {
-                        texto: 'Historial',
-                        Icono: History,
-                        onElegir: () => setHistorial(c),
-                      },
-                      ...(puedeEditar
-                        ? [
-                            {
-                              texto: 'Editar',
-                              Icono: Pencil,
-                              onElegir: () => abrirEdicion(c),
-                            },
-                            {
-                              texto: c.activo ? 'Desactivar' : 'Activar',
-                              Icono: Power,
-                              onElegir: () =>
-                                actualizar.mutate({
-                                  id: c.id,
-                                  activo: !c.activo,
-                                }),
-                            },
-                            {
-                              texto: 'Eliminar',
-                              Icono: Trash2,
-                              onElegir: () => void borrar(c),
-                            },
-                          ]
-                        : []),
-                    ]}
-                  />
-                </div>
-              </li>
-            );
-          })}
+        <ul
+          data-slot="credenciales"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,27rem),1fr))] gap-4 max-sm:gap-3"
+        >
+          {data.datos.map((c) => (
+            <li key={c.id} data-slot="credencial" className="flex">
+              <TarjetaCredencial
+                credencial={c}
+                puedeEditar={puedeEditar}
+                onVer={() => setViendo(c)}
+                onCambiar={() => setRotando(c)}
+                onHistorial={() => setHistorial(c)}
+                onEditar={() => abrirEdicion(c)}
+                onActivar={() => actualizar.mutate({ id: c.id, activo: !c.activo })}
+                onEliminar={() => void borrar(c)}
+              />
+            </li>
+          ))}
         </ul>
       )}
 
@@ -327,31 +237,13 @@ export function CredencialesPage() {
         </EstadoVacio>
       )}
 
-      {data && data.total > LIMITE && (
-        <div className="paginacion">
-          <span className="texto-suave">{data.total} credenciales</span>
-          <div className="fila-acciones">
-            <button
-              className="btn btn-sm"
-              disabled={pagina <= 1}
-              onClick={() => setPagina((p) => p - 1)}
-            >
-              <ChevronLeft className="icono" aria-hidden />
-              Anterior
-            </button>
-            <span className="texto-suave">
-              Página {pagina} de {totalPaginas}
-            </span>
-            <button
-              className="btn btn-sm"
-              disabled={pagina >= totalPaginas}
-              onClick={() => setPagina((p) => p + 1)}
-            >
-              Siguiente
-              <ChevronRight className="icono" aria-hidden />
-            </button>
-          </div>
-        </div>
+      {data && (
+        <Paginacion
+          pagina={pagina}
+          paginas={totalPaginas}
+          total={`${data.total} credenciales`}
+          onCambiar={setPagina}
+        />
       )}
 
       {formulario && (
@@ -367,5 +259,115 @@ export function CredencialesPage() {
         <HistorialCredencial credencial={historial} onCerrar={() => setHistorial(null)} />
       )}
     </>
+  );
+}
+
+/**
+ * Una credencial: qué es, el usuario, dónde se usa, de qué equipo y las notas a
+ * la vista. Las acciones de todos los días a mano, y el resto en «Más».
+ */
+function TarjetaCredencial({
+  credencial: c,
+  puedeEditar,
+  onVer,
+  onCambiar,
+  onHistorial,
+  onEditar,
+  onActivar,
+  onEliminar,
+}: {
+  credencial: Credencial;
+  puedeEditar: boolean;
+  onVer: () => void;
+  onCambiar: () => void;
+  onHistorial: () => void;
+  onEditar: () => void;
+  onActivar: () => void;
+  onEliminar: () => void;
+}) {
+  const estado = ROTACION[c.estadoRotacion];
+  return (
+    <Card size="sm" className={cn('w-full', !c.activo && 'opacity-65')}>
+      <CardContent className="flex-row items-start">
+        <span
+          aria-hidden
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+        >
+          <KeyRound className="size-4.5" />
+        </span>
+        <div className="min-w-0 flex-1 wrap-anywhere">
+          <strong className="text-base">{c.nombre}</strong>
+          <span className="mt-1 flex flex-wrap gap-1.5">
+            {c.tipoNombre && <Badge variant="outline">{c.tipoNombre}</Badge>}
+            {!c.activo && <Badge variant="peligro">desactivada</Badge>}
+          </span>
+        </div>
+        <span className="flex shrink-0 flex-col items-end gap-1 text-right">
+          <Badge variant={estado.variante}>{estado.texto}</Badge>
+          {c.proximaRotacion && (
+            <span className="text-xs text-muted-foreground">
+              cambiarla el {fechaCorta(c.proximaRotacion)}
+            </span>
+          )}
+        </span>
+      </CardContent>
+
+      <CardContent>
+        <Datos enColumna>
+          <Dato etiqueta="Usuario">
+            <Correo valor={c.usuario ?? '—'} />
+          </Dato>
+          <Dato etiqueta="Dónde se usa">{c.url ? <TextoOEnlace valor={c.url} /> : '—'}</Dato>
+          <Dato etiqueta="Equipo">
+            {c.equipoItNombre && (
+              <span className="inline-flex items-center gap-1.5">
+                <Monitor className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                {c.equipoItNombre}
+              </span>
+            )}
+          </Dato>
+        </Datos>
+        {c.notas && (
+          <p
+            data-slot="notas"
+            className="flex gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm whitespace-pre-line wrap-anywhere"
+          >
+            <StickyNote className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0">{c.notas}</span>
+          </p>
+        )}
+      </CardContent>
+
+      <CardFooter className="mt-auto gap-2 max-sm:*:h-11 max-sm:*:flex-1">
+        <Button onClick={onVer}>
+          <Eye aria-hidden />
+          Ver
+        </Button>
+        {puedeEditar && (
+          <Button variant="outline" className="bg-card" onClick={onCambiar}>
+            <KeyRound aria-hidden />
+            Cambiar
+          </Button>
+        )}
+        <MenuDesplegable
+          texto="Más"
+          Icono={MoreHorizontal}
+          opciones={[
+            { texto: 'Historial', Icono: History, onElegir: onHistorial },
+            ...(puedeEditar
+              ? [
+                  { texto: 'Editar', Icono: Pencil, onElegir: onEditar },
+                  {
+                    texto: c.activo ? 'Desactivar' : 'Activar',
+                    Icono: Power,
+                    onElegir: onActivar,
+                  },
+                  { texto: 'Eliminar', Icono: Trash2, onElegir: onEliminar },
+                ]
+              : []),
+          ]}
+        />
+      </CardFooter>
+    </Card>
   );
 }

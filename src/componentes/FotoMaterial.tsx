@@ -8,6 +8,7 @@ import {
 import { comprimirImagen } from '@/lib/comprimirImagen';
 import { P, usePuede } from '@/lib/permisos';
 import type { Material } from '@/tipos/material';
+import { confirmar } from '@/lib/confirmar';
 import { MensajeError } from './Estados';
 import { SelectorArchivo } from './SelectorArchivo';
 
@@ -44,8 +45,12 @@ export function FotoMaterial({ material }: { material: Material }) {
     }
   };
 
-  const sacar = () => {
-    if (window.confirm('¿Sacarle la foto a este material?')) quitar.mutate();
+  const sacar = async () => {
+    if (await confirmar({
+      titulo: '¿Sacarle la foto a este material?',
+      aceptar: 'Sacar la foto',
+      peligro: true,
+    })) quitar.mutate();
   };
 
   return (

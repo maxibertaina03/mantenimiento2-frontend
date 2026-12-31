@@ -12,6 +12,7 @@ import { CampoNumero } from './CampoNumero';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
 import type { UnidadMedida } from '@/tipos/unidadMedida';
+import { confirmar } from '@/lib/confirmar';
 
 /**
  * Administración del catálogo de unidades de medida.
@@ -28,7 +29,11 @@ export function UnidadesMedida({ abierto, onCerrar }: { abierto: boolean; onCerr
   const [creando, setCreando] = useState(false);
 
   const borrar = async (u: UnidadMedida) => {
-    if (!confirm(`¿Eliminar la unidad "${u.nombre}"?`)) return;
+    if (!(await confirmar({
+      titulo: `¿Eliminar la unidad "${u.nombre}"?`,
+      aceptar: 'Eliminar',
+      peligro: true,
+    }))) return;
     await eliminar.mutateAsync(u.id);
   };
 
@@ -217,10 +222,12 @@ function CargaMasiva({ unidades }: { unidades: UnidadMedida[] }) {
 
   const aplicar = async () => {
     if (!elegida) return;
-    const msg =
-      `Se le va a asignar "${elegida.nombre}" a ${sinUnidad} material(es) que no tienen ` +
-      'unidad. Los que ya tienen una NO se tocan. ¿Seguimos?';
-    if (!confirm(msg)) return;
+    const seguir = await confirmar({
+      titulo: `¿Asignar "${elegida.nombre}" a ${sinUnidad} material(es)?`,
+      detalle: 'Son los que no tienen unidad. Los que ya tienen una NO se tocan.',
+      aceptar: 'Asignar',
+    });
+    if (!seguir) return;
     const res = await asignar.mutateAsync({ unidadId });
     setHecho(res.actualizados);
   };

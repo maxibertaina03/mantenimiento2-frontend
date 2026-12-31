@@ -12,6 +12,7 @@ import {
 import { EXTENSIONES, esAceptado, leerComprobante } from '@/lib/leerComprobante';
 import { formatearFecha } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
+import { confirmar } from '@/lib/confirmar';
 import { Cargando, MensajeError } from './Estados';
 
 const pesa = (bytes: number) =>
@@ -80,7 +81,12 @@ export function ComprobantesOrden({ ordenId }: { ordenId: string }) {
   };
 
   const quitar = async (c: Comprobante) => {
-    if (!confirm(`¿Borrar "${c.nombre}"? El archivo se elimina y no se recupera.`)) return;
+    if (!(await confirmar({
+      titulo: `¿Borrar "${c.nombre}"?`,
+      detalle: 'El archivo se elimina y no se recupera.',
+      aceptar: 'Borrar',
+      peligro: true,
+    }))) return;
     await borrar.mutateAsync(c.id);
   };
 

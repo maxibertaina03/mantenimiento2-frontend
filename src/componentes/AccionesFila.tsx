@@ -1,3 +1,6 @@
+import { Archive, ArchiveRestore, Eye, Pencil, Trash2, type LucideIcon } from 'lucide-react';
+import { Button } from './ui/button';
+
 interface Props {
   /** Nombre de lo que se está tocando; va en las etiquetas accesibles. */
   descripcion: string;
@@ -16,7 +19,35 @@ interface Props {
   jubilado?: boolean;
 }
 
-import { Archive, ArchiveRestore, Eye, Pencil, Trash2 } from 'lucide-react';
+/** Un ícono solo. En las tablas que se vuelven tarjetas, se estira y se agranda. */
+function BotonIcono({
+  Icono,
+  peligro = false,
+  etiqueta,
+  title,
+  onClick,
+}: {
+  Icono: LucideIcon;
+  peligro?: boolean;
+  etiqueta: string;
+  title: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      variant={peligro ? 'destructive' : 'ghost'}
+      size="icon-sm"
+      className={`text-muted-foreground max-[700px]:in-[.tabla-cards]:h-11 max-[700px]:in-[.tabla-cards]:flex-1 tarjeta:in-data-[slot=tabla-tarjetas]:h-11 tarjeta:in-data-[slot=tabla-tarjetas]:flex-1 ${
+        peligro ? 'bg-transparent hover:text-destructive' : ''
+      }`}
+      onClick={onClick}
+      aria-label={etiqueta}
+      title={title}
+    >
+      <Icono aria-hidden />
+    </Button>
+  );
+}
 
 /**
  * Acciones de una fila/tarjeta: ver, editar y eliminar.
@@ -35,58 +66,36 @@ export function AccionesFila({
   jubilado = false,
 }: Props) {
   return (
-    <div className="acciones-fila">
+    <div className="flex items-center justify-end gap-0.5 max-[700px]:in-[.tabla-cards]:w-full max-[700px]:in-[.tabla-cards]:gap-2 tarjeta:in-data-[slot=tabla-tarjetas]:gap-2">
       {onVer && (
-        <button
-          type="button"
-          className="btn btn-icono"
-          onClick={onVer}
-          aria-label={`Ver ${descripcion}`}
-          title="Ver detalle"
-        >
-          <Eye className="icono" aria-hidden />
-        </button>
+        <BotonIcono Icono={Eye} etiqueta={`Ver ${descripcion}`} title="Ver detalle" onClick={onVer} />
       )}
       {onEditar && (
-        <button
-          type="button"
-          className="btn btn-icono"
-          onClick={onEditar}
-          aria-label={`Editar ${descripcion}`}
+        <BotonIcono
+          Icono={Pencil}
+          etiqueta={`Editar ${descripcion}`}
           title="Editar"
-        >
-          <Pencil className="icono" aria-hidden />
-        </button>
+          onClick={onEditar}
+        />
       )}
       {onJubilar && (
-        <button
-          type="button"
-          className="btn btn-icono"
-          onClick={onJubilar}
-          aria-label={
-            jubilado
-              ? `Devolver ${descripcion} a circulación`
-              : `Sacar ${descripcion} de circulación`
+        <BotonIcono
+          Icono={jubilado ? ArchiveRestore : Archive}
+          etiqueta={
+            jubilado ? `Devolver ${descripcion} a circulación` : `Sacar ${descripcion} de circulación`
           }
           title={jubilado ? 'Devolver a circulación' : 'Sacar de circulación'}
-        >
-          {jubilado ? (
-            <ArchiveRestore className="icono" aria-hidden />
-          ) : (
-            <Archive className="icono" aria-hidden />
-          )}
-        </button>
+          onClick={onJubilar}
+        />
       )}
       {onEliminar && (
-        <button
-          type="button"
-          className="btn btn-icono btn-icono-peligro"
-          onClick={onEliminar}
-          aria-label={`Eliminar ${descripcion}`}
+        <BotonIcono
+          Icono={Trash2}
+          peligro
+          etiqueta={`Eliminar ${descripcion}`}
           title="Eliminar"
-        >
-          <Trash2 className="icono" aria-hidden />
-        </button>
+          onClick={onEliminar}
+        />
       )}
     </div>
   );

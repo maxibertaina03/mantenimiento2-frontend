@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { useBuscador } from '@/lib/useBuscador';
+import { BuscadorConLista } from './BuscadorConLista';
 import { Modal } from './Modal';
 
 /**
@@ -10,7 +12,7 @@ import { Modal } from './Modal';
  */
 function mostrar(props: Partial<Parameters<typeof Modal>[0]> = {}) {
   const onCerrar = vi.fn();
-  const utils = render(
+  render(
     <Modal titulo="Nueva orden de compra" abierto onCerrar={onCerrar} {...props}>
       <label>
         Cantidad
@@ -18,7 +20,7 @@ function mostrar(props: Partial<Parameters<typeof Modal>[0]> = {}) {
       </label>
     </Modal>,
   );
-  const fondo = utils.container.querySelector('.modal-fondo') as HTMLElement;
+  const fondo = document.querySelector('[data-slot=dialog-viewport]') as HTMLElement;
   const tocarAfuera = () => {
     fireEvent.mouseDown(fondo);
     fireEvent.click(fondo);
@@ -68,7 +70,7 @@ describe('Modal', () => {
 
   it('REGRESION: seleccionar texto y soltar el mouse afuera no pregunta ni cierra', () => {
     const { onCerrar } = mostrar();
-    const fondo = document.querySelector('.modal-fondo') as HTMLElement;
+    const fondo = document.querySelector('[data-slot=dialog-viewport]') as HTMLElement;
     fireEvent.mouseDown(screen.getByLabelText('Cantidad'));
     fireEvent.click(fondo);
     expect(onCerrar).not.toHaveBeenCalled();
@@ -125,5 +127,34 @@ describe('Modal', () => {
     await usuario.type(screen.getByLabelText('Cantidad'), '4');
     await usuario.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(onCerrar).toHaveBeenCalledTimes(1);
+  });
+
+  it('REGRESION: elegir algo de una lista también cuenta como cargado', async () => {
+    // Elegir el proveedor sin escribir nada decía «Todavía no cargaste nada».
+    const usuario = userEvent.setup();
+    const onCerrar = vi.fn();
+    function Lista() {
+      const buscador = useBuscador();
+      return (
+        <BuscadorConLista
+          buscador={buscador}
+          elegido={null}
+          placeholder="Proveedor"
+          opciones={[{ id: 'p1', nombre: 'Rodamientos SA' }]}
+          onElegir={buscador.cerrar}
+        />
+      );
+    }
+    render(
+      <Modal titulo="Nueva orden de compra" abierto onCerrar={onCerrar}>
+        <Lista />
+      </Modal>,
+    );
+    await usuario.click(screen.getByRole('combobox'));
+    await usuario.click(await screen.findByRole('option', { name: 'Rodamientos SA' }));
+    await usuario.click(screen.getByRole('button', { name: 'Cerrar' }));
+
+    expect(screen.getByRole('alertdialog', { name: '¿Salir sin guardar?' })).toBeInTheDocument();
+    expect(onCerrar).not.toHaveBeenCalled();
   });
 });

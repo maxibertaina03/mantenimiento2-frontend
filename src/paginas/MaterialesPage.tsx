@@ -43,6 +43,7 @@ import {
   useListaEnUrl,
   type EsquemaFiltros,
 } from '@/lib/listaEnUrl';
+import { confirmar } from '@/lib/confirmar';
 
 const LIMITE = 20;
 
@@ -297,19 +298,30 @@ export function MaterialesPage() {
                     jubilado={!m.activo}
                     onVer={() => abrir(m.id)}
                     onEditar={() => setEditando(m)}
-                    onJubilar={() => {
+                    onJubilar={async () => {
                       // Lo que hay que hacer con casi todo lo que ya se usó:
                       // sale de las listas y el historial queda.
-                      const aviso = m.activo
-                        ? `¿Sacar "${m.nombre}" de circulación?
-
-Deja de aparecer al cargar ` +
-                          'movimientos y órdenes, pero se conserva todo lo registrado.'
-                        : `¿Devolver "${m.nombre}" a circulación?`;
-                      if (confirm(aviso)) jubilar.mutate({ id: m.id, activo: !m.activo });
+                      const seguir = await confirmar(
+                        m.activo
+                          ? {
+                              titulo: `¿Sacar "${m.nombre}" de circulación?`,
+                              detalle:
+                                'Deja de aparecer al cargar movimientos y órdenes, pero se conserva todo lo registrado.',
+                              aceptar: 'Sacar de circulación',
+                            }
+                          : {
+                              titulo: `¿Devolver "${m.nombre}" a circulación?`,
+                              aceptar: 'Devolver',
+                            },
+                      );
+                      if (seguir) jubilar.mutate({ id: m.id, activo: !m.activo });
                     }}
-                    onEliminar={() => {
-                      if (confirm(`¿Eliminar el material "${m.nombre}"?`)) eliminar.mutate(m.id);
+                    onEliminar={async () => {
+                      if (await confirmar({
+                        titulo: `¿Eliminar el material "${m.nombre}"?`,
+                        aceptar: 'Eliminar',
+                        peligro: true,
+                      })) eliminar.mutate(m.id);
                     }}
                   />
                 </td>
