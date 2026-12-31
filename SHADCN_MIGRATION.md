@@ -161,7 +161,7 @@ La fase 9 se parte en dos PR: 9a (Hoy, calendario y pendientes) y 9b (órdenes d
 - **Cambios:** Aplicar el patrón; conservar filtros y página en la dirección.
 - **Dependencias:** Ninguna nueva.
 - **Riesgos:** Movimientos de stock y conteo escaneando desde el celular.
-- **A decidir antes de empezar:** en la lista de materiales, dejar los cuatro íconos por fila o juntarlos en un menú «⋯».
+- **Decidido:** en la lista de materiales, los cuatro íconos en la computadora y un menú «⋯» en el celular.
 - **Terminada cuando:** Entrada, salida, corrección y toma de inventario probadas en local.
 
 ### Fase 8: Equipos y sectores
@@ -202,10 +202,11 @@ Las fases 6 a 10 arman sus pantallas con estas piezas, de `src/componentes`. Se 
 
 | Parte | Pieza | Archivo |
 |---|---|---|
-| Título, aclaración y botones | `CabeceraPagina`; el botón principal, al final | `Pagina` |
+| Título, aclaración y botones | `CabeceraPagina`; el botón principal, al final. En una ficha, `volver` lleva al listado e `insignia` muestra el estado | `Pagina` |
 | Números de arriba | `Resumen` | `Pagina` |
 | Buscador y filtros | `BarraFiltros` con `CampoBuscar`; en el celular los filtros quedan detrás de un botón que dice cuántos hay puestos | `Pagina` |
 | Listado | `TablaTarjetas`, `Fila`, `CeldaTitulo`, `Celda` y `CeldaAcciones` | `TablaTarjetas` |
+| Acciones de una fila | `AccionesFila` dentro de `CeldaAcciones`. Con tres o más, `menuEnTarjeta` y `menu`: en el celular quedan en un «⋯» | `AccionesFila` |
 | Páginas | `Paginacion`; con una sola no aparece | `Pagina` |
 | Interior de una ventana | `Modal` > `CuerpoVentana` (con `onEnviar` es un formulario) > campos > `AccionesVentana` | `Campos` |
 | Campo | `Campo`: ata etiqueta, ayuda y error al control | `Campos` |
@@ -399,15 +400,15 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | 4 | Terminada, sin publicar | — | Antes de publicarla: entrar desde un celular y cerrar la sesión desde el menú. Ver abajo |
 | 5 | Terminada, sin publicar | — | Patrón aprobado (sección 5). Ver abajo |
 | 6 | Terminada, sin publicar | — | Antes de publicarla: probar la pistola QR en una orden nueva, con dos materiales seguidos. Ver abajo |
-| 7 | Pendiente | — | |
+| 7 | Terminada, sin publicar | — | Antes de publicarla: probar la pistola QR en una toma de inventario. Ver abajo |
 | 8 | Pendiente | — | |
 | 9 | Pendiente | — | |
 | 10 | Pendiente | — | |
 | 11 | Pendiente | — | |
 
-**Componentes migrados:** Layout, MenuPrincipal, PanelLogo, PantallaConError, PantallaLogin, VersionSistema, AccionesFila, BadgeMovimiento, CampoNumero, los cinco buscadores (material, equipo, equipo de informática, equipo para trabajo y proveedor), Estados, MenuDesplegable, Modal, SelectConAlta, SelectorArchivo, SelectorCatalogo, SelectorDias, VisorFoto, los doce de la fase 5 y los doce de la fase 6.
+**Componentes migrados:** Layout, MenuPrincipal, PanelLogo, PantallaConError, PantallaLogin, VersionSistema, AccionesFila, BadgeMovimiento, CampoNumero, los cinco buscadores (material, equipo, equipo de informática, equipo para trabajo y proveedor), Estados, MenuDesplegable, Modal, SelectConAlta, SelectorArchivo, SelectorCatalogo, SelectorDias, VisorFoto, los doce de la fase 5, los doce de la fase 6 y los dieciséis de la fase 7.
 
-**Piezas listas en `src/componentes/ui`:** Alert, Alert Dialog, Badge, Button, Card, Checkbox, Collapsible, Combobox, Dialog, Dropdown Menu, Field, Input, Input Group, Label, Native Select, Radio Group, Separator, Sheet, Sidebar, Table, Tabs, Textarea, Toggle y Toggle Group.
+**Piezas listas en `src/componentes/ui`:** Alert, Alert Dialog, Badge, Button, Card, Checkbox, Collapsible, Combobox, Dialog, Dropdown Menu, Field, Input, Input Group, Label, Native Select, Progress, Radio Group, Separator, Sheet, Sidebar, Table, Tabs, Textarea, Toggle y Toggle Group.
 
 ### Fase 1, React 19 (30/12/2026)
 
@@ -494,3 +495,22 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 - **Peso del CSS:** de 170,4 a 183,6 kB (de 29,7 a 30,6 kB comprimido). Se quitaron unas 350 líneas viejas.
 
 **No se probó:** el envío real de un correo, que no cambió, ni una pistola QR física.
+
+### Fase 7, pañol (31/12/2026)
+
+- **Alcance:** Materiales y su ficha, categorías, unidades, estanterías, etiquetas QR, movimientos y tomas de inventario. Los permisos, los pedidos a la API y los datos que se envían son los mismos.
+- **Lista de materiales:** en la computadora siguen los cuatro íconos; en el celular, un «⋯» arriba a la derecha de cada tarjeta, con los nombres escritos.
+- **Registrar un movimiento:** el tipo se elige con tres botones, que también se recorren con las flechas del teclado.
+- **Archivos partidos, sin cambiar su lógica:** la toma de inventario (de 775 a 346 líneas, partes en `componentes/tomaInventario`) y los movimientos (partes en `componentes/movimientos`).
+- **Circuito completo en la base local**, en la versión anterior y en la nueva, en computadora y en celular: alta de categoría, unidad, estantería y materiales; filtros, exportar y etiquetas; entrada, salida, ajuste y corrección; toma con escaneo simulado, reubicación, confirmación y anulación. Lo que se envía es idéntico.
+- **Tests:** 782 pasan, en 86 archivos (3 nuevos). TypeScript sin errores; ESLint con los mismos 8 avisos.
+- **Pantallas:** 59 comparaciones contra la fase 6. Solo cambian las del pañol; la diferencia de Informes es la animación del gráfico.
+- **Celular (360 px):** nada se sale de la pantalla y todo lo que se toca mide 44 px o más.
+- **Peso del CSS:** 183,6 kB, igual que en la fase 6 (30,2 kB comprimido). Se quitaron unas 510 líneas viejas.
+
+**No se probó:** una pistola QR física ni la cámara de un celular real.
+
+**Problemas que ya estaban y siguen igual** (son de lógica, no de aspecto):
+
+1. Al corregir un movimiento, su fecha pierde los segundos. Si hubo otro en el mismo minuto, puede quedar antes que él y cambiar el stock recalculado.
+2. Al entrar a «Registrar movimiento» desde la ficha de un material no se ve el stock actual, ni el aviso de que la salida lo supera.
