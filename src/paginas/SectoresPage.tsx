@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSectores } from '@/api/sectores';
 import { Cargando, EstadoVacio, MensajeError } from '@/componentes/Estados';
+import { CabeceraPagina, CampoBuscar } from '@/componentes/Pagina';
 import { formatearFechaSola, formatearNumero } from '@/lib/formato';
 
 /**
@@ -23,27 +24,18 @@ export function SectoresPage() {
   );
 
   return (
-    <div className="pagina">
-      <div className="cabecera-pagina">
-        <div>
-          <h1>Sectores</h1>
-          <p className="texto-suave">
-            Los trabajos de cada sector de la planta: los hechos sobre el sector y los de sus
-            máquinas.
-          </p>
-        </div>
-      </div>
+    <>
+      <CabeceraPagina
+        titulo="Sectores"
+        detalle="Los trabajos de cada sector de la planta: los hechos sobre el sector y los de sus máquinas."
+      />
 
-      <div className="buscador">
-        <input
-          type="search"
-          inputMode="search"
-          placeholder="Buscar un sector…"
-          aria-label="Buscar un sector"
-          value={buscar}
-          onChange={(e) => setBuscar(e.target.value)}
-        />
-      </div>
+      <CampoBuscar
+        className="mb-4"
+        valor={buscar}
+        onCambio={setBuscar}
+        placeholder="Buscar un sector"
+      />
 
       {isLoading && <Cargando />}
       {error && <MensajeError error={error} />}
@@ -53,19 +45,24 @@ export function SectoresPage() {
         </EstadoVacio>
       )}
 
-      <div className="grilla-sectores">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3.5">
         {sectores.map((s) => {
           const horas = s.horasParadaDelSector + s.horasParadaDeSusMaquinas;
           return (
-            <Link key={s.id} to={`/sectores/${s.id}`} className="panel tarjeta-sector">
-              <span className="tarjeta-sector-titulo">
-                <MapPin className="icono" aria-hidden />
-                <strong>{s.nombre}</strong>
+            <Link
+              key={s.id}
+              data-slot="sector"
+              to={`/sectores/${s.id}`}
+              className="flex flex-col gap-1.5 rounded-xl bg-card px-4.5 py-4 text-sm shadow-xs ring-1 ring-foreground/10 transition-shadow outline-none hover:shadow-md hover:ring-primary/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <span className="flex items-center gap-2 text-base">
+                <MapPin className="size-4.5 flex-none text-primary" aria-hidden />
+                <strong className="min-w-0 font-semibold wrap-anywhere">{s.nombre}</strong>
               </span>
-              <span className="texto-suave texto-chico">
+              <span className="text-xs text-muted-foreground">
                 {s.maquinas === 1 ? '1 máquina' : `${s.maquinas} máquinas`}
               </span>
-              <span className="tarjeta-sector-numeros">
+              <span className="flex flex-wrap gap-x-3.5 gap-y-1">
                 <span>
                   <b>{s.trabajosDelSector}</b> del sector
                 </span>
@@ -78,7 +75,7 @@ export function SectoresPage() {
                   </span>
                 )}
               </span>
-              <span className="texto-suave texto-chico">
+              <span className="text-xs text-muted-foreground">
                 {s.ultimoTrabajo
                   ? `Último: ${s.ultimoTrabajo.titulo} · ${formatearFechaSola(s.ultimoTrabajo.fecha)}`
                   : 'Sin trabajos registrados'}
@@ -87,6 +84,6 @@ export function SectoresPage() {
           );
         })}
       </div>
-    </div>
+    </>
   );
 }

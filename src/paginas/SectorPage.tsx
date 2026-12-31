@@ -1,14 +1,22 @@
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useOrdenesTrabajo } from '@/api/ordenesTrabajo';
 import { useSector } from '@/api/sectores';
+import { Nota } from '@/componentes/Campos';
+import { Lista, Renglon } from '@/componentes/Datos';
+import { EstadoDelEquipo } from '@/componentes/equipos/Insignias';
 import { Cargando, MensajeError } from '@/componentes/Estados';
+import { CabeceraPagina } from '@/componentes/Pagina';
+import { Pestanas } from '@/componentes/Pestanas';
 import { RegistrarTrabajoEquipo } from '@/componentes/RegistrarTrabajoEquipo';
 import { ModalDetalleOrden } from '@/componentes/ordenesTrabajo/ModalDetalleOrden';
+import { Badge } from '@/componentes/ui/badge';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent } from '@/componentes/ui/card';
 import { formatearFechaSola, formatearNumero } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
-import { ETIQUETA_ESTADO_EQUIPO, type EstadoEquipo } from '@/tipos/equipo';
+import type { EstadoEquipo } from '@/tipos/equipo';
 import {
   ETIQUETA_ESTADO_TRABAJO,
   ETIQUETA_TIPO_TRABAJO,
@@ -38,87 +46,77 @@ export function SectorPage() {
   if (error) return <MensajeError error={error} />;
   if (!sector) return null;
 
-  const pestanas: { id: Pestana; titulo: string; n: number }[] = [
-    { id: 'sector', titulo: 'Trabajos del sector', n: sector.delSector.trabajos },
-    {
-      id: 'maquinas-trabajos',
-      titulo: 'Trabajos en sus máquinas',
-      n: sector.deSusMaquinas.trabajos,
-    },
-    { id: 'maquinas', titulo: 'Máquinas', n: sector.maquinas.length },
-  ];
+  const { delSector, deSusMaquinas, maquinas } = sector;
 
   return (
-    <div className="pagina">
-      <Link to="/sectores" className="texto-suave volver">
-        <ArrowLeft className="icono" aria-hidden />
-        Sectores
-      </Link>
-
-      <div className="cabecera-pagina">
-        <div>
-          <h1>{sector.nombre}</h1>
-          <p className="texto-suave">
-            {sector.maquinas.length === 1
-              ? '1 máquina en el sector'
-              : `${sector.maquinas.length} máquinas en el sector`}
-          </p>
-        </div>
+    <>
+      <CabeceraPagina
+        titulo={sector.nombre}
+        volver={{ a: '/sectores', texto: 'Sectores' }}
+        detalle={
+          maquinas.length === 1 ? '1 máquina en el sector' : `${maquinas.length} máquinas en el sector`
+        }
+      >
         {puede(P.TRABAJOS_EDITAR) && (
-          <div className="fila-acciones">
-            <button className="btn btn-primario" onClick={() => setRegistrando(true)}>
-              <Plus className="icono" aria-hidden />
-              Registrar trabajo
-            </button>
-          </div>
+          <Button onClick={() => setRegistrando(true)}>
+            <Plus aria-hidden />
+            Registrar trabajo
+          </Button>
         )}
+      </CabeceraPagina>
+
+      <div className="mb-5 grid grid-cols-2 gap-3.5 max-sm:grid-cols-1 max-sm:gap-2">
+        <Totales titulo="Del sector" totales={delSector} />
+        <Totales titulo="De sus máquinas" totales={deSusMaquinas} />
       </div>
 
-      <div className="totales-sector">
-        <Totales titulo="Del sector" totales={sector.delSector} />
-        <Totales titulo="De sus máquinas" totales={sector.deSusMaquinas} />
-      </div>
-
-      <div className="pestanas-equipo" role="tablist" aria-label="Qué mostrar">
-        {pestanas.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            role="tab"
-            aria-selected={pestana === p.id}
-            className={pestana === p.id ? 'pestana-equipo activa' : 'pestana-equipo'}
-            onClick={() => setPestana(p.id)}
-          >
-            {p.titulo}
-            {p.n > 0 && <span className="contador-pestana">{p.n}</span>}
-          </button>
-        ))}
-      </div>
-
-      {pestana === 'sector' && (
-        <ListaDeTrabajos ubicacionId={sector.id} deSusMaquinas={false} onAbrir={setAbierta} />
-      )}
-      {pestana === 'maquinas-trabajos' && (
-        <ListaDeTrabajos ubicacionId={sector.id} deSusMaquinas onAbrir={setAbierta} />
-      )}
-      {pestana === 'maquinas' &&
-        (sector.maquinas.length === 0 ? (
-          <p className="texto-suave">No hay máquinas cargadas en este sector.</p>
-        ) : (
-          <ul className="panel panel-lista lista-maquinas-sector">
-            {sector.maquinas.map((m) => (
-              <li key={m.id}>
-                <Link to={`/equipos/${m.id}`}>
-                  <strong>{m.nombre}</strong>
-                </Link>
-                <span className="texto-suave texto-chico">
-                  {m.codigo ? `${m.codigo} · ` : ''}
-                  {ETIQUETA_ESTADO_EQUIPO[m.estado as EstadoEquipo] ?? m.estado}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ))}
+      <Pestanas<Pestana>
+        etiqueta="Qué mostrar"
+        pestanas={[
+          { id: 'sector', titulo: 'Trabajos del sector', cuenta: delSector.trabajos },
+          {
+            id: 'maquinas-trabajos',
+            titulo: 'Trabajos en sus máquinas',
+            cuenta: deSusMaquinas.trabajos,
+          },
+          { id: 'maquinas', titulo: 'Máquinas', cuenta: maquinas.length },
+        ]}
+        elegida={pestana}
+        onCambio={setPestana}
+      >
+        {pestana === 'sector' && (
+          <ListaDeTrabajos ubicacionId={sector.id} deSusMaquinas={false} onAbrir={setAbierta} />
+        )}
+        {pestana === 'maquinas-trabajos' && (
+          <ListaDeTrabajos ubicacionId={sector.id} deSusMaquinas onAbrir={setAbierta} />
+        )}
+        {pestana === 'maquinas' &&
+          (maquinas.length === 0 ? (
+            <Nota>No hay máquinas cargadas en este sector.</Nota>
+          ) : (
+            <Card className="[--card-spacing:--spacing(4)] py-1.5">
+              <CardContent>
+                <Lista>
+                  {maquinas.map((m) => (
+                    <Renglon key={m.id} className="py-0">
+                      <Link
+                        data-slot="enlace"
+                        to={`/equipos/${m.id}`}
+                        className="min-w-0 flex-1 rounded-sm py-3 font-semibold wrap-anywhere underline-offset-4 outline-none hover:text-primary hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        {m.nombre}
+                      </Link>
+                      <span className="flex items-center gap-2 text-right text-xs text-muted-foreground max-sm:flex-col max-sm:items-end max-sm:gap-0.5">
+                        {m.codigo && <span>{m.codigo}</span>}
+                        <EstadoDelEquipo estado={m.estado as EstadoEquipo} />
+                      </span>
+                    </Renglon>
+                  ))}
+                </Lista>
+              </CardContent>
+            </Card>
+          ))}
+      </Pestanas>
 
       {registrando && (
         <RegistrarTrabajoEquipo
@@ -128,14 +126,14 @@ export function SectorPage() {
         />
       )}
       {abierta && <ModalDetalleOrden id={abierta} onCerrar={() => setAbierta(null)} />}
-    </div>
+    </>
   );
 }
 
 function Totales({ titulo, totales }: { titulo: string; totales: TotalesDeTrabajos }) {
   return (
-    <div className="panel totales-sector-bloque">
-      <span className="texto-suave texto-chico">{titulo}</span>
+    <Card className="gap-1 px-4 text-sm [--card-spacing:--spacing(3.5)]">
+      <span className="text-xs text-muted-foreground">{titulo}</span>
       <span>
         <b>{totales.trabajos}</b> {totales.trabajos === 1 ? 'trabajo' : 'trabajos'}
       </span>
@@ -147,7 +145,7 @@ function Totales({ titulo, totales }: { titulo: string; totales: TotalesDeTrabaj
           <b>${formatearNumero(totales.costoManoObra)}</b> en mano de obra
         </span>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -167,32 +165,37 @@ function ListaDeTrabajos({
   const ordenes = data?.datos ?? [];
   if (ordenes.length === 0) {
     return (
-      <p className="texto-suave">
+      <Nota>
         {deSusMaquinas
           ? 'Todavía no se registró ningún trabajo en las máquinas de este sector.'
           : 'Todavía no se registró ningún trabajo sobre este sector.'}
-      </p>
+      </Nota>
     );
   }
   return (
-    <ul className="lista-trabajos-sector">
+    <ul data-slot="trabajos" className="grid gap-2.5">
       {ordenes.map((o) => (
         <li key={o.id}>
-          <button type="button" className="panel trabajo-sector" onClick={() => onAbrir(o.id)}>
-            <span className="fila-acciones">
+          <button
+            type="button"
+            data-slot="trabajo"
+            className="flex w-full cursor-pointer flex-col gap-1 rounded-xl bg-card px-4 py-3.5 text-left text-sm wrap-anywhere shadow-xs ring-1 ring-foreground/10 outline-none hover:ring-primary/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+            onClick={() => onAbrir(o.id)}
+          >
+            <span className="flex flex-wrap items-baseline gap-x-2">
               <strong>{o.numero}</strong>
-              <span className="texto-suave texto-chico">
+              <span className="text-xs text-muted-foreground">
                 {formatearFechaSola(o.fecha)} · {ETIQUETA_TIPO_TRABAJO[o.tipo]} ·{' '}
                 {ETIQUETA_ESTADO_TRABAJO[o.estado]}
               </span>
             </span>
-            <span>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {deSusMaquinas && o.equipoNombre && (
-                <span className="etiqueta" style={{ marginRight: '0.4rem' }}>
+                <Badge variant="secondary" className="h-auto whitespace-normal">
                   {o.equipoNombre}
-                </span>
+                </Badge>
               )}
-              {o.titulo}
+              <span>{o.titulo}</span>
             </span>
             <DatosDelTrabajo orden={o} />
           </button>
@@ -214,5 +217,5 @@ function DatosDelTrabajo({ orden: o }: { orden: OrdenTrabajo }) {
       : null,
   ].filter(Boolean);
   if (partes.length === 0) return null;
-  return <span className="texto-suave texto-chico">{partes.join(' · ')}</span>;
+  return <span className="text-xs text-muted-foreground">{partes.join(' · ')}</span>;
 }
