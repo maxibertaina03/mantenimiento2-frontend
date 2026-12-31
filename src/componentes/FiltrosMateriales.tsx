@@ -3,6 +3,10 @@ import { useCategorias } from '@/api/categorias';
 import { useUnidadesMedida } from '@/api/unidadesMedida';
 import { useEstanterias } from '@/api/estanterias';
 import { CampoNumero } from './CampoNumero';
+import { Campo, Casilla } from './Campos';
+import { Button } from './ui/button';
+import { Card, CardContent } from './ui/card';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 import type { FiltrosMateriales as Filtros } from '@/api/materiales';
 
 /** Cuántos filtros están puestos: sirve para avisar que el listado está acotado. */
@@ -43,148 +47,168 @@ export function FiltrosMateriales({
   const puestos = contarFiltros(filtros);
 
   return (
-    <div className="panel filtros-materiales">
-      <div className="filtros-grilla">
-        <label>
-          Categoría
-          <select
-            value={filtros.categoriaId ?? ''}
-            onChange={(e) => cambiar({ categoriaId: e.target.value || undefined })}
-          >
-            <option value="">Todas</option>
-            {(categorias ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
+    <Card className="mb-4 [--card-spacing:--spacing(4)]">
+      <CardContent>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(11.5rem,1fr))] items-end gap-3 max-sm:grid-cols-2">
+          <Campo etiqueta="Categoría">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={filtros.categoriaId ?? ''}
+                onChange={(e) => cambiar({ categoriaId: e.target.value || undefined })}
+              >
+                <NativeSelectOption value="">Todas</NativeSelectOption>
+                {(categorias ?? []).map((c) => (
+                  <NativeSelectOption key={c.id} value={c.id}>
+                    {c.nombre}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+          </Campo>
 
-        <label>
-          Unidad
-          <select
-            value={filtros.sinUnidad ? 'SIN' : (filtros.unidadId ?? '')}
-            onChange={(e) => {
-              const v = e.target.value;
-              // Son excluyentes: pedir una unidad Y "sin unidad" a la vez
-              // devolvería siempre vacío sin explicar por qué.
-              cambiar(
-                v === 'SIN'
-                  ? { sinUnidad: true, unidadId: undefined }
-                  : { sinUnidad: false, unidadId: v || undefined },
-              );
-            }}
-          >
-            <option value="">Todas</option>
-            {(unidades ?? []).map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.nombre} ({u.simbolo})
-              </option>
-            ))}
-            <option value="SIN">— Sin unidad cargada —</option>
-          </select>
-        </label>
+          <Campo etiqueta="Unidad">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={filtros.sinUnidad ? 'SIN' : (filtros.unidadId ?? '')}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  // Son excluyentes: pedir una unidad Y "sin unidad" a la vez
+                  // devolvería siempre vacío sin explicar por qué.
+                  cambiar(
+                    v === 'SIN'
+                      ? { sinUnidad: true, unidadId: undefined }
+                      : { sinUnidad: false, unidadId: v || undefined },
+                  );
+                }}
+              >
+                <NativeSelectOption value="">Todas</NativeSelectOption>
+                {(unidades ?? []).map((u) => (
+                  <NativeSelectOption key={u.id} value={u.id}>
+                    {u.nombre} ({u.simbolo})
+                  </NativeSelectOption>
+                ))}
+                <NativeSelectOption value="SIN">— Sin unidad cargada —</NativeSelectOption>
+              </NativeSelect>
+            )}
+          </Campo>
 
-        <label>
-          Stock desde
-          <CampoNumero
-            min={0}
-            step="0.001"
-            placeholder="cualquiera"
-            valor={filtros.stockMin}
-            onCambio={(v) => cambiar({ stockMin: v })}
+          <Campo etiqueta="Stock desde">
+            {(p) => (
+              <CampoNumero
+                {...p}
+                min={0}
+                step="0.001"
+                placeholder="cualquiera"
+                valor={filtros.stockMin}
+                onCambio={(v) => cambiar({ stockMin: v })}
+              />
+            )}
+          </Campo>
+
+          <Campo etiqueta="Stock hasta">
+            {(p) => (
+              <CampoNumero
+                {...p}
+                min={0}
+                step="0.001"
+                placeholder="cualquiera"
+                valor={filtros.stockMax}
+                onCambio={(v) => cambiar({ stockMax: v })}
+              />
+            )}
+          </Campo>
+
+          <Campo etiqueta="Estantería">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={filtros.estanteriaId ?? ''}
+                onChange={(e) => cambiar({ estanteriaId: e.target.value || undefined })}
+              >
+                <NativeSelectOption value="">Todas</NativeSelectOption>
+                {(estanterias ?? []).map((e) => (
+                  <NativeSelectOption key={e.id} value={e.id}>
+                    {e.nombre}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+          </Campo>
+
+          <Campo etiqueta="Mostrar">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={filtros.mostrar ?? 'activos'}
+                onChange={(e) => cambiar({ mostrar: e.target.value as Filtros['mostrar'] })}
+              >
+                <NativeSelectOption value="activos">Solo los que están en uso</NativeSelectOption>
+                <NativeSelectOption value="inactivos">Solo los fuera de circulación</NativeSelectOption>
+                <NativeSelectOption value="todos">Todos</NativeSelectOption>
+              </NativeSelect>
+            )}
+          </Campo>
+
+          <Campo etiqueta="Ordenar por">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={filtros.ordenarPor ?? 'nombre'}
+                onChange={(e) => cambiar({ ordenarPor: e.target.value as Filtros['ordenarPor'] })}
+              >
+                <NativeSelectOption value="nombre">Nombre</NativeSelectOption>
+                <NativeSelectOption value="stock">Stock</NativeSelectOption>
+                <NativeSelectOption value="categoria">Categoría</NativeSelectOption>
+                <NativeSelectOption value="unidad">Unidad</NativeSelectOption>
+              </NativeSelect>
+            )}
+          </Campo>
+
+          <Campo etiqueta="Orden">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={filtros.direccion ?? 'asc'}
+                onChange={(e) => cambiar({ direccion: e.target.value as 'asc' | 'desc' })}
+              >
+                <NativeSelectOption value="asc">Ascendente (menor primero)</NativeSelectOption>
+                <NativeSelectOption value="desc">Descendente (mayor primero)</NativeSelectOption>
+              </NativeSelect>
+            )}
+          </Campo>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+          <Casilla
+            etiqueta="Solo los que están bajo su stock mínimo"
+            marcada={filtros.bajoStock ?? false}
+            onCambio={(bajoStock) => cambiar({ bajoStock })}
           />
-        </label>
-
-        <label>
-          Stock hasta
-          <CampoNumero
-            min={0}
-            step="0.001"
-            placeholder="cualquiera"
-            valor={filtros.stockMax}
-            onCambio={(v) => cambiar({ stockMax: v })}
+          <Casilla
+            etiqueta="Solo los que todavía no tienen ubicación"
+            marcada={filtros.sinUbicacion ?? false}
+            onCambio={(sinUbicacion) => cambiar({ sinUbicacion })}
           />
-        </label>
-
-        <label>
-          Estantería
-          <select
-            value={filtros.estanteriaId ?? ''}
-            onChange={(e) => cambiar({ estanteriaId: e.target.value || undefined })}
-          >
-            <option value="">Todas</option>
-            {(estanterias ?? []).map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          Mostrar
-          <select
-            value={filtros.mostrar ?? 'activos'}
-            onChange={(e) => cambiar({ mostrar: e.target.value as Filtros['mostrar'] })}
-          >
-            <option value="activos">Solo los que están en uso</option>
-            <option value="inactivos">Solo los fuera de circulación</option>
-            <option value="todos">Todos</option>
-          </select>
-        </label>
-
-        <label>
-          Ordenar por
-          <select
-            value={filtros.ordenarPor ?? 'nombre'}
-            onChange={(e) => cambiar({ ordenarPor: e.target.value as Filtros['ordenarPor'] })}
-          >
-            <option value="nombre">Nombre</option>
-            <option value="stock">Stock</option>
-            <option value="categoria">Categoría</option>
-            <option value="unidad">Unidad</option>
-          </select>
-        </label>
-
-        <label>
-          Orden
-          <select
-            value={filtros.direccion ?? 'asc'}
-            onChange={(e) => cambiar({ direccion: e.target.value as 'asc' | 'desc' })}
-          >
-            <option value="asc">Ascendente (menor primero)</option>
-            <option value="desc">Descendente (mayor primero)</option>
-          </select>
-        </label>
-      </div>
-
-      <div className="filtros-pie">
-        <label className="filtro-check">
-          <input
-            type="checkbox"
-            checked={filtros.bajoStock ?? false}
-            onChange={(e) => cambiar({ bajoStock: e.target.checked })}
-          />
-          Solo los que están bajo su stock mínimo
-        </label>
-
-        <label className="filtro-check">
-          <input
-            type="checkbox"
-            checked={filtros.sinUbicacion ?? false}
-            onChange={(e) => cambiar({ sinUbicacion: e.target.checked })}
-          />
-          Solo los que todavía no tienen ubicación
-        </label>
-
-        {puestos > 0 && (
-          <button className="btn btn-chico" onClick={() => onCambio({ buscar: filtros.buscar })}>
-            <X className="icono" aria-hidden />
-            Limpiar filtros ({puestos})
-          </button>
-        )}
-      </div>
-    </div>
+          {puestos > 0 && (
+            <Button
+              variant="outline"
+              className="max-sm:h-11 max-sm:w-full sm:ml-auto"
+              onClick={() => onCambio({ buscar: filtros.buscar })}
+            >
+              <X aria-hidden />
+              Limpiar filtros ({puestos})
+            </Button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

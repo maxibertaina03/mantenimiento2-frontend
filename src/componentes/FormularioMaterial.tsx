@@ -1,11 +1,16 @@
-import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useCategorias, useCrearCategoria } from '@/api/categorias';
 import { useActualizarMaterial, useCrearMaterial } from '@/api/materiales';
 import { useUnidadesMedida } from '@/api/unidadesMedida';
 import { useEstanterias } from '@/api/estanterias';
 import { CampoNumero } from './CampoNumero';
+import { AccionesVentana, Campo, CuerpoVentana, GrillaCampos, Nota } from './Campos';
 import { MensajeError } from './Estados';
+import { TituloSeccion } from './Pagina';
+import { SelectorCatalogo } from './SelectorCatalogo';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 import type { CrearMaterialInput, Material } from '@/tipos/material';
 
 /**
@@ -44,21 +49,6 @@ export function FormularioMaterial({
     fila: material?.fila ?? null,
     notas: material?.notas ?? undefined,
   });
-  // Alta rápida de categoría desde el mismo formulario.
-  const [modoNuevaCat, setModoNuevaCat] = useState(false);
-  const [nombreCat, setNombreCat] = useState('');
-
-  const crearNuevaCategoria = () => {
-    const nombre = nombreCat.trim();
-    if (!nombre) return;
-    crearCategoria.mutate(nombre, {
-      onSuccess: (cat) => {
-        setForm((f) => ({ ...f, categoriaId: cat.id })); // la dejamos seleccionada
-        setNombreCat('');
-        setModoNuevaCat(false);
-      },
-    });
-  };
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,173 +59,126 @@ export function FormularioMaterial({
   };
 
   return (
-    <form onSubmit={enviar}>
+    <CuerpoVentana onEnviar={enviar}>
       {errorGuardar && <MensajeError error={errorGuardar} />}
 
-      <div className="campo">
-        <label>Nombre</label>
-        <input
-          required
-          value={form.nombre}
-          onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-        />
-      </div>
-
-      <div className="grilla-2">
-        <div className="campo campo-ancho">
-          <label>Categoría</label>
-          {!modoNuevaCat ? (
-            <div className="campo-con-boton">
-              <select
-                required
-                value={form.categoriaId}
-                onChange={(e) => setForm({ ...form, categoriaId: e.target.value })}
-              >
-                <option value="" disabled>
-                  Elegí una categoría
-                </option>
-                {categorias?.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => setModoNuevaCat(true)}
-                title="Crear una categoría nueva"
-              >
-                <Plus className="icono" aria-hidden />
-                Nueva
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="campo-con-boton">
-                <input
-                  autoFocus
-                  placeholder="Nombre de la nueva categoría"
-                  value={nombreCat}
-                  onChange={(e) => setNombreCat(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      crearNuevaCategoria();
-                    }
-                  }}
-                  style={{ flex: 1 }}
-                />
-                <button
-                  type="button"
-                  className="btn btn-primario btn-sm"
-                  onClick={crearNuevaCategoria}
-                  disabled={crearCategoria.isPending}
-                >
-                  {crearCategoria.isPending ? '…' : 'Crear'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => {
-                    setModoNuevaCat(false);
-                    setNombreCat('');
-                  }}
-                >
-                  Cancelar
-                </button>
-              </div>
-              {crearCategoria.error && <MensajeError error={crearCategoria.error} />}
-            </>
-          )}
-        </div>
-        <div className="campo">
-          <label>Unidad *</label>
-          {/* Desplegable del catálogo, no texto libre: si cada uno escribiera la
-              suya, "lt", "Lt" y "litros" volverían a ser tres unidades y los
-              reportes por unidad no cerrarían. */}
-          <select
+      <Campo etiqueta="Nombre">
+        {(p) => (
+          <Input
+            {...p}
             required
-            value={form.unidadId}
-            onChange={(e) => setForm({ ...form, unidadId: e.target.value })}
-          >
-            <option value="">Elegí una unidad…</option>
-            {(unidades ?? []).map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.nombre} ({u.simbolo})
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="campo">
-        <label>Stock mínimo (umbral de alerta)</label>
-        <CampoNumero
-          min={0}
-          step="0.001"
-          valor={form.stockMinimo}
-          onCambio={(v) => setForm({ ...form, stockMinimo: v })}
-        />
-      </div>
-
-      <h3 className="subtitulo-form">Dónde está guardado</h3>
-      <p className="texto-suave texto-chico">
-        Opcional. Sirve para encontrarlo en el depósito sin dar vueltas.
-      </p>
-
-      <div className="grilla-2">
-        <div className="campo">
-          <label>Estantería</label>
-          <select
-            value={form.estanteriaId ?? ''}
-            onChange={(e) =>
-              // Sin estantería no hay fila: una fila sola no ubica nada, y el
-              // servidor lo rechaza igual.
-              setForm({
-                ...form,
-                estanteriaId: e.target.value || null,
-                fila: e.target.value ? form.fila : null,
-              })
-            }
-          >
-            <option value="">Sin ubicar</option>
-            {(estanterias ?? [])
-              .filter((es) => es.activo || es.id === form.estanteriaId)
-              .map((es) => (
-                <option key={es.id} value={es.id}>
-                  {es.nombre}
-                </option>
-              ))}
-          </select>
-        </div>
-        <div className="campo">
-          <label>Fila</label>
-          <CampoNumero
-            min={1}
-            step="1"
-            valor={form.fila ?? undefined}
-            disabled={!form.estanteriaId}
-            onCambio={(v) => setForm({ ...form, fila: v ?? null })}
+            value={form.nombre}
+            onChange={(e) => setForm({ ...form, nombre: e.target.value })}
           />
-          {!form.estanteriaId && (
-            <span className="texto-suave texto-chico">Elegí primero la estantería.</span>
+        )}
+      </Campo>
+
+      <SelectorCatalogo
+        id="categoria-material"
+        etiqueta="Categoría"
+        placeholder="Elegí una categoría"
+        placeholderNuevo="Nombre de la nueva categoría"
+        requerido
+        valor={form.categoriaId}
+        opciones={categorias ?? []}
+        onCambiar={(categoriaId) => setForm((f) => ({ ...f, categoriaId }))}
+        creando={crearCategoria.isPending}
+        onCrear={async (nombre) => (await crearCategoria.mutateAsync(nombre)).id}
+      />
+
+      <GrillaCampos>
+        {/* Desplegable del catálogo, no texto libre: si cada uno escribiera la
+            suya, "lt", "Lt" y "litros" volverían a ser tres unidades y los
+            reportes por unidad no cerrarían. */}
+        <Campo etiqueta="Unidad *">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              required
+              value={form.unidadId}
+              onChange={(e) => setForm({ ...form, unidadId: e.target.value })}
+            >
+              <NativeSelectOption value="">Elegí una unidad…</NativeSelectOption>
+              {(unidades ?? []).map((u) => (
+                <NativeSelectOption key={u.id} value={u.id}>
+                  {u.nombre} ({u.simbolo})
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
           )}
-        </div>
-      </div>
+        </Campo>
+        <Campo etiqueta="Stock mínimo" ayuda="Umbral de alerta.">
+          {(p) => (
+            <CampoNumero
+              {...p}
+              min={0}
+              step="0.001"
+              valor={form.stockMinimo}
+              onCambio={(v) => setForm({ ...form, stockMinimo: v })}
+            />
+          )}
+        </Campo>
+      </GrillaCampos>
 
-      <p className="texto-suave" style={{ fontSize: '0.8rem' }}>
-        El stock inicial es 0. Se carga registrando movimientos.
-      </p>
+      <TituloSeccion>Dónde está guardado</TituloSeccion>
+      <Nota>Opcional. Sirve para encontrarlo en el depósito sin dar vueltas.</Nota>
 
-      <div className="acciones">
-        <button type="button" className="btn" onClick={onListo}>
+      <GrillaCampos>
+        <Campo etiqueta="Estantería">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={form.estanteriaId ?? ''}
+              onChange={(e) =>
+                // Sin estantería no hay fila: una fila sola no ubica nada, y el
+                // servidor lo rechaza igual.
+                setForm({
+                  ...form,
+                  estanteriaId: e.target.value || null,
+                  fila: e.target.value ? form.fila : null,
+                })
+              }
+            >
+              <NativeSelectOption value="">Sin ubicar</NativeSelectOption>
+              {(estanterias ?? [])
+                .filter((es) => es.activo || es.id === form.estanteriaId)
+                .map((es) => (
+                  <NativeSelectOption key={es.id} value={es.id}>
+                    {es.nombre}
+                  </NativeSelectOption>
+                ))}
+            </NativeSelect>
+          )}
+        </Campo>
+        <Campo
+          etiqueta="Fila"
+          ayuda={!form.estanteriaId && 'Elegí primero la estantería.'}
+        >
+          {(p) => (
+            <CampoNumero
+              {...p}
+              min={1}
+              step="1"
+              valor={form.fila ?? undefined}
+              disabled={!form.estanteriaId}
+              onCambio={(v) => setForm({ ...form, fila: v ?? null })}
+            />
+          )}
+        </Campo>
+      </GrillaCampos>
+
+      <Nota>El stock inicial es 0. Se carga registrando movimientos.</Nota>
+
+      <AccionesVentana>
+        <Button variant="outline" onClick={onListo}>
           Cancelar
-        </button>
-        <button type="submit" className="btn btn-primario" disabled={guardando}>
+        </Button>
+        <Button type="submit" disabled={guardando}>
           {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear material'}
-        </button>
-      </div>
-    </form>
+        </Button>
+      </AccionesVentana>
+    </CuerpoVentana>
   );
 }

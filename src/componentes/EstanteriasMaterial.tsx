@@ -8,8 +8,12 @@ import {
   type Estanteria,
 } from '@/api/estanterias';
 import { confirmar } from '@/lib/confirmar';
+import { AccionesVentana, CuerpoVentana, Nota } from './Campos';
+import { Lista, Renglon } from './Datos';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 /**
  * Las estanterías del depósito.
@@ -55,14 +59,16 @@ export function EstanteriasMaterial({
 
   return (
     <Modal titulo="Estanterías del depósito" abierto={abierto} tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <p className="texto-suave texto-chico">
+      <CuerpoVentana>
+        <Nota>
           Cargá acá las estanterías una sola vez. Después, en cada material elegís la estantería y
           escribís el número de fila.
-        </p>
+        </Nota>
 
-        <div className="alta-rapida">
-          <input
+        <div className="flex flex-wrap gap-2">
+          <Input
+            className="w-auto min-w-0 flex-[1_1_12rem]"
+            aria-label="Nueva estantería"
             value={nombre}
             placeholder="Nueva estantería. Por ejemplo: Estantería A"
             onChange={(e) => setNombre(e.target.value)}
@@ -73,14 +79,14 @@ export function EstanteriasMaterial({
               }
             }}
           />
-          <button
-            className="btn btn-primario"
+          <Button
+            className="max-sm:h-11"
             onClick={agregar}
             disabled={!nombre.trim() || crear.isPending}
           >
-            <Plus className="icono" aria-hidden />
+            <Plus aria-hidden />
             {crear.isPending ? 'Agregando…' : 'Agregar'}
-          </button>
+          </Button>
         </div>
 
         {crear.error && <MensajeError error={crear.error} />}
@@ -94,43 +100,52 @@ export function EstanteriasMaterial({
         )}
 
         {estanterias.length > 0 && (
-          <ul className="lista-catalogo">
+          <Lista>
             {estanterias.map((e) => (
-              <li key={e.id} className={e.activo ? undefined : 'inactivo'}>
-                <span>
+              <Renglon key={e.id} className="flex-wrap gap-y-1.5">
+                <span className={e.activo ? 'font-medium' : 'text-muted-foreground'}>
                   {e.nombre}
-                  {!e.activo && <span className="texto-suave texto-chico"> · desactivada</span>}
+                  {!e.activo && <span className="font-normal"> · desactivada</span>}
                 </span>
-                <span className="acciones-catalogo">
-                  <span className="texto-suave texto-chico">
+                <span className="ml-auto flex items-center gap-2">
+                  <span className="mr-1 text-muted-foreground">
                     {e.materiales === 0 ? 'vacía' : `${e.materiales} material(es)`}
                   </span>
-                  <button
-                    className="btn btn-chico"
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="max-sm:h-11"
+                    aria-label={`${e.activo ? 'Desactivar' : 'Activar'} ${e.nombre}`}
                     onClick={() => actualizar.mutate({ id: e.id, activo: !e.activo })}
                   >
                     {e.activo ? 'Desactivar' : 'Activar'}
-                  </button>
+                  </Button>
                   {/* Solo se borra lo que está vacío: si tiene materiales, lo
                       correcto es desactivarla, que la saca del desplegable sin
                       dejar sin ubicación a los que ya están ahí. */}
                   {e.materiales === 0 && (
-                    <button className="btn btn-chico" onClick={() => borrar(e)}>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="max-sm:h-11"
+                      aria-label={`Eliminar ${e.nombre}`}
+                      onClick={() => borrar(e)}
+                    >
                       Eliminar
-                    </button>
+                    </Button>
                   )}
                 </span>
-              </li>
+              </Renglon>
             ))}
-          </ul>
+          </Lista>
         )}
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cerrar
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

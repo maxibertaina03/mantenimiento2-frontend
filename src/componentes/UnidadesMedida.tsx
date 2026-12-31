@@ -8,9 +8,15 @@ import {
 } from '@/api/unidadesMedida';
 import { useAsignarUnidadMasiva, useMaterialesSinUnidad } from '@/api/materiales';
 import { AccionesFila } from './AccionesFila';
+import { Acciones, AccionesVentana, Campo, CuerpoVentana, Nota } from './Campos';
 import { CampoNumero } from './CampoNumero';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { Celda, CeldaAcciones, CeldaTitulo, Fila, TablaTarjetas } from './TablaTarjetas';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 import type { UnidadMedida } from '@/tipos/unidadMedida';
 import { confirmar } from '@/lib/confirmar';
 
@@ -39,10 +45,10 @@ export function UnidadesMedida({ abierto, onCerrar }: { abierto: boolean; onCerr
 
   return (
     <Modal titulo="Unidades de medida" abierto={abierto} tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <p className="texto-suave">
+      <CuerpoVentana>
+        <Nota>
           El símbolo es lo que se muestra al lado de cada cantidad (450 <strong>kg</strong>).
-        </p>
+        </Nota>
 
         <CargaMasiva unidades={unidades ?? []} />
 
@@ -54,69 +60,57 @@ export function UnidadesMedida({ abierto, onCerrar }: { abierto: boolean; onCerr
         {unidades && unidades.length === 0 && <EstadoVacio>Todavía no hay unidades.</EstadoVacio>}
 
         {unidades && unidades.length > 0 && (
-          <div className="tabla-scroll tabla-cards-contenedor">
-            <table className="tabla tabla-cards">
-              <thead>
-                <tr>
-                  <th>Unidad</th>
-                  <th>Símbolo</th>
-                  <th>Materiales</th>
-                  <th>Estado</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {unidades.map((u) => (
-                  <tr key={u.id} className={u.activo ? undefined : 'fila-inactiva'}>
-                    <td data-etiqueta="Unidad">
-                      <strong>{u.nombre}</strong>
-                    </td>
-                    <td data-etiqueta="Símbolo">
-                      <code>{u.simbolo}</code>
-                    </td>
-                    <td data-etiqueta="Materiales" className="texto-suave">
-                      {u.materiales}
-                    </td>
-                    <td data-etiqueta="Estado">
-                      {/* Desactivar es la alternativa a borrar cuando la unidad
-                          ya está en uso: deja de ofrecerse, sin tocar los
-                          materiales que la tienen. */}
-                      <button
-                        className="btn btn-chico"
-                        onClick={() => actualizar.mutate({ id: u.id, activo: !u.activo })}
-                      >
-                        {u.activo ? 'Activa' : 'Inactiva'}
-                      </button>
-                    </td>
-                    <td className="celda-acciones">
-                      <AccionesFila
-                        descripcion={`la unidad ${u.nombre}`}
-                        onEditar={() => setEditando(u)}
-                        onEliminar={() => borrar(u)}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TablaTarjetas angosta columnas={['Unidad', 'Símbolo', 'Materiales', 'Estado', '']}>
+            {unidades.map((u) => (
+              <Fila key={u.id} className={u.activo ? undefined : 'opacity-60'}>
+                <CeldaTitulo>{u.nombre}</CeldaTitulo>
+                <Celda etiqueta="Símbolo">
+                  <code>{u.simbolo}</code>
+                </Celda>
+                <Celda etiqueta="Materiales" className="text-muted-foreground">
+                  {u.materiales}
+                </Celda>
+                <Celda etiqueta="Estado" className="tarjeta:items-center">
+                  {/* Desactivar es la alternativa a borrar cuando la unidad
+                      ya está en uso: deja de ofrecerse, sin tocar los
+                      materiales que la tienen. */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-card tarjeta:h-11"
+                    onClick={() => actualizar.mutate({ id: u.id, activo: !u.activo })}
+                  >
+                    {u.activo ? 'Activa' : 'Inactiva'}
+                  </Button>
+                </Celda>
+                <CeldaAcciones menu>
+                  <AccionesFila
+                    menuEnTarjeta
+                    descripcion={`la unidad ${u.nombre}`}
+                    onEditar={() => setEditando(u)}
+                    onEliminar={() => borrar(u)}
+                  />
+                </CeldaAcciones>
+              </Fila>
+            ))}
+          </TablaTarjetas>
         )}
 
-        <p className="texto-suave texto-chico">
+        <Nota>
           Una unidad que ya usan materiales no se puede eliminar: desactivala y deja de ofrecerse
           al cargar, sin cambiarle la unidad a los materiales que ya la tienen.
-        </p>
+        </Nota>
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cerrar
-          </button>
-          <button className="btn btn-primario" onClick={() => setCreando(true)}>
-            <Plus className="icono" aria-hidden />
+          </Button>
+          <Button onClick={() => setCreando(true)}>
+            <Plus aria-hidden />
             Nueva unidad
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
 
       {(creando || editando) && (
         <FormularioUnidad
@@ -155,45 +149,50 @@ function FormularioUnidad({ unidad, alCerrar }: { unidad?: UnidadMedida; alCerra
 
   return (
     <Modal titulo={esEdicion ? `Editar ${unidad.nombre}` : 'Nueva unidad'} abierto onCerrar={alCerrar}>
-      <form onSubmit={enviar} className="formulario-modal">
-        <label>
-          Nombre *
-          <input
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            required
-            placeholder="Kilogramo"
-            autoFocus
-          />
-        </label>
+      <CuerpoVentana onEnviar={enviar}>
+        <Campo etiqueta="Nombre *">
+          {(p) => (
+            <Input
+              {...p}
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              required
+              placeholder="Kilogramo"
+              autoFocus
+            />
+          )}
+        </Campo>
 
-        <label>
-          Símbolo *
-          <input
-            value={simbolo}
-            onChange={(e) => setSimbolo(e.target.value)}
-            required
-            maxLength={10}
-            placeholder="kg"
-          />
-        </label>
+        <Campo etiqueta="Símbolo *">
+          {(p) => (
+            <Input
+              {...p}
+              value={simbolo}
+              onChange={(e) => setSimbolo(e.target.value)}
+              required
+              maxLength={10}
+              placeholder="kg"
+            />
+          )}
+        </Campo>
 
-        <label>
-          Orden en el listado
-          <CampoNumero valor={orden} onCambio={setOrden} min={0} placeholder="0" />
-        </label>
+        <Campo etiqueta="Orden en el listado">
+          {(p) => (
+            <CampoNumero {...p} valor={orden} onCambio={setOrden} min={0} placeholder="0" />
+          )}
+        </Campo>
 
         {error && <MensajeError error={error} />}
 
-        <div className="acciones">
-          <button type="button" className="btn" onClick={alCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={alCerrar}>
             Cancelar
-          </button>
-          <button type="submit" className="btn btn-primario" disabled={guardando}>
+          </Button>
+          <Button type="submit" disabled={guardando}>
             {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear unidad'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }
@@ -233,48 +232,55 @@ function CargaMasiva({ unidades }: { unidades: UnidadMedida[] }) {
   };
 
   return (
-    <div className="alerta alerta-aviso">
-      {hecho !== null ? (
-        <>
-          <p>
-            Listo: {hecho} material(es) quedaron con la unidad asignada. Ajustá desde cada
-            material los que necesiten otra. Este aviso no vuelve a aparecer.
-          </p>
-          <div className="acciones">
-            <button className="btn" onClick={() => setOculto(true)}>
-              Entendido
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p>
-            Hay <strong>{sinUnidad} material(es) sin unidad</strong> (vienen así de la importación
-            de los listados viejos). Podés asignarles una por defecto y corregir después los que
-            necesiten otra.
-          </p>
-          <div className="acciones-envio">
-            <select value={unidadId} onChange={(e) => setUnidadId(e.target.value)}>
-              <option value="">Elegí la unidad por defecto…</option>
-              {unidades
-                .filter((u) => u.activo)
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.nombre} ({u.simbolo})
-                  </option>
-                ))}
-            </select>
-            <button
-              className="btn btn-primario"
-              onClick={aplicar}
-              disabled={!unidadId || asignar.isPending}
-            >
-              {asignar.isPending ? 'Asignando…' : `Asignar a los ${sinUnidad} sin unidad`}
-            </button>
-          </div>
-          {asignar.error && <MensajeError error={asignar.error} />}
-        </>
-      )}
-    </div>
+    <Alert variant="aviso" role="note">
+      <AlertDescription className="flex flex-col gap-3">
+        {hecho !== null ? (
+          <>
+            <div role="status">
+              Listo: {hecho} material(es) quedaron con la unidad asignada. Ajustá desde cada
+              material los que necesiten otra. Este aviso no vuelve a aparecer.
+            </div>
+            <Acciones>
+              <Button variant="outline" className="bg-card" onClick={() => setOculto(true)}>
+                Entendido
+              </Button>
+            </Acciones>
+          </>
+        ) : (
+          <>
+            <div>
+              Hay <strong>{sinUnidad} material(es) sin unidad</strong> (vienen así de la
+              importación de los listados viejos). Podés asignarles una por defecto y corregir
+              después los que necesiten otra.
+            </div>
+            <div className="flex flex-wrap gap-2 text-foreground">
+              <NativeSelect
+                className="min-w-0 flex-[1_1_14rem]"
+                aria-label="Unidad por defecto"
+                value={unidadId}
+                onChange={(e) => setUnidadId(e.target.value)}
+              >
+                <NativeSelectOption value="">Elegí la unidad por defecto…</NativeSelectOption>
+                {unidades
+                  .filter((u) => u.activo)
+                  .map((u) => (
+                    <NativeSelectOption key={u.id} value={u.id}>
+                      {u.nombre} ({u.simbolo})
+                    </NativeSelectOption>
+                  ))}
+              </NativeSelect>
+              <Button
+                className="max-sm:h-11 max-sm:flex-1"
+                onClick={aplicar}
+                disabled={!unidadId || asignar.isPending}
+              >
+                {asignar.isPending ? 'Asignando…' : `Asignar a los ${sinUnidad} sin unidad`}
+              </Button>
+            </div>
+            {asignar.error && <MensajeError error={asignar.error} />}
+          </>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }

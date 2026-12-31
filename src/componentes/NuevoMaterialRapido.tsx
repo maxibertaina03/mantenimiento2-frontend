@@ -1,12 +1,17 @@
-import { TriangleAlert } from 'lucide-react';
+import { Plus, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useCategorias, useCrearCategoria } from '@/api/categorias';
 import { useCrearMaterial } from '@/api/materiales';
 import { useUnidadesMedida } from '@/api/unidadesMedida';
 import { apiRequest } from '@/lib/apiClient';
 import type { RespuestaPaginada } from '@/tipos/comunes';
+import { AccionesVentana, Campo, CuerpoVentana, Nota } from './Campos';
 import { MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 import type { Material } from '@/tipos/material';
 
 /**
@@ -114,44 +119,51 @@ export function NuevoMaterialRapido({
 
   return (
     <Modal titulo="Nuevo material" abierto onCerrar={onCerrar}>
-      <form onSubmit={enviar} className="formulario-modal">
-        <p className="texto-suave texto-chico">
+      <CuerpoVentana onEnviar={enviar}>
+        <Nota>
           Se crea con stock 0. El stock se carga después con un movimiento o al recibir la orden.
-        </p>
+        </Nota>
 
-        <label>
-          Nombre *
-          <input
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            required
-            minLength={2}
-            autoFocus
-          />
-        </label>
+        <Campo etiqueta="Nombre *">
+          {(p) => (
+            <Input
+              {...p}
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              required
+              minLength={2}
+              autoFocus
+            />
+          )}
+        </Campo>
 
-        <label>
-          Categoría *
-          <select
-            value={categoriaId}
-            onChange={(e) => setCategoriaId(e.target.value)}
-            required
-            disabled={modoNuevaCat}
-          >
-            <option value="">Elegí una categoría…</option>
-            {(categorias ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Campo etiqueta="Categoría *">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={categoriaId}
+              onChange={(e) => setCategoriaId(e.target.value)}
+              required
+              disabled={modoNuevaCat}
+            >
+              <NativeSelectOption value="">Elegí una categoría…</NativeSelectOption>
+              {(categorias ?? []).map((c) => (
+                <NativeSelectOption key={c.id} value={c.id}>
+                  {c.nombre}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+        </Campo>
 
         {modoNuevaCat ? (
           <>
-            <div className="acciones-envio">
-              <input
+            <div className="flex flex-wrap gap-2">
+              <Input
                 autoFocus
+                className="w-auto min-w-0 flex-[1_1_12rem]"
+                aria-label="Nombre de la nueva categoría"
                 placeholder="Nombre de la nueva categoría"
                 value={nombreCat}
                 onChange={(e) => setNombreCat(e.target.value)}
@@ -163,68 +175,84 @@ export function NuevoMaterialRapido({
                   }
                 }}
               />
-              <button
-                type="button"
-                className="btn btn-primario"
+              <Button
+                className="max-sm:h-11 max-sm:flex-1"
                 onClick={crearNuevaCategoria}
                 disabled={crearCategoria.isPending}
               >
                 {crearCategoria.isPending ? '…' : 'Crear'}
-              </button>
-              <button type="button" className="btn" onClick={() => setModoNuevaCat(false)}>
+              </Button>
+              <Button
+                variant="outline"
+                className="max-sm:h-11 max-sm:flex-1"
+                onClick={() => setModoNuevaCat(false)}
+              >
                 Cancelar
-              </button>
+              </Button>
             </div>
             {crearCategoria.error && <MensajeError error={crearCategoria.error} />}
           </>
         ) : (
-          <button type="button" className="boton-enlace" onClick={() => setModoNuevaCat(true)}>
-            ＋ Crear una categoría nueva
-          </button>
+          <Button
+            variant="ghost"
+            className="-mt-2 self-start text-primary max-sm:h-11"
+            onClick={() => setModoNuevaCat(true)}
+          >
+            <Plus aria-hidden />
+            Crear una categoría nueva
+          </Button>
         )}
 
-        <label>
-          Unidad *
-          <select value={unidadId} onChange={(e) => setUnidadId(e.target.value)} required>
-            <option value="">Elegí una unidad…</option>
-            {(unidades ?? []).map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.nombre} ({u.simbolo})
-              </option>
-            ))}
-          </select>
-        </label>
+        <Campo etiqueta="Unidad *">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={unidadId}
+              onChange={(e) => setUnidadId(e.target.value)}
+              required
+            >
+              <NativeSelectOption value="">Elegí una unidad…</NativeSelectOption>
+              {(unidades ?? []).map((u) => (
+                <NativeSelectOption key={u.id} value={u.id}>
+                  {u.nombre} ({u.simbolo})
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+        </Campo>
 
         {repetido ? (
-          <div className="aviso-repetido" role="alert">
-            <p>
-              <TriangleAlert className="icono" aria-hidden />
-              Ya existe un material llamado <strong>«{repetido}»</strong>. Es el mismo: usá ese,
-              así el stock queda en una sola ficha.
-            </p>
-            <button
-              type="button"
-              className="btn btn-primario"
-              disabled={usandoExistente}
-              onClick={() => usarExistente(repetido)}
-            >
-              {usandoExistente ? 'Trayéndolo…' : `Usar «${repetido}»`}
-            </button>
-            {errorExistente && <div className="alerta alerta-error">{errorExistente}</div>}
-          </div>
+          <Alert variant="aviso">
+            <TriangleAlert aria-hidden />
+            <AlertDescription className="flex flex-col items-start gap-3">
+              <div>
+                Ya existe un material llamado <strong>«{repetido}»</strong>. Es el mismo: usá ese,
+                así el stock queda en una sola ficha.
+              </div>
+              <Button
+                className="h-auto min-h-9 py-1.5 text-left whitespace-normal max-sm:min-h-11"
+                disabled={usandoExistente}
+                onClick={() => usarExistente(repetido)}
+              >
+                {usandoExistente ? 'Trayéndolo…' : `Usar «${repetido}»`}
+              </Button>
+              {errorExistente && <div className="font-medium text-destructive">{errorExistente}</div>}
+            </AlertDescription>
+          </Alert>
         ) : (
           crear.error && <MensajeError error={crear.error} />
         )}
 
-        <div className="acciones">
-          <button type="button" className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cancelar
-          </button>
-          <button type="submit" className="btn btn-primario" disabled={crear.isPending}>
+          </Button>
+          <Button type="submit" disabled={crear.isPending}>
             {crear.isPending ? 'Creando…' : 'Crear y usar'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

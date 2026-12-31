@@ -11,6 +11,8 @@ import type { Material } from '@/tipos/material';
 import { confirmar } from '@/lib/confirmar';
 import { MensajeError } from './Estados';
 import { SelectorArchivo } from './SelectorArchivo';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
 
 /**
  * La foto de un material, para reconocerlo en el estante: hay repuestos que
@@ -54,14 +56,25 @@ export function FotoMaterial({ material }: { material: Material }) {
   };
 
   return (
-    <div className="foto-material">
+    <div data-slot="foto-material" className="flex flex-col items-start gap-2.5">
       {material.fotoUrl && (
-        <a href={material.fotoUrl} target="_blank" rel="noreferrer" title="Ver en grande">
-          <img src={material.fotoUrl} alt={material.nombre} className="foto-equipo" />
+        <a
+          data-slot="ver-foto"
+          href={material.fotoUrl}
+          target="_blank"
+          rel="noreferrer"
+          title="Ver en grande"
+          className="w-full rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <img
+            src={material.fotoUrl}
+            alt={material.nombre}
+            className="max-h-65 w-full rounded-lg border bg-background object-contain"
+          />
         </a>
       )}
       {puedeCargar && (
-        <>
+        <div className="flex flex-wrap items-center gap-2">
           <SelectorArchivo
             accept="image/*"
             icono={<Camera />}
@@ -72,18 +85,22 @@ export function FotoMaterial({ material }: { material: Material }) {
             onElegir={elegir}
           />
           {material.fotoUrl && (
-            <button
-              type="button"
-              className="btn btn-sm"
+            <Button
+              variant="ghost"
+              className="text-muted-foreground max-sm:h-11"
               disabled={quitar.isPending}
               onClick={sacar}
             >
               Sacar la foto
-            </button>
+            </Button>
           )}
-        </>
+        </div>
       )}
-      {errorLocal && <div className="alerta alerta-error">{errorLocal}</div>}
+      {errorLocal && (
+        <Alert variant="error">
+          <AlertDescription>{errorLocal}</AlertDescription>
+        </Alert>
+      )}
       {cambiar.error && <MensajeError error={cambiar.error} />}
       {quitar.error && <MensajeError error={quitar.error} />}
     </div>

@@ -10,8 +10,13 @@ import {
   etiquetasPorHoja,
   imprimirEtiquetas,
 } from '@/lib/etiquetaQr';
+import { AccionesVentana, Campo, Casilla, CuerpoVentana, Nota } from './Campos';
+import { Lista, Renglon } from './Datos';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 
 /** El formato chico, para pegar en la cara de una caja de 30 × 85 mm. */
 const FORMATO = FORMATOS.material;
@@ -70,59 +75,64 @@ export function EtiquetasQrMateriales({ onCerrar }: { onCerrar: () => void }) {
 
   return (
     <Modal titulo="Etiquetas QR de materiales" abierto tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <p className="texto-suave texto-chico">
+      <CuerpoVentana>
+        <Nota>
           Cada etiqueta lleva el nombre del material, su categoría y un código QR. Al escanearlo se
           abre la ficha: cuánto hay, el historial, y desde ahí se puede cargar un movimiento.
-        </p>
+        </Nota>
 
-        <p className="texto-suave texto-chico">
+        <Nota>
           Miden <strong>{FORMATO.ancho} × {FORMATO.alto} mm</strong>, para pegar en la cara de una
           caja de 85 × 30 mm sin que sobresalgan.
-        </p>
+        </Nota>
 
         {/* La cantidad NO va impresa y conviene decirlo, porque es lo primero
             que alguien va a esperar ver en la etiqueta. */}
-        <div className="alerta alerta-aviso">
-          La etiqueta <strong>no lleva la cantidad impresa</strong>. El stock cambia todos los días
-          y una etiqueta que dice «quedan 12» miente al día siguiente. La cantidad se ve al
-          escanear, siempre actualizada.
-        </div>
+        <Alert variant="aviso" role="note">
+          <AlertDescription>
+            La etiqueta <strong>no lleva la cantidad impresa</strong>. El stock cambia todos los
+            días y una etiqueta que dice «quedan 12» miente al día siguiente. La cantidad se ve al
+            escanear, siempre actualizada.
+          </AlertDescription>
+        </Alert>
 
-        <p className="texto-suave texto-chico">
+        <Nota>
           Los códigos van a apuntar a <code>{base}</code>
-        </p>
+        </Nota>
 
         {direccionInservible && (
-          <div className="alerta alerta-aviso">
-            <strong>Esa dirección solo funciona en esta computadora.</strong> Si imprimís así, los
-            códigos no van a abrir nada desde el celular. Entrá al sistema por su dirección real y
-            generá las etiquetas desde ahí.
-          </div>
+          <Alert variant="aviso" role="note">
+            <AlertDescription>
+              <strong>Esa dirección solo funciona en esta computadora.</strong> Si imprimís así, los
+              códigos no van a abrir nada desde el celular. Entrá al sistema por su dirección real y
+              generá las etiquetas desde ahí.
+            </AlertDescription>
+          </Alert>
         )}
 
-        <div className="fila-campos">
-          <div className="campo">
-            <label>Categoría</label>
-            <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
-              <option value="">Todas las categorías</option>
+        <Campo etiqueta="Categoría">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={categoriaId}
+              onChange={(e) => setCategoriaId(e.target.value)}
+            >
+              <NativeSelectOption value="">Todas las categorías</NativeSelectOption>
               {(categorias ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
+                <NativeSelectOption key={c.id} value={c.id}>
                   {c.nombre}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-          </div>
-        </div>
+            </NativeSelect>
+          )}
+        </Campo>
 
-        <label className="filtro-check">
-          <input
-            type="checkbox"
-            checked={soloSinEtiqueta}
-            onChange={(e) => setSoloSinEtiqueta(e.target.checked)}
-          />
-          Solo los materiales que todavía no tienen etiqueta
-        </label>
+        <Casilla
+          etiqueta="Solo los materiales que todavía no tienen etiqueta"
+          marcada={soloSinEtiqueta}
+          onCambio={setSoloSinEtiqueta}
+        />
 
         {isLoading && <Cargando />}
         {error && <MensajeError error={error} />}
@@ -137,44 +147,50 @@ export function EtiquetasQrMateriales({ onCerrar }: { onCerrar: () => void }) {
 
         {materiales.length > 0 && (
           <>
-            <div className="resumen-mantenimiento">
+            <div
+              data-slot="cantidad"
+              className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-y py-3"
+            >
               <span>
-                <b>{materiales.length}</b> etiqueta(s) a imprimir
+                <b className="text-lg">{materiales.length}</b> etiqueta(s) a imprimir
               </span>
-              <span className="texto-suave">
+              <span className="text-sm text-muted-foreground">
                 {Math.ceil(materiales.length / POR_HOJA)} hoja(s) A4, {POR_HOJA} por hoja
               </span>
             </div>
 
             {hayMasQueUnaTanda && (
-              <p className="texto-suave texto-chico">
+              <Nota>
                 Hay {todos.length} materiales que cumplen el filtro. Se imprimen los primeros{' '}
                 {materiales.length}; al terminar, volvé a entrar acá y van a aparecer los que faltan.
-              </p>
+              </Nota>
             )}
 
-            <ul className="lista-catalogo lista-etiquetas">
+            <Lista className="max-h-64 overflow-y-auto">
               {materiales.map((m) => (
-                <li key={m.id}>
+                <Renglon key={m.id}>
                   <span>{m.nombre}</span>
-                  <span className="texto-suave texto-chico">
+                  <span className="text-right text-muted-foreground">
                     {m.categoriaNombre ?? 'sin categoría'}
                   </span>
-                </li>
+                </Renglon>
               ))}
-            </ul>
+            </Lista>
           </>
         )}
 
-        {aviso && <div className="alerta alerta-aviso">{aviso}</div>}
+        {aviso && (
+          <Alert variant="aviso">
+            <AlertDescription>{aviso}</AlertDescription>
+          </Alert>
+        )}
         {marcar.error && <MensajeError error={marcar.error} />}
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cerrar
-          </button>
-          <button
-            className="btn btn-primario"
+          </Button>
+          <Button
             onClick={imprimir}
             disabled={
               materiales.length === 0 || preparando || marcar.isPending || direccionInservible
@@ -185,11 +201,11 @@ export function EtiquetasQrMateriales({ onCerrar }: { onCerrar: () => void }) {
                 : undefined
             }
           >
-            <Printer className="icono" aria-hidden />
+            <Printer aria-hidden />
             {preparando ? 'Generando…' : `Generar e imprimir ${materiales.length}`}
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

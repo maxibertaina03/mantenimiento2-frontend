@@ -1,6 +1,5 @@
+import { cn } from 'cn';
 import {
-  ChevronLeft,
-  ChevronRight,
   Download,
   ImageIcon,
   Plus,
@@ -30,6 +29,16 @@ import { FormularioMaterial } from '@/componentes/FormularioMaterial';
 import { EtiquetasQrMateriales } from '@/componentes/EtiquetasQrMateriales';
 import { EstanteriasMaterial } from '@/componentes/EstanteriasMaterial';
 import { Modal } from '@/componentes/Modal';
+import { CabeceraPagina, CampoBuscar, Paginacion } from '@/componentes/Pagina';
+import {
+  Celda,
+  CeldaAcciones,
+  CeldaTitulo,
+  Fila,
+  TablaTarjetas,
+} from '@/componentes/TablaTarjetas';
+import { Badge } from '@/componentes/ui/badge';
+import { Button } from '@/componentes/ui/button';
 import { descargarCsv, generarCsv, sufijoFechaArchivo } from '@/lib/csv';
 import { exportarPdf } from '@/lib/pdf';
 import { armarTabla, type ColumnaReporte } from '@/lib/columnasReporte';
@@ -113,6 +122,7 @@ export function MaterialesPage() {
   const [errorExport, setErrorExport] = useState<string | null>(null);
   const [eligiendoColumnas, setEligiendoColumnas] = useState(false);
 
+  const puestos = contarFiltros(filtros);
   const totalPaginas = data ? Math.max(1, Math.ceil(data.total / LIMITE)) : 1;
 
   const exportar = async (formato: FormatoExportacion, elegidas: string[]) => {
@@ -148,64 +158,59 @@ export function MaterialesPage() {
 
   return (
     <>
-      <div className="cabecera-pagina">
-        <div>
-          <h1>Materiales</h1>
-          <p>
+      {/* Lo que se usa poco va en menús: eran siete botones y el que
+          importa, «Nuevo material», se perdía entre los demás. */}
+      <CabeceraPagina
+        titulo="Materiales"
+        detalle={
+          <>
             {data ? `${formatearNumero(data.total)} materiales` : 'El pañol'}
             {' · '}stock, ubicación y lo que hay que reponer
-          </p>
-        </div>
-        {/* Lo que se usa poco va en menús: eran siete botones y el que
-            importa, «Nuevo material», se perdía entre los demás. */}
-        <div className="acciones-cabecera">
-          <button className="btn" onClick={() => setEligiendoColumnas(true)}>
-            <Download className="icono" aria-hidden />
-            Exportar
-          </button>
-          <button className="btn" onClick={() => setEtiquetas(true)}>
-            <QrCode className="icono" aria-hidden />
-            Etiquetas QR
-          </button>
-          <MenuDesplegable
-            texto="Configurar"
-            Icono={Settings}
-            opciones={[
-              { texto: 'Categorías', Icono: Tags, onElegir: () => setModalCategorias(true) },
-              { texto: 'Unidades', Icono: Ruler, onElegir: () => setModalUnidades(true) },
-              {
-                texto: 'Estanterías',
-                Icono: Warehouse,
-                onElegir: () => setModalEstanterias(true),
-              },
-            ]}
-          />
-          <button className="btn btn-primario" onClick={() => setModalAbierto(true)}>
-            <Plus className="icono" aria-hidden />
-            Nuevo material
-          </button>
-        </div>
-      </div>
-
-      {/* Buscador rápido por nombre */}
-      <div className="buscador">
-        <input
-          type="search"
-          inputMode="search"
-          placeholder="Buscar material por nombre…"
-          value={buscar}
-          onChange={(e) => setBuscar(e.target.value)}
-          // Solo con mouse: en el celular abriría el teclado apenas se entra.
-          autoFocus={tieneMouse()}
+          </>
+        }
+      >
+        <Button variant="outline" className="bg-card" onClick={() => setEligiendoColumnas(true)}>
+          <Download aria-hidden />
+          Exportar
+        </Button>
+        <Button variant="outline" className="bg-card" onClick={() => setEtiquetas(true)}>
+          <QrCode aria-hidden />
+          Etiquetas QR
+        </Button>
+        <MenuDesplegable
+          texto="Configurar"
+          Icono={Settings}
+          opciones={[
+            { texto: 'Categorías', Icono: Tags, onElegir: () => setModalCategorias(true) },
+            { texto: 'Unidades', Icono: Ruler, onElegir: () => setModalUnidades(true) },
+            { texto: 'Estanterías', Icono: Warehouse, onElegir: () => setModalEstanterias(true) },
+          ]}
         />
-        <button
-          className={contarFiltros(filtros) > 0 ? 'btn btn-primario' : 'btn'}
+        <Button onClick={() => setModalAbierto(true)}>
+          <Plus aria-hidden />
+          Nuevo material
+        </Button>
+      </CabeceraPagina>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        <CampoBuscar
+          className="min-w-0 flex-[1_1_12rem]"
+          valor={buscar}
+          onCambio={setBuscar}
+          placeholder="Buscar material por nombre…"
+          buscando={isFetching}
+          // Solo con mouse: en el celular abriría el teclado apenas se entra.
+          enfocar={tieneMouse()}
+        />
+        <Button
+          variant={puestos > 0 ? 'default' : 'outline'}
+          className={cn('max-sm:h-11', puestos === 0 && 'bg-card')}
+          aria-expanded={panelFiltros}
           onClick={() => setPanelFiltros((v) => !v)}
         >
-          <SlidersHorizontal className="icono" aria-hidden />
-          Filtros{contarFiltros(filtros) > 0 ? ` (${contarFiltros(filtros)})` : ''}
-        </button>
-        {isFetching && <span className="texto-suave">buscando…</span>}
+          <SlidersHorizontal aria-hidden />
+          Filtros{puestos > 0 ? ` (${puestos})` : ''}
+        </Button>
       </div>
 
       {panelFiltros && (
@@ -223,113 +228,114 @@ export function MaterialesPage() {
       {error && <MensajeError error={error} />}
       {eliminar.error && <MensajeError error={eliminar.error} />}
 
-      {data && (
-        <div className="tabla-scroll tabla-cards-contenedor">
-        <table className="tabla tabla-cards">
-          <thead>
-            <tr>
-              <th>Material</th>
-              <th>Categoría</th>
-              <th>Unidad</th>
-              <th className="num">Stock actual</th>
-              <th className="num">Stock mínimo</th>
-              <th>Estado</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.datos.map((m) => (
-              <tr
-                key={m.id}
-                className="fila-clickeable"
-                onClick={() => abrir(m.id)}
-              >
-                <td data-etiqueta="Material">
-                  <div className="nombre-con-foto">
-                    {m.fotoUrl ? (
-                      <img src={m.fotoUrl} alt="" className="miniatura-material" loading="lazy" />
-                    ) : (
-                      <span className="miniatura-material miniatura-vacia" aria-hidden>
-                        <ImageIcon />
-                      </span>
-                    )}
-                    {/* Solo el nombre es el enlace: así se lee «Cable 2,5 mm» y no
-                        también dónde está guardado. */}
-                    <span className="nombre-y-lugar">
-                      <Link
-                        to={`/materiales/${m.id}`}
-                        state={estadoParaVolver(ubicacion)}
-                        onClick={(e) => e.stopPropagation()}
-                        className="nombre-material"
-                      >
-                        {m.nombre}
-                      </Link>
-                      <span className="lugar-material">
-                        {m.estanteriaNombre
-                          ? `Estantería ${m.estanteriaNombre}${m.fila ? ` · fila ${m.fila}` : ''}`
-                          : 'Sin ubicar'}
-                      </span>
-                    </span>
-                  </div>
-                </td>
-                <td data-etiqueta="Categoría">{m.categoriaNombre ?? '—'}</td>
-                <td data-etiqueta="Unidad">{m.unidad || '—'}</td>
-                <td className="num" data-etiqueta="Stock actual">
-                  {formatearNumero(m.stockActual)}
-                </td>
-                <td className="num" data-etiqueta="Stock mínimo">
-                  {formatearNumero(m.stockMinimo)}
-                </td>
-                <td data-etiqueta="Estado">
-                  {/* Jubilado primero: si esta fuera de circulacion, que le
-                      falte stock es lo de menos. */}
-                  {!m.activo ? (
-                    <span className="badge">Fuera de circulación</span>
-                  ) : m.bajoStock ? (
-                    <span className="badge badge-bajo">Bajo stock</span>
+      {data && data.datos.length > 0 && (
+        <TablaTarjetas
+          columnas={[
+            'Material',
+            'Categoría',
+            'Unidad',
+            'Stock actual',
+            'Stock mínimo',
+            'Estado',
+            '',
+          ]}
+        >
+          {data.datos.map((m) => (
+            <Fila key={m.id} className="group/fila" onClick={() => abrir(m.id)}>
+              <CeldaTitulo>
+                <div className="flex items-center gap-3">
+                  {m.fotoUrl ? (
+                    <img
+                      src={m.fotoUrl}
+                      alt=""
+                      className="size-9.5 flex-none rounded-md border bg-muted/50 object-cover"
+                      loading="lazy"
+                    />
                   ) : (
-                    <span className="badge badge-ok">OK</span>
+                    <span
+                      className="grid size-9.5 flex-none place-items-center rounded-md border bg-muted/50 text-(--borde-fuerte)"
+                      aria-hidden
+                    >
+                      <ImageIcon className="size-4.5" />
+                    </span>
                   )}
-                </td>
-                {/* stopPropagation: los botones no deben navegar al detalle. */}
-                <td className="celda-acciones" onClick={(e) => e.stopPropagation()}>
-                  <AccionesFila
-                    descripcion={m.nombre}
-                    jubilado={!m.activo}
-                    onVer={() => abrir(m.id)}
-                    onEditar={() => setEditando(m)}
-                    onJubilar={async () => {
-                      // Lo que hay que hacer con casi todo lo que ya se usó:
-                      // sale de las listas y el historial queda.
-                      const seguir = await confirmar(
-                        m.activo
-                          ? {
-                              titulo: `¿Sacar "${m.nombre}" de circulación?`,
-                              detalle:
-                                'Deja de aparecer al cargar movimientos y órdenes, pero se conserva todo lo registrado.',
-                              aceptar: 'Sacar de circulación',
-                            }
-                          : {
-                              titulo: `¿Devolver "${m.nombre}" a circulación?`,
-                              aceptar: 'Devolver',
-                            },
-                      );
-                      if (seguir) jubilar.mutate({ id: m.id, activo: !m.activo });
-                    }}
-                    onEliminar={async () => {
-                      if (await confirmar({
-                        titulo: `¿Eliminar el material "${m.nombre}"?`,
-                        aceptar: 'Eliminar',
-                        peligro: true,
-                      })) eliminar.mutate(m.id);
-                    }}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        </div>
+                  {/* Solo el nombre es el enlace: así se lee «Cable 2,5 mm» y no
+                      también dónde está guardado. */}
+                  <span className="flex min-w-0 flex-col">
+                    <Link
+                      data-slot="nombre-material"
+                      to={`/materiales/${m.id}`}
+                      state={estadoParaVolver(ubicacion)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="rounded-sm outline-none group-hover/fila:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {m.nombre}
+                    </Link>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {m.estanteriaNombre
+                        ? `Estantería ${m.estanteriaNombre}${m.fila ? ` · fila ${m.fila}` : ''}`
+                        : 'Sin ubicar'}
+                    </span>
+                  </span>
+                </div>
+              </CeldaTitulo>
+              <Celda etiqueta="Categoría">{m.categoriaNombre ?? '—'}</Celda>
+              <Celda etiqueta="Unidad">{m.unidad || '—'}</Celda>
+              <Celda etiqueta="Stock actual" className="font-semibold tabular-nums">
+                {formatearNumero(m.stockActual)}
+              </Celda>
+              <Celda etiqueta="Stock mínimo" className="tabular-nums">
+                {formatearNumero(m.stockMinimo)}
+              </Celda>
+              <Celda etiqueta="Estado">
+                {/* Jubilado primero: si esta fuera de circulacion, que le
+                    falte stock es lo de menos. */}
+                {!m.activo ? (
+                  <Badge variant="outline">Fuera de circulación</Badge>
+                ) : m.bajoStock ? (
+                  <Badge variant="peligro">Bajo stock</Badge>
+                ) : (
+                  <Badge variant="exito">OK</Badge>
+                )}
+              </Celda>
+              {/* stopPropagation: los botones no deben navegar al detalle. */}
+              <CeldaAcciones menu onClick={(e) => e.stopPropagation()}>
+                <AccionesFila
+                  menuEnTarjeta
+                  descripcion={m.nombre}
+                  jubilado={!m.activo}
+                  onVer={() => abrir(m.id)}
+                  onEditar={() => setEditando(m)}
+                  onJubilar={async () => {
+                    // Lo que hay que hacer con casi todo lo que ya se usó:
+                    // sale de las listas y el historial queda.
+                    const seguir = await confirmar(
+                      m.activo
+                        ? {
+                            titulo: `¿Sacar "${m.nombre}" de circulación?`,
+                            detalle:
+                              'Deja de aparecer al cargar movimientos y órdenes, pero se conserva todo lo registrado.',
+                            aceptar: 'Sacar de circulación',
+                          }
+                        : {
+                            titulo: `¿Devolver "${m.nombre}" a circulación?`,
+                            aceptar: 'Devolver',
+                          },
+                    );
+                    if (seguir) jubilar.mutate({ id: m.id, activo: !m.activo });
+                  }}
+                  onEliminar={async () => {
+                    if (await confirmar({
+                      titulo: `¿Eliminar el material "${m.nombre}"?`,
+                      aceptar: 'Eliminar',
+                      peligro: true,
+                    })) eliminar.mutate(m.id);
+                  }}
+                />
+              </CeldaAcciones>
+            </Fila>
+          ))}
+        </TablaTarjetas>
       )}
 
       {data && data.datos.length === 0 && (
@@ -340,32 +346,13 @@ export function MaterialesPage() {
         </EstadoVacio>
       )}
 
-      {/* Paginación */}
-      {data && data.total > LIMITE && (
-        <div className="acciones" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="texto-suave">{data.total} material(es)</span>
-          <div className="fila-acciones">
-            <button
-              className="btn btn-sm"
-              disabled={pagina <= 1}
-              onClick={() => irAPagina(pagina - 1)}
-            >
-              <ChevronLeft className="icono" aria-hidden />
-              Anterior
-            </button>
-            <span className="texto-suave" style={{ padding: '0 0.5rem' }}>
-              Página {pagina} de {totalPaginas}
-            </span>
-            <button
-              className="btn btn-sm"
-              disabled={pagina >= totalPaginas}
-              onClick={() => irAPagina(pagina + 1)}
-            >
-              Siguiente
-              <ChevronRight className="icono" aria-hidden />
-            </button>
-          </div>
-        </div>
+      {data && (
+        <Paginacion
+          pagina={pagina}
+          paginas={totalPaginas}
+          total={`${data.total} material(es)`}
+          onCambiar={irAPagina}
+        />
       )}
 
       <Modal
@@ -416,8 +403,3 @@ export function MaterialesPage() {
     </>
   );
 }
-
-/**
- * Mismo formulario para dar de alta y para editar. Mantener dos copias
- * garantizaba que se desincronizaran al agregar un campo.
- */

@@ -7,8 +7,12 @@ import {
   useEliminarCategoria,
 } from '@/api/categorias';
 import { AccionesFila } from './AccionesFila';
+import { AccionesVentana, Campo, CuerpoVentana, Nota } from './Campos';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { Celda, CeldaAcciones, CeldaTitulo, Fila, TablaTarjetas } from './TablaTarjetas';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 import type { Categoria } from '@/tipos/categoria';
 import { confirmar } from '@/lib/confirmar';
 
@@ -42,10 +46,8 @@ export function CategoriasMaterial({
 
   return (
     <Modal titulo="Categorías de materiales" abierto={abierto} tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <p className="texto-suave">
-          Sirven para agrupar los materiales y filtrar el listado.
-        </p>
+      <CuerpoVentana>
+        <Nota>Sirven para agrupar los materiales y filtrar el listado.</Nota>
 
         {isLoading && <Cargando />}
         {error && <MensajeError error={error} />}
@@ -56,53 +58,41 @@ export function CategoriasMaterial({
         )}
 
         {categorias && categorias.length > 0 && (
-          <div className="tabla-scroll tabla-cards-contenedor">
-            <table className="tabla tabla-cards">
-              <thead>
-                <tr>
-                  <th>Categoría</th>
-                  <th>Descripción</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {categorias.map((c) => (
-                  <tr key={c.id}>
-                    <td data-etiqueta="Categoría">
-                      <strong>{c.nombre}</strong>
-                    </td>
-                    <td data-etiqueta="Descripción" className="texto-suave">
-                      {c.descripcion || '—'}
-                    </td>
-                    <td className="celda-acciones">
-                      <AccionesFila
-                        descripcion={`la categoría ${c.nombre}`}
-                        onEditar={() => setEditando(c)}
-                        onEliminar={() => borrar(c)}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TablaTarjetas angosta columnas={['Categoría', 'Descripción', '']}>
+            {categorias.map((c) => (
+              <Fila key={c.id}>
+                <CeldaTitulo>{c.nombre}</CeldaTitulo>
+                <Celda etiqueta="Descripción" className="text-muted-foreground">
+                  {c.descripcion || '—'}
+                </Celda>
+                <CeldaAcciones menu>
+                  <AccionesFila
+                    menuEnTarjeta
+                    descripcion={`la categoría ${c.nombre}`}
+                    onEditar={() => setEditando(c)}
+                    onEliminar={() => borrar(c)}
+                  />
+                </CeldaAcciones>
+              </Fila>
+            ))}
+          </TablaTarjetas>
         )}
 
-        <p className="texto-suave texto-chico">
+        <Nota>
           Una categoría que tenga materiales asociados no se puede eliminar: primero hay que
           moverlos a otra.
-        </p>
+        </Nota>
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cerrar
-          </button>
-          <button className="btn btn-primario" onClick={() => setCreando(true)}>
-            <Plus className="icono" aria-hidden />
+          </Button>
+          <Button onClick={() => setCreando(true)}>
+            <Plus aria-hidden />
             Nueva categoría
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
 
       {(creando || editando) && (
         <FormularioCategoria
@@ -153,39 +143,43 @@ function FormularioCategoria({
       abierto
       onCerrar={alCerrar}
     >
-      <form onSubmit={enviar} className="formulario-modal">
-        <label>
-          Nombre *
-          <input
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            required
-            minLength={2}
-            placeholder="Bulonería"
-            autoFocus
-          />
-        </label>
+      <CuerpoVentana onEnviar={enviar}>
+        <Campo etiqueta="Nombre *">
+          {(p) => (
+            <Input
+              {...p}
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              required
+              minLength={2}
+              placeholder="Bulonería"
+              autoFocus
+            />
+          )}
+        </Campo>
 
-        <label>
-          Descripción
-          <input
-            value={descripcion}
-            onChange={(e) => setDescripcion(e.target.value)}
-            placeholder="Opcional"
-          />
-        </label>
+        <Campo etiqueta="Descripción">
+          {(p) => (
+            <Input
+              {...p}
+              value={descripcion}
+              onChange={(e) => setDescripcion(e.target.value)}
+              placeholder="Opcional"
+            />
+          )}
+        </Campo>
 
         {error && <MensajeError error={error} />}
 
-        <div className="acciones">
-          <button type="button" className="btn" onClick={alCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={alCerrar}>
             Cancelar
-          </button>
-          <button type="submit" className="btn btn-primario" disabled={guardando}>
+          </Button>
+          <Button type="submit" disabled={guardando}>
             {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear categoría'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }
