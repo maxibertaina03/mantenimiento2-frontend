@@ -110,3 +110,38 @@ describe('AccionesFila — sacar de circulacion', () => {
     expect(screen.queryByRole('button', { name: /circulaci/i })).not.toBeInTheDocument();
   });
 });
+
+describe('AccionesFila con menú en la tarjeta', () => {
+  it('las mismas acciones están en el menú «⋯», y cada una hace lo suyo', async () => {
+    const user = userEvent.setup();
+    const onVer = vi.fn();
+    const onJubilar = vi.fn();
+    render(
+      <AccionesFila
+        menuEnTarjeta
+        descripcion="Cable"
+        onVer={onVer}
+        onEditar={vi.fn()}
+        onJubilar={onJubilar}
+        onEliminar={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Acciones de Cable' }));
+    const opciones = await screen.findAllByRole('menuitem');
+    expect(opciones.map((o) => o.textContent)).toEqual([
+      'Ver detalle',
+      'Editar',
+      'Sacar de circulación',
+      'Eliminar',
+    ]);
+    await user.click(opciones[2]);
+    expect(onJubilar).toHaveBeenCalledOnce();
+    expect(onVer).not.toHaveBeenCalled();
+  });
+
+  it('con una sola acción no hay menú: queda su ícono', () => {
+    render(<AccionesFila menuEnTarjeta descripcion="Cable" onEditar={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /Acciones de/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar Cable' })).toBeInTheDocument();
+  });
+});

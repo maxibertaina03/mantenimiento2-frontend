@@ -31,6 +31,7 @@ export function SelectorCatalogo({
   onCrear,
   creando = false,
   deshabilitado = false,
+  requerido = false,
   ayuda,
   placeholder = 'Sin asignar',
   placeholderNuevo = 'Nombre del nuevo',
@@ -44,6 +45,8 @@ export function SelectorCatalogo({
   onCrear: (nombre: string) => Promise<string>;
   creando?: boolean;
   deshabilitado?: boolean;
+  /** Sin elegir uno, el formulario no se manda. */
+  requerido?: boolean;
   ayuda?: string;
   placeholder?: string;
   placeholderNuevo?: string;
@@ -126,9 +129,12 @@ export function SelectorCatalogo({
             className="min-w-0 flex-[1_1_7rem]"
             value={valor}
             disabled={deshabilitado}
+            required={requerido}
             onChange={(e) => onCambiar(e.target.value)}
           >
-            <NativeSelectOption value="">{placeholder}</NativeSelectOption>
+            <NativeSelectOption value="" disabled={requerido}>
+              {placeholder}
+            </NativeSelectOption>
             {visibles.map((o) => (
               <NativeSelectOption key={o.id} value={o.id}>
                 {o.nombre}

@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { BarraFiltros, Paginacion } from './Pagina';
+import { BarraFiltros, CabeceraPagina, Paginacion } from './Pagina';
 import { Celda, CeldaTitulo, Fila, TablaTarjetas } from './TablaTarjetas';
 
 describe('Paginacion', () => {
@@ -56,5 +57,25 @@ describe('TablaTarjetas', () => {
     expect(screen.getByRole('columnheader', { name: 'Email' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Acciones' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'ana@ejemplo.com' })).toBeInTheDocument();
+  });
+});
+
+describe('CabeceraPagina', () => {
+  it('en una ficha, lleva de vuelta al listado y muestra el estado', () => {
+    render(
+      <MemoryRouter>
+        <CabeceraPagina
+          titulo="TI-2026-0001"
+          volver={{ a: '/inventario', texto: 'Tomas de inventario' }}
+          insignia={<span>Abierta</span>}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Tomas de inventario' })).toHaveAttribute(
+      'href',
+      '/inventario',
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'TI-2026-0001' })).toBeInTheDocument();
+    expect(screen.getByText('Abierta')).toBeInTheDocument();
   });
 });

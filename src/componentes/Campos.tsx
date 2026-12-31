@@ -138,12 +138,17 @@ export function GrillaCampos({ className, ...resto }: ComponentProps<'div'>) {
  */
 export function CuerpoVentana({
   onEnviar,
+  className,
   children,
 }: {
   onEnviar?: (e: FormEvent) => void;
+  className?: string;
   children: ReactNode;
 }) {
-  const clase = 'flex flex-col gap-4 [&>[data-slot=titulo-seccion]:not(:first-child)]:mt-2';
+  const clase = cn(
+    'flex flex-col gap-4 [&>[data-slot=titulo-seccion]:not(:first-child)]:mt-2',
+    className,
+  );
   return onEnviar ? (
     <form data-slot="cuerpo-ventana" className={clase} onSubmit={onEnviar}>
       {children}

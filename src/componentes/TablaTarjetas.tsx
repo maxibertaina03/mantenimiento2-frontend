@@ -55,7 +55,7 @@ export function Fila({ className, ...resto }: ComponentProps<'tr'>) {
   return (
     <TableRow
       className={cn(
-        'tarjeta:block tarjeta:rounded-xl tarjeta:border-0 tarjeta:bg-card tarjeta:px-4 tarjeta:py-3 tarjeta:shadow-xs tarjeta:ring-1 tarjeta:ring-foreground/10 tarjeta:hover:bg-card',
+        'tarjeta:relative tarjeta:block tarjeta:rounded-xl tarjeta:border-0 tarjeta:bg-card tarjeta:px-4 tarjeta:py-3 tarjeta:shadow-xs tarjeta:ring-1 tarjeta:ring-foreground/10 tarjeta:hover:bg-card',
         resto.onClick && 'cursor-pointer',
         className,
       )}
@@ -69,7 +69,7 @@ export function CeldaTitulo({ className, ...resto }: ComponentProps<'td'>) {
   return (
     <TableCell
       className={cn(
-        'px-3 py-3 first:pl-4 last:pr-4 font-semibold whitespace-normal tarjeta:mb-1.5 tarjeta:block tarjeta:border-b tarjeta:px-0! tarjeta:pt-0 tarjeta:pb-2.5 tarjeta:text-base tarjeta:wrap-anywhere',
+        'px-3 py-3 first:pl-4 last:pr-4 font-semibold whitespace-normal tarjeta:mb-1.5 tarjeta:block tarjeta:border-b tarjeta:px-0! tarjeta:pt-0 tarjeta:pb-2.5 tarjeta:text-base tarjeta:wrap-anywhere tarjeta:in-[tr:has(>[data-menu])]:pr-11!',
         className,
       )}
       {...resto}
@@ -102,17 +102,37 @@ export function Celda({
   );
 }
 
-/** Los botones de la fila. En la tarjeta van abajo, a todo el ancho. */
-export function CeldaAcciones({ className, children, ...resto }: ComponentProps<'td'>) {
+/**
+ * Los botones de la fila. En la tarjeta van abajo, a todo el ancho; con `menu`
+ * es un solo «⋯» arriba a la derecha, al lado del título.
+ */
+export function CeldaAcciones({
+  menu = false,
+  className,
+  children,
+  ...resto
+}: ComponentProps<'td'> & {
+  /** Adentro va `AccionesFila menuEnTarjeta`. */
+  menu?: boolean;
+}) {
   return (
     <TableCell
+      data-menu={menu || undefined}
       className={cn(
-        'px-3 py-2 last:pr-4 tarjeta:mt-2 tarjeta:block tarjeta:border-t tarjeta:px-0! tarjeta:pt-2 tarjeta:pb-0',
+        'px-3 py-2 last:pr-4',
+        menu
+          ? 'tarjeta:absolute tarjeta:top-1 tarjeta:right-1 tarjeta:block tarjeta:p-0!'
+          : 'tarjeta:mt-2 tarjeta:block tarjeta:border-t tarjeta:px-0! tarjeta:pt-2 tarjeta:pb-0',
         className,
       )}
       {...resto}
     >
-      <div className="flex items-center justify-end gap-1.5 tarjeta:gap-2 tarjeta:*:h-11 tarjeta:*:flex-1">
+      <div
+        className={cn(
+          'flex items-center justify-end gap-1.5',
+          !menu && 'tarjeta:gap-2 tarjeta:*:h-11 tarjeta:*:flex-1',
+        )}
+      >
         {children}
       </div>
     </TableCell>

@@ -1,6 +1,7 @@
 import { cn } from 'cn';
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
 import { Children, useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
@@ -21,10 +22,16 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from './ui/input-group';
  */
 export function CabeceraPagina({
   titulo,
+  volver,
+  insignia,
   detalle,
   children,
 }: {
   titulo: string;
+  /** En una ficha, a qué listado se vuelve. */
+  volver?: { a: string; texto: string };
+  /** El estado, al lado del título. */
+  insignia?: ReactNode;
   detalle?: ReactNode;
   /** Los botones; el principal, al final. */
   children?: ReactNode;
@@ -35,9 +42,25 @@ export function CabeceraPagina({
       className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3"
     >
       <div className="min-w-0">
-        <h1 data-slot="titulo" className="text-2xl font-semibold tracking-tight celular:text-xl">
-          {titulo}
-        </h1>
+        {volver && (
+          <Link
+            data-slot="volver"
+            to={volver.a}
+            className="mb-1 inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:-mt-2 max-sm:mb-0 max-sm:min-h-11"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            {volver.texto}
+          </Link>
+        )}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1
+            data-slot="titulo"
+            className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere celular:text-xl"
+          >
+            {titulo}
+          </h1>
+          {insignia}
+        </div>
         {detalle && (
           <p data-slot="detalle" className="mt-1 text-sm text-muted-foreground">
             {detalle}
@@ -56,10 +79,15 @@ export function CabeceraPagina({
   );
 }
 
-/** El título de una parte de la pantalla o de un formulario. */
-export function TituloSeccion({ className, ...resto }: ComponentProps<'h3'>) {
+/** El título de una parte de la pantalla (`nivel={2}`) o de un formulario. */
+export function TituloSeccion({
+  nivel = 3,
+  className,
+  ...resto
+}: ComponentProps<'h3'> & { nivel?: 2 | 3 }) {
+  const Titulo = `h${nivel}` as const;
   return (
-    <h3
+    <Titulo
       data-slot="titulo-seccion"
       className={cn(
         'flex items-center gap-2 border-l-3 border-l-primary pl-2.5 text-base leading-snug font-semibold [&>svg]:size-4',
