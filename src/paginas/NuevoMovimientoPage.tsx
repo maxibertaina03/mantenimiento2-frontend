@@ -1,11 +1,27 @@
+import { cn } from 'cn';
 import { ArrowDownToLine, ArrowUpFromLine, Scale, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCrearMovimiento } from '@/api/movimientos';
 import { CampoNumero } from '@/componentes/CampoNumero';
+import {
+  Acciones,
+  Campo,
+  CampoCompuesto,
+  CuerpoVentana,
+  GrillaCampos,
+} from '@/componentes/Campos';
 import { ComboMaterial } from '@/componentes/ComboMaterial';
 import { ComboProveedor } from '@/componentes/ComboProveedor';
 import { MensajeError } from '@/componentes/Estados';
+import { CabeceraPagina } from '@/componentes/Pagina';
+import { Alert, AlertDescription } from '@/componentes/ui/alert';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
+import { RadioGroup, RadioGroupItem } from '@/componentes/ui/radio-group';
+import { Textarea } from '@/componentes/ui/textarea';
 import { formatearNumero } from '@/lib/formato';
 import type { Material } from '@/tipos/material';
 import {
@@ -32,6 +48,12 @@ const ICONO_TIPO: Record<TipoMovimiento, LucideIcon> = {
   ENTRADA: ArrowDownToLine,
   SALIDA: ArrowUpFromLine,
   AJUSTE: Scale,
+};
+const COLOR_TIPO: Record<TipoMovimiento, string> = {
+  ENTRADA: 'has-data-checked:border-exito has-data-checked:bg-exito-suave has-data-checked:text-exito',
+  SALIDA:
+    'has-data-checked:border-peligro has-data-checked:bg-peligro-suave has-data-checked:text-peligro',
+  AJUSTE: 'has-data-checked:border-info has-data-checked:bg-info-suave has-data-checked:text-info',
 };
 
 const FORM_INICIAL = (materialId: string): BorradorMovimiento => ({
@@ -99,129 +121,158 @@ export function NuevoMovimientoPage() {
 
   return (
     <>
-      <div className="cabecera-pagina">
-        <div>
-          <h1>Registrar movimiento</h1>
-          <p>Lo que entra al pañol, lo que sale y las correcciones de stock.</p>
-        </div>
-      </div>
+      <CabeceraPagina
+        titulo="Registrar movimiento"
+        detalle="Lo que entra al pañol, lo que sale y las correcciones de stock."
+      />
 
-      <div className="panel" style={{ maxWidth: 640 }}>
-        {exito && <div className="alerta alerta-exito">{exito}</div>}
-        {crear.error && <MensajeError error={crear.error} />}
-
-        <form onSubmit={enviar}>
-          <div className="campo">
-            <label>Material</label>
-            <ComboMaterial materialId={materialIdInicial} onCambio={elegirMaterial} />
-            {materialSel && (
-              <p className="texto-suave" style={{ fontSize: '0.8rem', marginBottom: 0 }}>
-                Stock actual: {formatearNumero(materialSel.stockActual)} {materialSel.unidad}
-              </p>
-            )}
-          </div>
-
-          {/* El tipo, en tres botones grandes: en el celular se elige con el
-              pulgar, sin abrir un desplegable. */}
-          <fieldset className="campo selector-tipo">
-            <legend>Tipo</legend>
-            <div className="opciones-tipo">
-              {TIPOS_MOVIMIENTO.map((t) => {
-                const Icono = ICONO_TIPO[t];
-                return (
-                  <label key={t} className={`opcion-tipo tipo-${t.toLowerCase()}`}>
-                    <input
-                      type="radio"
-                      name="tipo"
-                      value={t}
-                      checked={form.tipo === t}
-                      onChange={() => cambiarTipo(t)}
-                    />
-                    <Icono className="icono" aria-hidden />
-                    {ETIQUETA_TIPO[t]}
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <div className="campo">
-            <label htmlFor="motivo-movimiento">Motivo</label>
-            <select
-              id="motivo-movimiento"
-              value={form.motivo}
-              onChange={(e) => set('motivo', e.target.value as MotivoMovimiento)}
-            >
-              {motivosDisponibles.map((m) => (
-                <option key={m} value={m}>
-                  {ETIQUETA_MOTIVO[m]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="campo">
-            <label>
-              Cantidad
-              {form.tipo === 'AJUSTE' && ' (fija el stock a este valor absoluto)'}
-            </label>
-            <CampoNumero
-              min={0}
-              step="0.001"
-              required
-              valor={form.cantidad}
-              onCambio={(v) => set('cantidad', v)}
-            />
-            {form.tipo === 'SALIDA' && materialSel && (form.cantidad ?? 0) > materialSel.stockActual && (
-              <p className="texto-suave" style={{ fontSize: '0.8rem', color: 'var(--color-peligro)' }}>
-                La salida supera el stock disponible ({formatearNumero(materialSel.stockActual)}).
-                El backend la rechazará.
-              </p>
-            )}
-          </div>
-
-          {form.motivo === 'COMPRA' && (
-            <div className="campo">
-              <label>Proveedor (opcional)</label>
-              <ComboProveedor onCambio={(p) => set('proveedorId', p?.id ?? undefined)} />
-            </div>
+      <Card className="max-w-2xl [--card-spacing:--spacing(5)] max-sm:[--card-spacing:--spacing(4)]">
+        <CardContent>
+          {exito && (
+            <Alert variant="exito" role="status" className="mb-1">
+              <AlertDescription>{exito}</AlertDescription>
+            </Alert>
           )}
+          {crear.error && <MensajeError error={crear.error} />}
 
-          <div className="grilla-2">
-            <div className="campo">
-              <label>Fecha (opcional)</label>
-              <input
-                type="datetime-local"
-                value={fechaLocal}
-                onChange={(e) => setFechaLocal(e.target.value)}
+          <CuerpoVentana onEnviar={enviar}>
+            <CampoCompuesto
+              etiqueta="Material"
+              ayuda={
+                materialSel &&
+                `Stock actual: ${formatearNumero(materialSel.stockActual)} ${materialSel.unidad}`
+              }
+            >
+              <ComboMaterial
+                etiqueta="Material"
+                materialId={materialIdInicial}
+                onCambio={elegirMaterial}
               />
-            </div>
-            <div className="campo">
-              <label>Referencia de trabajo (opcional)</label>
-              <input
-                value={form.referenciaTrabajo ?? ''}
-                onChange={(e) => set('referenciaTrabajo', e.target.value || undefined)}
-                placeholder="OT-1001"
-              />
-            </div>
-          </div>
+            </CampoCompuesto>
 
-          <div className="campo">
-            <label>Notas (opcional)</label>
-            <textarea
-              rows={2}
-              value={form.notas ?? ''}
-              onChange={(e) => set('notas', e.target.value || undefined)}
-            />
-          </div>
+            {/* El tipo, en tres botones grandes: en el celular se elige con el
+                pulgar, sin abrir un desplegable. */}
+            <CampoCompuesto etiqueta="Tipo">
+              <RadioGroup
+                aria-label="Tipo"
+                className="grid-cols-3 gap-2"
+                value={form.tipo}
+                onValueChange={(t) => cambiarTipo(t as TipoMovimiento)}
+              >
+                {TIPOS_MOVIMIENTO.map((t) => {
+                  const Icono = ICONO_TIPO[t];
+                  return (
+                    <label
+                      key={t}
+                      data-slot="opcion-tipo"
+                      className={cn(
+                        'group/tipo relative flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-input px-2 py-3 text-sm font-semibold transition-colors hover:bg-muted/50 has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+                        COLOR_TIPO[t],
+                      )}
+                    >
+                      {/* El círculo queda para el teclado y los lectores de
+                          pantalla; lo que se ve es el botón. */}
+                      <RadioGroupItem value={t} className="absolute opacity-0" />
+                      <Icono
+                        className="size-5.5 text-(--texto-tenue) group-has-data-checked/tipo:text-current"
+                        aria-hidden
+                      />
+                      {ETIQUETA_TIPO[t]}
+                    </label>
+                  );
+                })}
+              </RadioGroup>
+            </CampoCompuesto>
 
-          <div className="acciones">
-            <button type="submit" className="btn btn-primario" disabled={crear.isPending}>
-              {crear.isPending ? 'Registrando…' : 'Registrar movimiento'}
-            </button>
-          </div>
-        </form>
-      </div>
+            <Campo etiqueta="Motivo">
+              {(p) => (
+                <NativeSelect
+                  {...p}
+                  className="w-full"
+                  value={form.motivo}
+                  onChange={(e) => set('motivo', e.target.value as MotivoMovimiento)}
+                >
+                  {motivosDisponibles.map((m) => (
+                    <NativeSelectOption key={m} value={m}>
+                      {ETIQUETA_MOTIVO[m]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              )}
+            </Campo>
+
+            <Campo
+              etiqueta={`Cantidad${form.tipo === 'AJUSTE' ? ' (fija el stock a este valor absoluto)' : ''}`}
+              error={
+                form.tipo === 'SALIDA' &&
+                materialSel &&
+                (form.cantidad ?? 0) > materialSel.stockActual &&
+                `La salida supera el stock disponible (${formatearNumero(materialSel.stockActual)}). El backend la rechazará.`
+              }
+            >
+              {(p) => (
+                <CampoNumero
+                  {...p}
+                  min={0}
+                  step="0.001"
+                  required
+                  valor={form.cantidad}
+                  onCambio={(v) => set('cantidad', v)}
+                />
+              )}
+            </Campo>
+
+            {form.motivo === 'COMPRA' && (
+              <CampoCompuesto etiqueta="Proveedor (opcional)">
+                <ComboProveedor
+                  etiqueta="Proveedor (opcional)"
+                  onCambio={(p) => set('proveedorId', p?.id ?? undefined)}
+                />
+              </CampoCompuesto>
+            )}
+
+            <GrillaCampos>
+              <Campo etiqueta="Fecha (opcional)">
+                {(p) => (
+                  <Input
+                    {...p}
+                    type="datetime-local"
+                    value={fechaLocal}
+                    onChange={(e) => setFechaLocal(e.target.value)}
+                  />
+                )}
+              </Campo>
+              <Campo etiqueta="Referencia de trabajo (opcional)">
+                {(p) => (
+                  <Input
+                    {...p}
+                    value={form.referenciaTrabajo ?? ''}
+                    onChange={(e) => set('referenciaTrabajo', e.target.value || undefined)}
+                    placeholder="OT-1001"
+                  />
+                )}
+              </Campo>
+            </GrillaCampos>
+
+            <Campo etiqueta="Notas (opcional)">
+              {(p) => (
+                <Textarea
+                  {...p}
+                  rows={2}
+                  value={form.notas ?? ''}
+                  onChange={(e) => set('notas', e.target.value || undefined)}
+                />
+              )}
+            </Campo>
+
+            <Acciones>
+              <Button type="submit" disabled={crear.isPending}>
+                {crear.isPending ? 'Registrando…' : 'Registrar movimiento'}
+              </Button>
+            </Acciones>
+          </CuerpoVentana>
+        </CardContent>
+      </Card>
     </>
   );
 }

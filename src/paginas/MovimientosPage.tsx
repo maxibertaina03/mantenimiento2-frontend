@@ -1,31 +1,37 @@
-import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 import { useState } from 'react';
 import { useMateriales } from '@/api/materiales';
 import { ComboProveedor } from '@/componentes/ComboProveedor';
-import {
-  obtenerTodosLosMovimientos,
-  useActualizarMovimiento,
-  useEdicionesMovimiento,
-  useMovimientos,
-} from '@/api/movimientos';
+import { obtenerTodosLosMovimientos, useMovimientos } from '@/api/movimientos';
 import { useUsuarioActual } from '@/api/usuarios';
 import { BadgeMovimiento } from '@/componentes/BadgeMovimiento';
 import { Cargando, EstadoVacio, MensajeError } from '@/componentes/Estados';
-import { CampoNumero } from '@/componentes/CampoNumero';
 import { AccionesFila } from '@/componentes/AccionesFila';
+import { Campo, CampoCompuesto } from '@/componentes/Campos';
 import { Modal } from '@/componentes/Modal';
+import { CambiosMovimiento } from '@/componentes/movimientos/CambiosMovimiento';
+import { EditarMovimiento } from '@/componentes/movimientos/EditarMovimiento';
+import { BarraFiltros, CabeceraPagina, CampoBuscar, Paginacion } from '@/componentes/Pagina';
+import {
+  Celda,
+  CeldaAcciones,
+  CeldaTitulo,
+  Fila,
+  TablaTarjetas,
+} from '@/componentes/TablaTarjetas';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
 import { descargarCsv, generarCsv, sufijoFechaArchivo } from '@/lib/csv';
 import { exportarPdf } from '@/lib/pdf';
 import { armarTabla, posicionDe, type ColumnaReporte } from '@/lib/columnasReporte';
 import { ElegirColumnas, type FormatoExportacion } from '@/componentes/ElegirColumnas';
-import { formatearFecha, formatearNumero, isoADatetimeLocal } from '@/lib/formato';
+import { formatearFecha, formatearNumero } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
 import {
-  type ActualizarMovimientoInput,
   ETIQUETA_MOTIVO,
   type FiltrosMovimientos,
   MOTIVOS_MOVIMIENTO,
-  MOTIVOS_POR_TIPO,
   type MotivoMovimiento,
   type Movimiento,
   TIPOS_MOVIMIENTO,
@@ -105,6 +111,9 @@ export function MovimientosPage() {
     setPagina(1);
   };
 
+  /** Cuántos hay puestos, sin contar el buscador. */
+  const puestos = [materialId, tipo, motivo, fechaDesde, fechaHasta, proveedor].filter(Boolean).length;
+
   // Resumen legible de los filtros activos (para el subtítulo del PDF).
   const resumenFiltros = (): string => {
     const partes: string[] = [];
@@ -151,13 +160,18 @@ export function MovimientosPage() {
 
   return (
     <>
-      <div className="cabecera-pagina">
-        <h1>Historial de movimientos</h1>
-        <button className="btn btn-primario" onClick={() => setEligiendoColumnas(true)}>
-          <Download className="icono" aria-hidden />
+      <CabeceraPagina
+        titulo="Historial de movimientos"
+        detalle={
+          data &&
+          `${formatearNumero(data.total)} movimiento(s)${isFetching ? ' · actualizando…' : ''}`
+        }
+      >
+        <Button onClick={() => setEligiendoColumnas(true)}>
+          <Download aria-hidden />
           Exportar
-        </button>
-      </div>
+        </Button>
+      </CabeceraPagina>
 
       {errorExport && <MensajeError error={new Error(errorExport)} />}
       {eligiendoColumnas && (
@@ -174,88 +188,102 @@ export function MovimientosPage() {
         />
       )}
 
-      {/* ── Filtros ── */}
-      <div className="panel">
-        <div className="grilla-filtros">
-          <div className="campo">
-            <label>Material</label>
-            <select value={materialId} onChange={(e) => enFiltro(setMaterialId)(e.target.value)}>
-              <option value="">Todos</option>
+      <BarraFiltros
+        activos={puestos}
+        buscador={
+          <CampoBuscar
+            valor={referencia}
+            onCambio={enFiltro(setReferencia)}
+            placeholder="Referencia: OC-2026-0036, OT-2026-0012…"
+          />
+        }
+      >
+        <Campo etiqueta="Material">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={materialId}
+              onChange={(e) => enFiltro(setMaterialId)(e.target.value)}
+            >
+              <NativeSelectOption value="">Todos</NativeSelectOption>
               {materiales?.datos.map((m) => (
-                <option key={m.id} value={m.id}>
+                <NativeSelectOption key={m.id} value={m.id}>
                   {m.nombre}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-          </div>
-          <div className="campo">
-            <label>Tipo</label>
-            <select
+            </NativeSelect>
+          )}
+        </Campo>
+        <Campo etiqueta="Tipo">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
               value={tipo}
               onChange={(e) => enFiltro(setTipo)(e.target.value as TipoMovimiento | '')}
             >
-              <option value="">Todos</option>
+              <NativeSelectOption value="">Todos</NativeSelectOption>
               {TIPOS_MOVIMIENTO.map((t) => (
-                <option key={t} value={t}>
+                <NativeSelectOption key={t} value={t}>
                   {t}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-          </div>
-          <div className="campo">
-            <label>Motivo</label>
-            <select
+            </NativeSelect>
+          )}
+        </Campo>
+        <Campo etiqueta="Motivo">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
               value={motivo}
               onChange={(e) => enFiltro(setMotivo)(e.target.value as MotivoMovimiento | '')}
             >
-              <option value="">Todos</option>
+              <NativeSelectOption value="">Todos</NativeSelectOption>
               {MOTIVOS_MOVIMIENTO.map((m) => (
-                <option key={m} value={m}>
+                <NativeSelectOption key={m} value={m}>
                   {m}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-          </div>
-          <div className="campo">
-            <label>Desde</label>
-            <input
+            </NativeSelect>
+          )}
+        </Campo>
+        <Campo etiqueta="Desde">
+          {(p) => (
+            <Input
+              {...p}
               type="date"
               value={fechaDesde}
               onChange={(e) => enFiltro(setFechaDesde)(e.target.value)}
             />
-          </div>
-          <div className="campo">
-            <label>Hasta</label>
-            <input
+          )}
+        </Campo>
+        <Campo etiqueta="Hasta">
+          {(p) => (
+            <Input
+              {...p}
               type="date"
               value={fechaHasta}
               onChange={(e) => enFiltro(setFechaHasta)(e.target.value)}
             />
-          </div>
-          <div className="campo">
-            <label>Proveedor</label>
-            <ComboProveedor
-              key={proveedor?.id ?? 'ninguno'}
-              inicial={proveedor}
-              onCambio={(p) => enFiltro(setProveedor)(p ? { id: p.id, nombre: p.nombre } : null)}
-            />
-          </div>
-          <div className="campo">
-            <label>Referencia</label>
-            <input
-              type="search"
-              placeholder="OC-2026-0036, OT-2026-0012…"
-              value={referencia}
-              onChange={(e) => enFiltro(setReferencia)(e.target.value)}
-            />
-          </div>
-          <div className="campo" style={{ display: 'flex', alignItems: 'flex-end' }}>
-            <button className="btn" onClick={limpiar}>
-              Limpiar filtros
-            </button>
-          </div>
-        </div>
-      </div>
+          )}
+        </Campo>
+        <CampoCompuesto etiqueta="Proveedor">
+          <ComboProveedor
+            key={proveedor?.id ?? 'ninguno'}
+            etiqueta="Proveedor"
+            inicial={proveedor}
+            onCambio={(p) => enFiltro(setProveedor)(p ? { id: p.id, nombre: p.nombre } : null)}
+          />
+        </CampoCompuesto>
+        {(puestos > 0 || referencia) && (
+          <Button variant="outline" className="bg-card max-sm:h-11" onClick={limpiar}>
+            <X aria-hidden />
+            Limpiar filtros
+          </Button>
+        )}
+      </BarraFiltros>
 
       {isLoading && <Cargando />}
       {error && <MensajeError error={error} />}
@@ -266,79 +294,67 @@ export function MovimientosPage() {
 
       {data && data.datos.length > 0 && (
         <>
-          <div className="tabla-scroll tabla-cards-contenedor">
-          <table className="tabla tabla-cards">
-            <thead>
-              <tr>
-                <th>Fecha</th>
-                <th>Material</th>
-                <th>Tipo</th>
-                <th>Motivo</th>
-                <th className="num">Cantidad</th>
-                <th>Proveedor</th>
-                <th>Usuario</th>
-                <th>Referencia</th>
-                <th>Notas</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.datos.map((m: Movimiento) => (
-                <tr key={m.id}>
-                  <td data-etiqueta="Fecha">{formatearFecha(m.fecha)}</td>
-                  <td data-etiqueta="Material">{m.materialNombre ?? '—'}</td>
-                  <td data-etiqueta="Tipo">
-                    <BadgeMovimiento tipo={m.tipo} />
-                  </td>
-                  <td data-etiqueta="Motivo">{ETIQUETA_MOTIVO[m.motivo] ?? m.motivo}</td>
-                  <td className="num" data-etiqueta="Cantidad">
-                    {formatearNumero(m.cantidad)}
-                  </td>
-                  <td data-etiqueta="Proveedor">{m.proveedorNombre ?? '—'}</td>
-                  <td data-etiqueta="Usuario">{m.usuarioNombre ?? '—'}</td>
-                  <td data-etiqueta="Referencia">{m.referenciaTrabajo ?? '—'}</td>
-                  <td data-etiqueta="Notas">{m.notas ?? '—'}</td>
-                  <td className="celda-acciones">
-                    <AccionesFila
-                      descripcion={`el movimiento de ${m.materialNombre ?? 'material'}`}
-                      onVer={m.editado ? () => setViendo(m) : undefined}
-                      onEditar={puedeEditar(m) ? () => setEditando(m) : undefined}
-                    />
-                    {m.editado && <span className="texto-suave texto-chico">editado</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
+          <TablaTarjetas
+            columnas={[
+              'Fecha',
+              'Material',
+              'Tipo',
+              'Motivo',
+              'Cantidad',
+              'Proveedor',
+              'Usuario',
+              'Referencia',
+              'Notas',
+              '',
+            ]}
+          >
+            {data.datos.map((m: Movimiento) => (
+              // En la tarjeta, primero qué material es; la fecha pasa abajo.
+              <Fila key={m.id} className="tarjeta:flex tarjeta:flex-col">
+                <Celda etiqueta="Fecha">
+                  {formatearFecha(m.fecha)}
+                  {m.editado && <span className="block text-xs text-muted-foreground">editado</span>}
+                </Celda>
+                <CeldaTitulo className="tarjeta:-order-1">{m.materialNombre ?? '—'}</CeldaTitulo>
+                <Celda etiqueta="Tipo">
+                  <BadgeMovimiento tipo={m.tipo} />
+                </Celda>
+                <Celda etiqueta="Motivo">{ETIQUETA_MOTIVO[m.motivo] ?? m.motivo}</Celda>
+                <Celda etiqueta="Cantidad" className="font-semibold tabular-nums">
+                  {formatearNumero(m.cantidad)}
+                </Celda>
+                {/* En la tarjeta, lo que está vacío no ocupa un renglón. */}
+                <Celda etiqueta="Proveedor" className={m.proveedorNombre ? '' : 'tarjeta:hidden'}>
+                  {m.proveedorNombre ?? '—'}
+                </Celda>
+                <Celda etiqueta="Usuario">{m.usuarioNombre ?? '—'}</Celda>
+                <Celda
+                  etiqueta="Referencia"
+                  className={m.referenciaTrabajo ? '' : 'tarjeta:hidden'}
+                >
+                  {m.referenciaTrabajo ?? '—'}
+                </Celda>
+                <Celda etiqueta="Notas" className={m.notas ? '' : 'tarjeta:hidden'}>
+                  {m.notas ?? '—'}
+                </Celda>
+                <CeldaAcciones menu>
+                  <AccionesFila
+                    menuEnTarjeta
+                    descripcion={`el movimiento de ${m.materialNombre ?? 'material'}`}
+                    onVer={m.editado ? () => setViendo(m) : undefined}
+                    onEditar={puedeEditar(m) ? () => setEditando(m) : undefined}
+                  />
+                </CeldaAcciones>
+              </Fila>
+            ))}
+          </TablaTarjetas>
 
-          {/* ── Paginación ── */}
-          <div className="acciones paginacion">
-            <span className="texto-suave">
-              {data.total} movimiento(s){isFetching ? ' · actualizando…' : ''}
-            </span>
-            <div className="fila-acciones">
-              <button
-                className="btn btn-sm"
-                disabled={pagina <= 1}
-                onClick={() => setPagina((p) => p - 1)}
-              >
-                <ChevronLeft className="icono" aria-hidden />
-                Anterior
-              </button>
-              <span className="texto-suave" style={{ padding: '0 0.5rem' }}>
-                Página {pagina} de {totalPaginas}
-              </span>
-              <button
-                className="btn btn-sm"
-                disabled={pagina >= totalPaginas}
-                onClick={() => setPagina((p) => p + 1)}
-              >
-                Siguiente
-                <ChevronRight className="icono" aria-hidden />
-              </button>
-            </div>
-          </div>
+          <Paginacion
+            pagina={pagina}
+            paginas={totalPaginas}
+            total={`${data.total} movimiento(s)`}
+            onCambiar={setPagina}
+          />
         </>
       )}
 
@@ -348,7 +364,7 @@ export function MovimientosPage() {
         onCerrar={() => setEditando(null)}
       >
         {editando && (
-          <FormularioEdicion movimiento={editando} onListo={() => setEditando(null)} />
+          <EditarMovimiento movimiento={editando} onListo={() => setEditando(null)} />
         )}
       </Modal>
 
@@ -357,180 +373,8 @@ export function MovimientosPage() {
         abierto={!!viendo}
         onCerrar={() => setViendo(null)}
       >
-        {viendo && <Auditoria movimiento={viendo} />}
+        {viendo && <CambiosMovimiento movimiento={viendo} />}
       </Modal>
     </>
-  );
-}
-
-const ETIQUETAS: Record<string, string> = {
-  tipo: 'Tipo',
-  motivo: 'Motivo',
-  cantidad: 'Cantidad',
-  fecha: 'Fecha',
-  proveedorId: 'Proveedor',
-  referenciaTrabajo: 'Referencia',
-  notas: 'Notas',
-};
-
-/** Formulario de edición de un movimiento (exige motivo del cambio). */
-function FormularioEdicion({ movimiento, onListo }: { movimiento: Movimiento; onListo: () => void }) {
-  const actualizar = useActualizarMovimiento();
-  const [tipo, setTipo] = useState<TipoMovimiento>(movimiento.tipo);
-  const [motivo, setMotivo] = useState<MotivoMovimiento>(movimiento.motivo);
-  // `undefined` mientras el campo esta vacio: el input es obligatorio, asi
-  // que el navegador no deja enviar el formulario en ese estado.
-  const [cantidad, setCantidad] = useState<number | undefined>(movimiento.cantidad);
-  const [fechaLocal, setFechaLocal] = useState(isoADatetimeLocal(movimiento.fecha));
-  const [referencia, setReferencia] = useState(movimiento.referenciaTrabajo ?? '');
-  const [notas, setNotas] = useState(movimiento.notas ?? '');
-  const [motivoEdicion, setMotivoEdicion] = useState('');
-
-  const motivosDisponibles = MOTIVOS_POR_TIPO[tipo];
-
-  const cambiarTipo = (nuevo: TipoMovimiento) => {
-    setTipo(nuevo);
-    if (!MOTIVOS_POR_TIPO[nuevo].includes(motivo)) setMotivo(MOTIVOS_POR_TIPO[nuevo][0]);
-  };
-
-  const enviar = (e: React.FormEvent) => {
-    e.preventDefault();
-    const input: ActualizarMovimientoInput = {
-      tipo,
-      motivo,
-      cantidad: cantidad ?? 0,
-      fecha: fechaLocal ? new Date(fechaLocal).toISOString() : undefined,
-      referenciaTrabajo: referencia || undefined,
-      notas: notas || undefined,
-      motivoEdicion: motivoEdicion.trim(),
-    };
-    actualizar.mutate({ id: movimiento.id, input }, { onSuccess: onListo });
-  };
-
-  return (
-    <form onSubmit={enviar}>
-      {actualizar.error && <MensajeError error={actualizar.error} />}
-      <p className="texto-suave" style={{ marginTop: 0, fontSize: '0.85rem' }}>
-        Material: <strong>{movimiento.materialNombre}</strong> (al editar se recalcula su stock)
-      </p>
-
-      <div className="grilla-2">
-        <div className="campo">
-          <label>Tipo</label>
-          <select value={tipo} onChange={(e) => cambiarTipo(e.target.value as TipoMovimiento)}>
-            {TIPOS_MOVIMIENTO.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="campo">
-          <label>Motivo</label>
-          <select value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoMovimiento)}>
-            {motivosDisponibles.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="grilla-2">
-        <div className="campo">
-          <label>Cantidad{tipo === 'AJUSTE' && ' (stock absoluto)'}</label>
-          <CampoNumero
-            min={0}
-            step="0.001"
-            required
-            valor={cantidad}
-            onCambio={setCantidad}
-          />
-        </div>
-        <div className="campo">
-          <label>Fecha</label>
-          <input
-            type="datetime-local"
-            value={fechaLocal}
-            onChange={(e) => setFechaLocal(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="campo">
-        <label>Referencia de trabajo</label>
-        <input value={referencia} onChange={(e) => setReferencia(e.target.value)} placeholder="OT-1001" />
-      </div>
-      <div className="campo">
-        <label>Notas</label>
-        <textarea rows={2} value={notas} onChange={(e) => setNotas(e.target.value)} />
-      </div>
-
-      <div className="campo">
-        <label>Motivo del cambio (obligatorio)</label>
-        <textarea
-          rows={2}
-          required
-          minLength={3}
-          value={motivoEdicion}
-          onChange={(e) => setMotivoEdicion(e.target.value)}
-          placeholder="Ej: Cargué 100 por error, eran 60"
-        />
-      </div>
-
-      <div className="acciones">
-        <button type="button" className="btn" onClick={onListo}>
-          Cancelar
-        </button>
-        <button type="submit" className="btn btn-primario" disabled={actualizar.isPending}>
-          {actualizar.isPending ? 'Guardando…' : 'Guardar cambios'}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-/** Muestra el historial de ediciones (auditoría) de un movimiento. */
-function Auditoria({ movimiento }: { movimiento: Movimiento }) {
-  const { data, isLoading, error } = useEdicionesMovimiento(movimiento.id, true);
-
-  if (isLoading) return <Cargando />;
-  if (error) return <MensajeError error={error} />;
-  if (!data || data.length === 0)
-    return <p className="texto-suave">Este movimiento no tiene ediciones.</p>;
-
-  return (
-    <div>
-      {data.map((ed) => {
-        const campos = Object.keys(ed.cambios.despues).filter(
-          (k) => String(ed.cambios.antes[k]) !== String(ed.cambios.despues[k]),
-        );
-        return (
-          <div key={ed.id} className="panel" style={{ marginBottom: '0.75rem' }}>
-            <div className="texto-suave" style={{ fontSize: '0.8rem' }}>
-              {formatearFecha(ed.creadoEn)} · {ed.usuarioNombre ?? 'usuario desconocido'}
-            </div>
-            <p style={{ margin: '0.35rem 0' }}>
-              <strong>Motivo:</strong> {ed.motivo}
-            </p>
-            {campos.length > 0 ? (
-              <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
-                {campos.map((k) => (
-                  <li key={k} style={{ fontSize: '0.85rem' }}>
-                    {ETIQUETAS[k] ?? k}: <span className="texto-suave">{String(ed.cambios.antes[k] ?? '—')}</span>{' '}
-                    → <strong>{String(ed.cambios.despues[k] ?? '—')}</strong>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <span className="texto-suave" style={{ fontSize: '0.85rem' }}>
-                Sin cambios en los datos.
-              </span>
-            )}
-          </div>
-        );
-      })}
-    </div>
   );
 }
