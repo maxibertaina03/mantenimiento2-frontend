@@ -45,4 +45,22 @@ describe('Pestanas', () => {
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.getByText('Se ve detalle')).toBeInTheDocument();
   });
+
+  it('marca la que tiene algo para mirar', () => {
+    render(
+      <Pestanas
+        etiqueta="Secciones"
+        pestanas={[
+          { id: 'a', titulo: 'Repuestos', cuenta: 1, alerta: true },
+          { id: 'b', titulo: 'Trabajos', cuenta: 2 },
+        ]}
+        elegida="a"
+        onCambio={() => {}}
+      >
+        nada
+      </Pestanas>,
+    );
+    expect(screen.getByText('1')).toHaveAttribute('data-alerta', 'true');
+    expect(screen.getByText('2')).not.toHaveAttribute('data-alerta');
+  });
 });

@@ -67,6 +67,29 @@ export function TextoOEnlace({ valor }: { valor: string }) {
   );
 }
 
+/** Unas pocas cifras en un renglón: «12 trabajos · 3 preventivos». */
+export function Cifras({
+  cifras,
+}: {
+  cifras: ({ numero: ReactNode; texto: string } | false)[];
+}) {
+  return (
+    <div
+      data-slot="cifras"
+      className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-y py-3 text-sm"
+    >
+      {cifras.map(
+        (c) =>
+          c && (
+            <span key={c.texto}>
+              <b className="text-lg tabular-nums">{c.numero}</b> {c.texto}
+            </span>
+          ),
+      )}
+    </div>
+  );
+}
+
 /** Una lista de renglones separados por una línea. */
 export function Lista(props: ComponentProps<'ul'>) {
   return <ul data-slot="lista" {...props} />;

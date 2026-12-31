@@ -7,6 +7,8 @@ export interface Pestana<Id extends string> {
   titulo: string;
   /** Cuántas cosas hay adentro; en 0 o sin dato no se muestra. */
   cuenta?: number;
+  /** Hay algo para mirar: el número va en ámbar. */
+  alerta?: boolean;
 }
 
 /**
@@ -50,7 +52,14 @@ export function Pestanas<Id extends string>({
               >
                 {/* El espacio no se ve: es para que no se lea «Detalle3». */}
                 {p.titulo}{' '}
-                {p.cuenta ? <Badge variant="secondary">{p.cuenta}</Badge> : null}
+                {p.cuenta ? (
+                  <Badge
+                    variant={p.alerta ? 'alerta' : 'secondary'}
+                    data-alerta={p.alerta || undefined}
+                  >
+                    {p.cuenta}
+                  </Badge>
+                ) : null}
               </TabsTrigger>
             ))}
           </TabsList>

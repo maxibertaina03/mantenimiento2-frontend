@@ -22,12 +22,15 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from './ui/input-group';
  */
 export function CabeceraPagina({
   titulo,
+  imagen,
   volver,
   insignia,
   detalle,
   children,
 }: {
   titulo: string;
+  /** La foto, a la izquierda del título. */
+  imagen?: ReactNode;
   /** En una ficha, a qué listado se vuelve. */
   volver?: { a: string; texto: string };
   /** El estado, al lado del título. */
@@ -52,20 +55,25 @@ export function CabeceraPagina({
             {volver.texto}
           </Link>
         )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1
-            data-slot="titulo"
-            className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere celular:text-xl"
-          >
-            {titulo}
-          </h1>
-          {insignia}
+        <div className={imagen ? 'flex items-center gap-4 max-sm:gap-3' : undefined}>
+          {imagen}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1
+                data-slot="titulo"
+                className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere celular:text-xl"
+              >
+                {titulo}
+              </h1>
+              {insignia}
+            </div>
+            {detalle && (
+              <p data-slot="detalle" className="mt-1 text-sm text-muted-foreground">
+                {detalle}
+              </p>
+            )}
+          </div>
         </div>
-        {detalle && (
-          <p data-slot="detalle" className="mt-1 text-sm text-muted-foreground">
-            {detalle}
-          </p>
-        )}
       </div>
       {Children.toArray(children).length > 0 && (
         <div
@@ -226,8 +234,8 @@ export function Resumen({ datos }: { datos: { numero: ReactNode; texto: string }
       className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3 max-sm:grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] max-sm:gap-2"
     >
       {datos.map(({ numero, texto }) => (
-        <Card key={texto} className="flex-col-reverse justify-end gap-0.5 px-4 [--card-spacing:--spacing(3)]">
-          <dt data-slot="resumen-texto" className="text-sm text-muted-foreground">
+        <Card key={texto} className="flex-col-reverse justify-end gap-0.5 px-4 max-sm:px-2.5 [--card-spacing:--spacing(3)]">
+          <dt data-slot="resumen-texto" className="text-sm wrap-break-word hyphens-auto max-sm:text-xs text-muted-foreground">
             {texto}
           </dt>
           <dd data-slot="resumen-numero" className="text-2xl font-bold tracking-tight tabular-nums">

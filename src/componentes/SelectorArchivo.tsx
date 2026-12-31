@@ -64,10 +64,9 @@ export function SelectorArchivo({
     onElegir(archivos);
   };
 
-  // Las dos clases viejas quedan: legado.css las usa para separarlo de la foto.
   const clases = cn(
-    'selector-archivo rounded-xl border-2 border-dashed border-(--primario-borde) bg-secondary transition-colors',
-    compacto && 'selector-archivo-compacto inline-block rounded-full border border-solid',
+    'rounded-xl border-2 border-dashed border-(--primario-borde) bg-secondary transition-colors',
+    compacto && 'inline-block rounded-full border border-solid',
     encima && 'border-primary',
     inactivo ? 'opacity-80' : 'hover:border-primary',
   );
@@ -93,7 +92,7 @@ export function SelectorArchivo({
         data-slot="selector-archivo-boton"
         className={cn(
           'flex w-full cursor-pointer items-center gap-3.5 rounded-lg px-4.5 py-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-progress',
-          compacto && 'gap-2 rounded-full py-1.5 pr-3.5 pl-1.5',
+          compacto && 'gap-2 rounded-full celular:min-h-11 py-1.5 pr-3.5 pl-1.5',
         )}
         disabled={inactivo}
         aria-describedby={ayuda ? idAyuda : undefined}

@@ -4,6 +4,14 @@
    shadcn/ui se reconocen porque llevan data-slot. En la última fase de la
    migración esto se cambia por el original (ver SHADCN_MIGRATION.md). */
 
+/* Un `border` de Tailwind sin color toma el gris del sistema, lleve o no
+   data-slot. Sin esto sale del color del texto: casi negro. */
+*,
+::before,
+::after {
+  border-color: var(--border);
+}
+
 [data-slot],
 [data-slot]::before,
 [data-slot]::after {

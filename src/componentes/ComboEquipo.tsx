@@ -10,6 +10,8 @@ interface Props {
   /** El equipo ya elegido, para mostrarlo al abrir una orden que lo tenía. */
   inicial?: { id: string; nombre: string } | null;
   onCambio: (equipo: { id: string; nombre: string } | null) => void;
+  /** El nombre del campo, si no está adentro de un `<label>`. */
+  etiqueta?: string;
 }
 
 type Elegido = { id: string; nombre: string; fotoUrl?: string | null };
@@ -68,7 +70,7 @@ function Miniatura({
  * a la chapa y queda elegida, que es lo más rápido cuando se está parado al
  * lado del equipo que se acaba de arreglar.
  */
-export function ComboEquipo({ inicial = null, onCambio }: Props) {
+export function ComboEquipo({ inicial = null, onCambio, etiqueta }: Props) {
   const buscador = useBuscador();
   const [seleccionado, setSeleccionado] = useState<Elegido | null>(inicial);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -121,6 +123,7 @@ export function ComboEquipo({ inicial = null, onCambio }: Props) {
       <BuscadorConLista
         buscador={buscador}
         elegido={seleccionado}
+        etiqueta={etiqueta}
         placeholder="Buscar equipo, o escaneá su QR…"
         opcionVacia="— Sin equipo —"
         opciones={
