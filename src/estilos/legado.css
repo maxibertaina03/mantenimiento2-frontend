@@ -93,13 +93,6 @@ h3:where(:not([data-slot])) {
   font-size: var(--texto-base);
 }
 
-/* Los botones de la cabecera, para que no se peguen entre si. */
-.acciones-cabecera {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
 /* Cabecera de cada bloque de la pantalla de inicio: titulo + contador. */
 .cabecera-bloque {
   display: flex;
@@ -297,10 +290,6 @@ h3:where(:not([data-slot])) {
 .tabla tbody tr:hover {
   background: #f8faff;
 }
-.tabla .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
 
 /* ── Botones ── */
 .btn {
@@ -457,20 +446,6 @@ h3:where(:not([data-slot])) {
   border-color: var(--primario);
   box-shadow: var(--anillo-foco);
 }
-
-/* Equipos con su foto chica: se reconoce la máquina sin leer el nombre. */
-.combo-foto {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 6px;
-  object-fit: cover;
-  background: var(--panel-suave);
-  border: 1px solid var(--color-borde);
-}
-.combo-foto-vacia {
-  display: block;
-}
 /* ── Badges / estados ── */
 .badge {
   display: inline-flex;
@@ -490,10 +465,6 @@ h3:where(:not([data-slot])) {
 .badge-entrada {
   background: var(--exito-suave);
   color: var(--exito);
-}
-.badge-bajo {
-  background: var(--color-alerta-fondo);
-  color: var(--color-alerta-texto);
 }
 
 /* ── Mensajes ── */
@@ -544,23 +515,6 @@ h3:where(:not([data-slot])) {
 }
 .texto-suave {
   color: var(--color-texto-suave);
-}
-
-/* El material ya existía: se ofrece usarlo en vez de solo decir que no. */
-.aviso-repetido {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid var(--alerta-borde);
-  border-radius: 8px;
-  background: var(--alerta-suave);
-  color: var(--alerta-texto);
-  font-size: var(--texto-base);
-}
-.aviso-repetido p {
-  margin: 0;
 }
 
 .modal-cuerpo {
@@ -636,17 +590,6 @@ h3:where(:not([data-slot])) {
   .girando {
     animation: none;
   }
-}
-
-/* Boton que se ve como un enlace (accion dentro de un cartel). */
-.boton-enlace {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
 /* ─────────── Módulos IT y Órdenes de compra ─────────── */
@@ -783,8 +726,7 @@ h3:where(:not([data-slot])) {
 }
 .badge-ok::before,
 .badge-aviso::before,
-.badge-bajo::before,
-.badge-error::before{
+.badge-error::before {
   content: '';
   width: 6px;
   height: 6px;
@@ -989,33 +931,10 @@ button {
   padding-right: 2rem;
 }
 
-/* Filas de campo + botón al lado (ej: Categoría + "Nueva"): si no entran en
-   una línea, el botón baja en vez de aplastar al control. */
-.campo-con-boton {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.campo-con-boton > select,
-.campo-con-boton > input {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-.campo-con-boton > .btn {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
 /* Las etiquetas pueden ocupar dos renglones antes que recortarse. */
 .campo label,
 .formulario-modal label {
   overflow-wrap: anywhere;
-}
-
-/* Un campo que necesita todo el ancho de la grilla (textos largos, combos). */
-.campo-ancho {
-  grid-column: 1 / -1;
 }
 
 /* ═══════════ Tablas que se vuelven tarjetas en celular ═══════════
@@ -1151,15 +1070,6 @@ tr:hover .btn-icono {
   background: var(--peligro-suave);
   border-color: var(--peligro-borde);
   color: var(--peligro);
-}
-
-/* La fila entera abre el detalle. El cursor lo anticipa. */
-.fila-clickeable {
-  cursor: pointer;
-}
-.fila-clickeable:focus-visible {
-  outline: 2px solid var(--color-primario, var(--primario));
-  outline-offset: -2px;
 }
 
 @media (max-width: 700px) {
@@ -1358,83 +1268,6 @@ tr:hover .btn-icono {
 }
 .otras-fotos-alta > :not(.input) {
   flex: 1 1 220px;
-}
-
-/* Ficha del material: los datos y, al costado, la foto para reconocerlo.
-   En el celular la foto baja abajo de los datos. */
-.ficha-material {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-}
-@media (min-width: 760px) {
-  .ficha-material:has(.foto-material) {
-    grid-template-columns: minmax(0, 1fr) 260px;
-  }
-}
-/* En la lista: una miniatura al lado del nombre de los que tienen foto. */
-.nombre-con-foto {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: var(--texto);
-}
-.nombre-material {
-  color: var(--texto);
-}
-.nombre-material:hover,
-tr:hover .nombre-material {
-  color: var(--primario);
-}
-/* El nombre y, abajo, dónde está guardado: se encuentra sin abrir la ficha. */
-.nombre-y-lugar {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.nombre-material {
-  font-weight: 600;
-}
-.lugar-material {
-  font-size: var(--texto-xs);
-  color: var(--texto-suave);
-}
-.miniatura-material {
-  width: 38px;
-  height: 38px;
-  flex: none;
-  object-fit: cover;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--panel-suave);
-}
-/* Sin foto: un recuadro con un ícono tenue, así la columna queda pareja. */
-.miniatura-vacia {
-  display: grid;
-  place-items: center;
-  color: var(--borde-fuerte);
-}
-.miniatura-vacia svg {
-  width: 17px;
-  height: 17px;
-}
-
-.foto-material {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  align-items: stretch;
-}
-.foto-material .btn {
-  align-self: flex-start;
-}
-
-.foto-equipo-vacia {
-  display: grid;
-  place-items: center;
-  min-height: 120px;
-  color: var(--color-texto-suave);
-  font-size: var(--texto-base);
 }
 
 /* Historial de intervenciones. */
@@ -1641,30 +1474,6 @@ tr:hover .nombre-material {
 .atajo-repuesto-cantidad {
   font-size: var(--texto-xs);
   color: var(--color-texto-suave);
-}
-
-/* En la ficha del material: las máquinas que lo llevan, con su foto. */
-.equipos-de-material {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: 0.5rem;
-}
-.equipo-de-material {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  color: var(--color-texto);
-  text-decoration: none;
-}
-.equipo-de-material:hover {
-  border-color: var(--color-primario);
-  background: var(--panel-suave);
 }
 
 /* ═══════════ La página de un equipo (/equipos/:id) ═══════════ */
@@ -2378,34 +2187,6 @@ tr:hover .nombre-material {
   width: calc(100% - 1.6rem);
 }
 
-/* Qué columnas lleva un reporte (ElegirColumnas): casillas en dos columnas,
-   grandes para el dedo. */
-.elegir-columnas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 0.25rem 0.75rem;
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-.elegir-columnas legend {
-  padding: 0;
-  margin-bottom: 0.4rem;
-}
-.formulario-modal label.elegir-columnas-opcion {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.55rem;
-  min-height: 2.5rem;
-  cursor: pointer;
-  font-weight: 400;
-}
-.formulario-modal .elegir-columnas-opcion input {
-  width: 1.1rem;
-  height: 1.1rem;
-  flex: none;
-}
-
 /* ─────────── El calendario en papel (CalendarioImpreso) ───────────
    Dos hojas pensadas para imprimir, en vez de la grilla de la pantalla: la
    semana del taller, con todo y casillas para tildar, y el mes resumido con la
@@ -2717,19 +2498,16 @@ tr:hover .nombre-material {
   /* Los botones de la cabecera, de a dos por fila y con el principal arriba y
      a lo ancho. Apilados de a uno, en Materiales eran siete botones que
      empujaban la lista casi una pantalla entera hacia abajo. */
-  .cabecera-pagina .fila-acciones,
-  .cabecera-pagina .acciones-cabecera {
+  .cabecera-pagina .fila-acciones {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
   }
-  .cabecera-pagina .fila-acciones .btn,
-  .cabecera-pagina .acciones-cabecera .btn {
+  .cabecera-pagina .fila-acciones .btn {
     width: 100%;
     min-width: 0;
   }
-  .cabecera-pagina .fila-acciones .btn-primario,
-  .cabecera-pagina .acciones-cabecera .btn-primario {
+  .cabecera-pagina .fila-acciones .btn-primario {
     grid-column: 1 / -1;
     order: -1;
   }
@@ -3165,125 +2943,6 @@ tr:hover .nombre-material {
   color: var(--color-alerta-texto);
 }
 
-/* ─────────── Toma de inventario ───────────
-   Pensada para el celular: un renglón por material, el campo a mano. */
-.cabecera-toma-titulo {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.cabecera-toma-titulo h1 {
-  margin: 0;
-}
-.avance-toma {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--color-fondo);
-  border: 1px solid var(--color-borde);
-  overflow: hidden;
-  margin: 0.6rem 0 0.3rem;
-}
-.avance-toma-barra {
-  height: 100%;
-  background: var(--color-primario);
-  transition: width 0.2s;
-}
-.grupo-toma {
-  margin-bottom: 1rem;
-}
-.grupo-toma-titulo {
-  font-size: var(--texto-md);
-  margin: 0.75rem 0 0.4rem;
-  color: var(--color-texto-suave);
-}
-.renglon-toma {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  padding: 0.6rem 0.8rem;
-  background: var(--color-panel);
-  border: 1px solid var(--color-borde);
-  border-radius: 10px;
-  margin-bottom: 0.4rem;
-}
-.renglon-toma-difiere {
-  border-color: var(--color-alerta-borde);
-  background: var(--color-alerta-fondo);
-}
-.renglon-toma-material {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1 1 14rem;
-}
-.renglon-toma-material .btn-enlace {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  font-size: inherit;
-}
-.renglon-toma-material .btn-enlace .icono { width: 13px; height: 13px; }
-/* «En cero»: lo que figura en 0 se mira y se confirma junto. */
-.panel-en-cero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.9rem 1.1rem;
-  margin-bottom: 1rem;
-}
-.panel-en-cero p { margin: 0; flex: 1 1 18rem; }
-.aviso-en-cero { margin: 0 0 0.75rem; }
-/* Lo que se cambió de lugar en la toma, al final de la lista. */
-.reubicados-toma { margin-top: 1rem; padding: 0.9rem 1.1rem; }
-.reubicados-toma h2 { font-size: var(--texto-base); margin: 0 0 0.5rem; }
-.reubicados-toma ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
-.renglon-toma-conteo {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.renglon-toma-conteo input {
-  width: 7rem;
-  text-align: right;
-  font-size: var(--texto-md);
-  padding: 0.45rem 0.6rem;
-}
-.renglon-toma-valor {
-  font-weight: 700;
-  min-width: 3rem;
-  text-align: right;
-}
-.renglon-toma-estado {
-  min-width: 1.2rem;
-  color: var(--color-texto-suave);
-}
-.lista-confirmar-toma {
-  margin: 0;
-  padding-left: 1.1rem;
-}
-.lista-confirmar-toma li + li {
-  margin-top: 0.35rem;
-}
-.lista-diferencias {
-  margin: 0;
-  padding-left: 1.1rem;
-  color: var(--color-alerta-texto);
-}
-@media (max-width: 600px) {
-  .renglon-toma-conteo {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .renglon-toma-conteo input {
-    flex: 1;
-    max-width: 10rem;
-  }
-}
-
 /* ─────────── Controles sueltos (fuera de .campo): todos con el mismo aspecto ─────────── */
 :where(:not([data-slot])):where(select, textarea, input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'])) {
   font-family: inherit;
@@ -3417,70 +3076,6 @@ label.casilla .icono {
     font-size: var(--texto-xl);
   }
 }
-
-/* ─────────── Elegir el tipo de movimiento: tres botones grandes ─────────── */
-.selector-tipo {
-  border: none;
-  padding: 0;
-  margin: 0 0 0.9rem;
-  min-width: 0;
-}
-.selector-tipo legend {
-  font-weight: 600;
-  font-size: var(--texto-sm);
-  color: #374151;
-  margin-bottom: 0.35rem;
-  padding: 0;
-}
-.opciones-tipo {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-/* `.selector-tipo .opcion-tipo` y no solo `.opcion-tipo`: el fieldset lleva
-   la clase `campo`, y `.campo label` lo pisaba con display:block. */
-.selector-tipo .opcion-tipo {
-  --tono: var(--primario);
-  --tono-suave: var(--primario-suave);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.75rem 0.5rem;
-  border: 1px solid var(--borde-fuerte);
-  border-radius: var(--radio);
-  background: var(--panel);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, color 0.12s;
-}
-.opcion-tipo .icono {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  color: var(--texto-tenue);
-}
-/* El radio queda para el teclado y los lectores de pantalla; se ve el botón. */
-.opcion-tipo input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.opcion-tipo:has(input:focus-visible) {
-  box-shadow: var(--anillo-foco);
-}
-.opcion-tipo:has(input:checked) {
-  border-color: var(--tono);
-  background: var(--tono-suave);
-  color: var(--tono);
-}
-.opcion-tipo:has(input:checked) .icono {
-  color: var(--tono);
-}
-.selector-tipo .tipo-entrada { --tono: var(--exito); --tono-suave: var(--exito-suave); }
-.selector-tipo .tipo-salida { --tono: var(--peligro); --tono-suave: var(--peligro-suave); }
-.selector-tipo .tipo-ajuste { --tono: var(--info); --tono-suave: var(--info-suave); }
 
 /* ─────────── Anotador de pendientes ─────────── */
 .anotador {
@@ -4005,111 +3600,6 @@ label.casilla .icono {
   align-items: center;
   gap: 0.4rem;
   margin: 0 0 0.9rem;
-}
-
-/* Exportar con vista previa (ElegirColumnas): las columnas a la izquierda y
-   la hoja a la derecha, con el estilo del PDF (encabezado azul, filas
-   alternadas). En el celular, una debajo de la otra. */
-.exportar-con-previa {
-  display: grid;
-  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-/* En el modal completo, la vista previa llena todo el alto que queda. */
-.exportar-completo {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.exportar-completo .exportar-con-previa {
-  flex: 1 1 auto;
-  min-height: 0;
-  align-items: stretch;
-}
-.exportar-completo .vista-previa-reporte {
-  min-height: 0;
-}
-.exportar-completo .vista-previa-hoja {
-  flex: 1 1 auto;
-  max-height: none;
-  min-height: 0;
-}
-.exportar-completo .vista-previa-tabla {
-  font-size: 0.78rem;
-}
-.exportar-con-previa .elegir-columnas {
-  grid-template-columns: 1fr;
-}
-.elegir-columnas-lado {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-.vista-previa-reporte {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-}
-.vista-previa-cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-}
-.vista-previa-hoja {
-  overflow: auto;
-  max-height: 420px;
-  padding: 0.9rem;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: #fff;
-  box-shadow: inset 0 0 0 4px var(--panel-suave);
-}
-.vista-previa-tabla {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.72rem;
-  color: #1f2933;
-}
-.vista-previa-tabla th {
-  background: #2563eb;
-  color: #fff;
-  font-weight: 700;
-  text-align: left;
-  padding: 0.35rem 0.45rem;
-  white-space: nowrap;
-}
-.vista-previa-tabla td {
-  padding: 0.3rem 0.45rem;
-  border-bottom: 1px solid #eef1f4;
-  vertical-align: top;
-  max-width: 18rem;
-}
-.vista-previa-tabla tbody tr:nth-child(even) td {
-  background: #f6f8fa;
-}
-.vista-previa-vacia {
-  margin: 1.5rem 0;
-  text-align: center;
-}
-@media (max-width: 760px) {
-  .exportar-con-previa {
-    grid-template-columns: 1fr;
-  }
-  .exportar-con-previa .elegir-columnas {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  }
-  .vista-previa-hoja {
-    max-height: 300px;
-  }
-}
-@media (max-width: 760px) {
-  /* Apiladas, la vista previa no tiene de dónde sacar alto: lleva uno propio. */
-  .exportar-completo .vista-previa-hoja {
-    min-height: 280px;
-  }
 }
 
 /* ─── Solicitudes de trabajo ─── */
