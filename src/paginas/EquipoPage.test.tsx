@@ -173,15 +173,15 @@ describe('La página del equipo', () => {
     mostrar();
 
     await waitFor(() =>
-      expect(screen.getByRole('tab', { name: /Repuestos/ })).toHaveTextContent('Repuestos1'),
+      expect(screen.getByRole('tab', { name: /Repuestos/ })).toHaveTextContent('Repuestos 1'),
     );
     await waitFor(() =>
-      expect(screen.getByRole('tab', { name: /Trabajos/ })).toHaveTextContent('Trabajos12'),
+      expect(screen.getByRole('tab', { name: /Trabajos/ })).toHaveTextContent('Trabajos 12'),
     );
     // El service vencido pone en ámbar el contador de Planes.
     await waitFor(() =>
       expect(
-        screen.getByRole('tab', { name: /Planes/ }).querySelector('.contador-pestana-alerta'),
+        screen.getByRole('tab', { name: /Planes/ }).querySelector('[data-alerta]'),
       ).not.toBeNull(),
     );
   });

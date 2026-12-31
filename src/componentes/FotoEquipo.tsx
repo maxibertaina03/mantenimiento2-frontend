@@ -4,6 +4,7 @@ import { useCambiarFotoEquipo } from '@/api/equipos';
 import { comprimirImagen, formatearBytes } from '@/lib/comprimirImagen';
 import { MensajeError } from './Estados';
 import { SelectorArchivo } from './SelectorArchivo';
+import { Alert, AlertDescription } from './ui/alert';
 import type { Equipo } from '@/tipos/equipo';
 
 /**
@@ -43,17 +44,17 @@ export function FotoEquipo({ equipo }: { equipo: Equipo }) {
   };
 
   return (
-    <div className="campo">
-      <label>Foto</label>
+    <div data-slot="foto-equipo" className="grid justify-items-start gap-2.5">
+      <span className="text-sm font-medium">Foto</span>
 
-      {equipo.fotoUrl ? (
+      {equipo.fotoUrl && (
         <img
           src={equipo.fotoUrl}
           alt={equipo.nombre}
-          className="foto-equipo"
+          className="block max-h-65 w-full rounded-lg border bg-background object-contain"
           loading="lazy"
         />
-      ) : null}
+      )}
 
       <SelectorArchivo
         accept="image/*"
@@ -64,8 +65,16 @@ export function FotoEquipo({ equipo }: { equipo: Equipo }) {
         ocupado={comprimiendo ? 'Achicando la imagen…' : cambiar.isPending ? 'Subiendo…' : null}
         onElegir={elegir}
       />
-      {ahorro && <span className="texto-suave texto-chico">Subida: {ahorro}</span>}
-      {errorLocal && <div className="alerta alerta-error">{errorLocal}</div>}
+      {ahorro && (
+        <span role="status" className="text-xs text-muted-foreground">
+          Subida: {ahorro}
+        </span>
+      )}
+      {errorLocal && (
+        <Alert variant="error">
+          <AlertDescription>{errorLocal}</AlertDescription>
+        </Alert>
+      )}
       {cambiar.error && <MensajeError error={cambiar.error} />}
     </div>
   );

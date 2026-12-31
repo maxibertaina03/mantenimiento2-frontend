@@ -1,8 +1,5 @@
-import {
-  FileText,
-  Plus,
-} from 'lucide-react';
-import { useRef, useState } from 'react';
+import { FileText, Plus } from 'lucide-react';
+import { useState } from 'react';
 import {
   MAXIMO_BYTES_MANUAL,
   useBorrarManual,
@@ -14,7 +11,13 @@ import {
 import { formatearFecha } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
 import { confirmar } from '@/lib/confirmar';
+import { BotonArchivo } from './BotonArchivo';
+import { Nota } from './Campos';
+import { Lista, Renglon } from './Datos';
 import { Cargando, MensajeError } from './Estados';
+import { TituloSeccion } from './Pagina';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
 
 const pesa = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -33,7 +36,6 @@ export function ManualesEquipo({ equipoId }: { equipoId: string }) {
   const borrar = useBorrarManual(equipoId);
   const enlace = useEnlaceManual();
 
-  const entrada = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
   const manuales = data?.manuales ?? [];
@@ -41,8 +43,7 @@ export function ManualesEquipo({ equipoId }: { equipoId: string }) {
   // algo que va a fallar es peor que no ofrecerlo.
   const disponible = data?.disponible ?? false;
 
-  const alElegir = async (archivo: File | undefined) => {
-    if (!archivo) return;
+  const alElegir = async (archivo: File) => {
     setAviso(null);
     try {
       // Se avisa antes de subir: un PDF de 40 MB tarda en subir desde el
@@ -61,9 +62,6 @@ export function ManualesEquipo({ equipoId }: { equipoId: string }) {
       await subir.mutateAsync(archivo);
     } catch (e) {
       setAviso(e instanceof Error ? e.message : 'No se pudo subir el manual.');
-    } finally {
-      // Sin esto, elegir dos veces el mismo archivo no dispara el evento.
-      if (entrada.current) entrada.current.value = '';
     }
   };
 
@@ -104,27 +102,17 @@ export function ManualesEquipo({ equipoId }: { equipoId: string }) {
 
   return (
     <>
-      <div className="cabecera-historial">
-        <h3 className="subtitulo-form">Manuales</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TituloSeccion>Manuales</TituloSeccion>
         {puedeSubir && disponible && (
-          <>
-            <input
-              ref={entrada}
-              type="file"
-              accept="application/pdf,.pdf"
-              style={{ display: 'none' }}
-              onChange={(e) => alElegir(e.target.files?.[0])}
-            />
-            <button
-              type="button"
-              className="btn btn-chico btn-primario"
-              onClick={() => entrada.current?.click()}
-              disabled={subir.isPending}
-            >
-              <Plus className="icono" aria-hidden />
-              {subir.isPending ? 'Subiendo…' : 'Subir manual (PDF)'}
-            </button>
-          </>
+          <BotonArchivo
+            accept="application/pdf,.pdf"
+            disabled={subir.isPending}
+            onElegir={(archivo) => void alElegir(archivo)}
+          >
+            <Plus aria-hidden />
+            {subir.isPending ? 'Subiendo…' : 'Subir manual (PDF)'}
+          </BotonArchivo>
         )}
       </div>
 
@@ -132,45 +120,58 @@ export function ManualesEquipo({ equipoId }: { equipoId: string }) {
       {error && <MensajeError error={error} />}
 
       {!isLoading && manuales.length === 0 && (
-        <p className="texto-suave texto-chico">
+        <Nota>
           {disponible
             ? 'Todavía no tiene ningún manual cargado.'
             : 'La carga de manuales no está configurada en el servidor.'}
-        </p>
+        </Nota>
       )}
 
       {manuales.length > 0 && (
-        <ul className="lista-catalogo">
+        <Lista>
           {manuales.map((m) => (
-            <li key={m.id}>
-              <span>
-                <FileText className="icono" aria-hidden />
-                <strong>{m.nombre}</strong>
-                <div className="texto-suave texto-chico">
-                  {pesa(m.tamanoBytes)} · {formatearFecha(m.subidoEn)}
-                  {m.subidoPor ? ` · ${m.subidoPor}` : ''}
-                </div>
+            <Renglon key={m.id} className="flex-wrap gap-x-4 gap-y-2">
+              <span className="flex min-w-0 flex-[1_1_12rem] items-start gap-2.5">
+                <FileText className="mt-0.5 size-4 flex-none text-primary" aria-hidden />
+                <span className="min-w-0 wrap-anywhere">
+                  <strong>{m.nombre}</strong>
+                  <span className="block text-xs text-muted-foreground">
+                    {pesa(m.tamanoBytes)} · {formatearFecha(m.subidoEn)}
+                    {m.subidoPor ? ` · ${m.subidoPor}` : ''}
+                  </span>
+                </span>
               </span>
-              <span className="acciones-catalogo">
-                <button className="btn btn-sm" onClick={() => abrir(m)} disabled={enlace.isPending}>
+              <span className="flex gap-2 max-sm:w-full max-sm:*:h-11 max-sm:*:flex-1">
+                <Button
+                  variant="outline"
+                  className="bg-card"
+                  title={`Abrir ${m.nombre}`}
+                  disabled={enlace.isPending}
+                  onClick={() => abrir(m)}
+                >
                   Abrir
-                </button>
+                </Button>
                 {puedeSubir && (
-                  <button
-                    className="btn btn-sm"
-                    onClick={() => quitar(m)}
+                  <Button
+                    variant="destructive"
+                    title={`Borrar ${m.nombre}`}
                     disabled={borrar.isPending}
+                    onClick={() => quitar(m)}
                   >
                     Borrar
-                  </button>
+                  </Button>
                 )}
               </span>
-            </li>
+            </Renglon>
           ))}
-        </ul>
+        </Lista>
       )}
 
-      {aviso && <p className="aviso-escaneo es-error">{aviso}</p>}
+      {aviso && (
+        <Alert variant="error">
+          <AlertDescription>{aviso}</AlertDescription>
+        </Alert>
+      )}
     </>
   );
 }

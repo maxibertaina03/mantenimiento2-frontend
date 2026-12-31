@@ -7,10 +7,16 @@ import type { Equipo } from '@/tipos/equipo';
 import { ETIQUETA_TIPO_TRABAJO, TIPOS_TRABAJO } from '@/tipos/ordenTrabajo';
 import type { OrdenTrabajo, TipoTrabajo } from '@/tipos/ordenTrabajo';
 import type { Proveedor } from '@/tipos/proveedor';
+import { AccionesVentana, Campo, CampoCompuesto, CuerpoVentana, Nota } from './Campos';
 import { ComboProveedor } from './ComboProveedor';
 import { EnviarOrdenTrabajo } from './EnviarOrdenTrabajo';
 import { MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
+import { Textarea } from './ui/textarea';
 
 /**
  * Mandar el equipo a un taller o proveedor de afuera: llenar un tubo,
@@ -77,104 +83,123 @@ export function MandarAServicioExterno({
   if (creada) {
     return (
       <Modal titulo="Mandar a servicio externo" abierto onCerrar={onCerrar}>
-        <div className="formulario-modal">
-          <div className="alerta alerta-exito">
-            <Check className="icono" aria-hidden />
-            Orden <strong>{creada.numero}</strong> abierta para{' '}
-            <strong>{creada.proveedorNombre ?? proveedor?.nombre}</strong>. Se descargó el PDF:
-            imprimilo para que viaje con el equipo y firmen al entregarlo.
-          </div>
+        <CuerpoVentana>
+          <Alert variant="exito" role="status">
+            <Check aria-hidden />
+            <AlertDescription>
+              Orden <strong>{creada.numero}</strong> abierta para{' '}
+              <strong>{creada.proveedorNombre ?? proveedor?.nombre}</strong>. Se descargó el PDF:
+              imprimilo para que viaje con el equipo y firmen al entregarlo.
+            </AlertDescription>
+          </Alert>
           {errorPdf && (
-            <div className="alerta alerta-error">
-              La orden quedó abierta, pero el PDF no se pudo armar. Probá de nuevo.
-            </div>
+            <Alert variant="error">
+              <AlertDescription>
+                La orden quedó abierta, pero el PDF no se pudo armar. Probá de nuevo.
+              </AlertDescription>
+            </Alert>
           )}
-          <p className="texto-suave texto-chico">
+          <Nota>
             El equipo figura «En reparación» mientras esté afuera. Cuando vuelva, tocá «Volvió del
             taller» en su ficha: se cierra la orden y queda en el historial.
-          </p>
-          <div className="acciones">
-            <button type="button" className="btn" onClick={() => imprimir(creada)}>
-              <Printer className="icono" aria-hidden />
+          </Nota>
+          <AccionesVentana>
+            <Button
+              variant="outline"
+              className="max-sm:basis-full"
+              onClick={() => imprimir(creada)}
+            >
+              <Printer aria-hidden />
               Descargar el PDF de nuevo
-            </button>
-            <button type="button" className="btn" onClick={() => setEnviando(true)}>
-              <Mail className="icono" aria-hidden />
+            </Button>
+            <Button
+              variant="outline"
+              className="max-sm:basis-full"
+              onClick={() => setEnviando(true)}
+            >
+              <Mail aria-hidden />
               Mandársela al taller
-            </button>
-            <button type="button" className="btn btn-primario" onClick={onCerrar}>
+            </Button>
+            <Button className="max-sm:basis-full" onClick={onCerrar}>
               Listo
-            </button>
-          </div>
-        </div>
+            </Button>
+          </AccionesVentana>
+        </CuerpoVentana>
       </Modal>
     );
   }
 
   return (
     <Modal titulo={`Mandar ${equipo.nombre} a servicio externo`} abierto onCerrar={onCerrar}>
-      <form onSubmit={mandar} className="formulario-modal">
-        <label className="campo">
-          ¿A qué taller o proveedor va? *
-          <ComboProveedor onCambio={setProveedor} />
-        </label>
+      <CuerpoVentana onEnviar={mandar}>
+        <CampoCompuesto etiqueta="¿A qué taller o proveedor va? *">
+          <ComboProveedor etiqueta="¿A qué taller o proveedor va?" onCambio={setProveedor} />
+        </CampoCompuesto>
 
-        <label className="campo">
-          ¿Qué hay que hacerle? *
-          <input
-            type="text"
-            value={titulo}
-            maxLength={200}
-            required
-            placeholder="Ej: llenar el tubo, bobinado nuevo del motor"
-            onChange={(e) => setTitulo(e.target.value)}
-          />
-        </label>
+        <Campo etiqueta="¿Qué hay que hacerle? *">
+          {(p) => (
+            <Input
+              {...p}
+              value={titulo}
+              maxLength={200}
+              required
+              placeholder="Ej: llenar el tubo, bobinado nuevo del motor"
+              onChange={(e) => setTitulo(e.target.value)}
+            />
+          )}
+        </Campo>
 
-        <label className="campo">
-          Detalle para el taller (opcional)
-          <textarea
-            rows={3}
-            value={descripcion}
-            maxLength={2000}
-            placeholder="Lo que se vio, medidas, qué se probó, para cuándo hace falta"
-            onChange={(e) => setDescripcion(e.target.value)}
-          />
-        </label>
+        <Campo etiqueta="Detalle para el taller (opcional)">
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={3}
+              value={descripcion}
+              maxLength={2000}
+              placeholder="Lo que se vio, medidas, qué se probó, para cuándo hace falta"
+              onChange={(e) => setDescripcion(e.target.value)}
+            />
+          )}
+        </Campo>
 
-        <label className="campo">
-          Tipo
-          <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoTrabajo)}>
-            {TIPOS_TRABAJO.map((t) => (
-              <option key={t} value={t}>
-                {ETIQUETA_TIPO_TRABAJO[t]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Campo etiqueta="Tipo">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={tipo}
+              onChange={(e) => setTipo(e.target.value as TipoTrabajo)}
+            >
+              {TIPOS_TRABAJO.map((t) => (
+                <NativeSelectOption key={t} value={t}>
+                  {ETIQUETA_TIPO_TRABAJO[t]}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+        </Campo>
 
-        <p className="texto-suave texto-chico">
+        <Nota>
           Se abre una orden de trabajo y se descarga el PDF para imprimir: dice a dónde va el
           equipo, qué hay que hacerle, y tiene lugar para que el taller anote lo que hizo y para las
           firmas de quién lo entrega y quién lo recibe.
-        </p>
+        </Nota>
 
         {crear.error && <MensajeError error={crear.error} />}
 
-        <div className="acciones">
-          <button type="button" className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cancelar
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            className="btn btn-primario"
             disabled={crear.isPending || !proveedor || titulo.trim() === ''}
           >
-            <Printer className="icono" aria-hidden />
+            <Printer aria-hidden />
             {crear.isPending ? 'Abriendo…' : 'Abrir orden e imprimir'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

@@ -7,8 +7,11 @@ import type { Equipo } from '@/tipos/equipo';
 import type { OrdenTrabajo } from '@/tipos/ordenTrabajo';
 import { useProveedor } from '@/api/proveedores';
 import type { Proveedor } from '@/tipos/proveedor';
+import { CampoCompuesto } from './Campos';
 import { ComboProveedor } from './ComboProveedor';
 import { MensajeError } from './Estados';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
 
 /**
  * A qué taller se manda el trabajo, con la orden todavía abierta.
@@ -33,43 +36,55 @@ export function MandarATaller({ orden }: { orden: OrdenTrabajo }) {
     editar.mutate({ id: orden.id, ejecutor: 'INTERNO', proveedorId: null });
 
   return (
-    <div className="campo">
+    <div data-slot="mandar-a-taller" className="grid gap-2 text-sm">
       {orden.ejecutor === 'EXTERNO' && !eligiendo ? (
-        <div className="fila-acciones">
-          <span>
-            <span className="texto-suave">Se manda a: </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="min-w-0 wrap-anywhere">
+            <span className="text-muted-foreground">Se manda a: </span>
             <strong>{orden.proveedorNombre}</strong>
             <DireccionDelTaller proveedorId={orden.proveedorId} />
           </span>
-          <button type="button" className="btn btn-sm" onClick={() => setEligiendo(true)}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="bg-card max-sm:h-11"
+            onClick={() => setEligiendo(true)}
+          >
             Cambiar
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="bg-card max-sm:h-11"
             disabled={editar.isPending}
             onClick={traerAFabrica}
           >
             Se hace en fábrica
-          </button>
+          </Button>
         </div>
       ) : eligiendo ? (
-        <label className="campo">
-          ¿A qué taller o proveedor se manda?
-          <ComboProveedor onCambio={mandar} />
-          <span className="texto-suave texto-chico">
-            Después imprimí la orden para que viaje con el equipo.
-          </span>
-        </label>
+        <CampoCompuesto
+          etiqueta="¿A qué taller o proveedor se manda?"
+          ayuda="Después imprimí la orden para que viaje con el equipo."
+        >
+          <ComboProveedor etiqueta="¿A qué taller o proveedor se manda?" onCambio={mandar} />
+        </CampoCompuesto>
       ) : (
-        <div>
-          <button type="button" className="btn btn-sm" onClick={() => setEligiendo(true)}>
-            <Truck className="icono" aria-hidden />
-            Mandar a un servicio externo
-          </button>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="justify-self-start bg-card max-sm:h-11"
+          onClick={() => setEligiendo(true)}
+        >
+          <Truck aria-hidden />
+          Mandar a un servicio externo
+        </Button>
       )}
-      {editar.isPending && <span className="texto-suave texto-chico">Guardando…</span>}
+      {editar.isPending && (
+        <span role="status" className="text-xs text-muted-foreground">
+          Guardando…
+        </span>
+      )}
       {editar.error && <MensajeError error={editar.error} />}
     </div>
   );
@@ -117,14 +132,19 @@ export function ImprimirOrdenTrabajo({ orden }: { orden: OrdenTrabajo }) {
 
   return (
     <>
-      <button type="button" className="btn btn-sm" disabled={imprimiendo} onClick={imprimir}>
-        <Printer className="icono" aria-hidden />
+      <Button
+        variant="outline"
+        className="bg-card max-sm:h-11"
+        disabled={imprimiendo}
+        onClick={imprimir}
+      >
+        <Printer aria-hidden />
         {imprimiendo ? 'Armando el PDF…' : 'Imprimir orden'}
-      </button>
+      </Button>
       {error && (
-        <span className="alerta alerta-error texto-chico" role="alert">
-          {error}
-        </span>
+        <Alert variant="error">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
     </>
   );
@@ -134,5 +154,5 @@ export function ImprimirOrdenTrabajo({ orden }: { orden: OrdenTrabajo }) {
 export function DireccionDelTaller({ proveedorId }: { proveedorId: string | null }) {
   const { data } = useProveedor(proveedorId);
   if (!data?.direccion) return null;
-  return <span className="texto-suave texto-chico direccion-taller"> · {data.direccion}</span>;
+  return <span className="text-xs text-muted-foreground"> · {data.direccion}</span>;
 }

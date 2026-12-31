@@ -9,9 +9,14 @@ import {
   ETIQUETA_TIPO_TRABAJO,
 } from '@/tipos/ordenTrabajo';
 import type { OrdenTrabajo } from '@/tipos/ordenTrabajo';
+import { Nota } from './Campos';
+import { Cifras } from './Datos';
 import { Cargando, MensajeError } from './Estados';
+import { TituloSeccion } from './Pagina';
 import { ModalNuevaOrden } from './ordenesTrabajo/ModalNuevaOrden';
 import { RegistrarTrabajoEquipo } from './RegistrarTrabajoEquipo';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
 
 interface Props {
   /** La máquina de planta... */
@@ -83,111 +88,113 @@ export function TrabajosDelEquipo({
 
   return (
     <>
-      <div className="cabecera-historial">
-        <h3 className="subtitulo-form">Historial de trabajos</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TituloSeccion>Historial de trabajos</TituloSeccion>
         {permiteNuevos && puede(P.TRABAJOS_EDITAR) && (
-          <div className="fila-acciones">
+          <div className="flex flex-wrap gap-2 max-sm:*:h-11">
             {/* Una PC rota se pide arreglar (o mandar al service) con una orden
                 abierta, que se asigna y se sigue; «Registrar trabajo» es para
                 lo que ya se hizo. */}
             {esInformatica && (
-              <button className="btn btn-chico" onClick={() => setAbriendoOrden(true)}>
-                <Plus className="icono" aria-hidden />
+              <Button variant="outline" className="bg-card" onClick={() => setAbriendoOrden(true)}>
+                <Plus aria-hidden />
                 Nueva orden
-              </button>
+              </Button>
             )}
-            <button className="btn btn-chico btn-primario" onClick={() => setRegistrando(true)}>
-              <Plus className="icono" aria-hidden />
+            <Button onClick={() => setRegistrando(true)}>
+              <Plus aria-hidden />
               Registrar trabajo
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
       {!permiteNuevos && (
-        <p className="texto-suave texto-chico">
+        <Nota>
           {esInformatica ? 'El equipo está' : 'La máquina está'} dado de baja: no se le registran
           trabajos nuevos. El historial queda como estaba.
-        </p>
+        </Nota>
       )}
 
       {isLoading && <Cargando />}
       {error && <MensajeError error={error} />}
 
       {resumen.cantidad > 0 && (
-        <div className="resumen-mantenimiento">
-          <span>
-            <b>{resumen.cantidad}</b> trabajos
-          </span>
-          <span>
-            <b>{resumen.preventivos}</b> preventivos
-          </span>
-          <span>
-            <b>{resumen.correctivos}</b> correctivos
-          </span>
-          {resumen.costo > 0 && (
-            <span>
-              <b>${formatearNumero(resumen.costo)}</b> en mano de obra
-            </span>
-          )}
-          {resumen.horas > 0 && (
-            <span>
-              <b>{formatearNumero(resumen.horas)}</b> horas parada
-            </span>
-          )}
-        </div>
+        <Cifras
+          cifras={[
+            { numero: resumen.cantidad, texto: 'trabajos' },
+            { numero: resumen.preventivos, texto: 'preventivos' },
+            { numero: resumen.correctivos, texto: 'correctivos' },
+            resumen.costo > 0 && {
+              numero: `$${formatearNumero(resumen.costo)}`,
+              texto: 'en mano de obra',
+            },
+            resumen.horas > 0 && {
+              numero: formatearNumero(resumen.horas),
+              texto: 'horas parada',
+            },
+          ]}
+        />
       )}
 
       {data && ordenes.length === 0 && (
-        <p className="texto-suave texto-chico">
+        <Nota>
           Todavía no se registró ningún trabajo sobre {esInformatica ? 'este equipo' : 'esta máquina'}.
-        </p>
+        </Nota>
       )}
 
-      {ordenes.map((o) => (
-        <div className="panel" key={o.id}>
-          <div className="fila-acciones">
-            <strong>{o.numero}</strong>
-            <span className="texto-suave">
-              {formatearFechaSola(o.fecha)} · {ETIQUETA_TIPO_TRABAJO[o.tipo]} ·{' '}
-              {ETIQUETA_ESTADO_TRABAJO[o.estado]}
-              {o.ejecutor === 'EXTERNO' && ` · ${ETIQUETA_EJECUTOR.EXTERNO}`}
-              {o.proveedorNombre ? `: ${o.proveedorNombre}` : ''}
-            </span>
-          </div>
+      {ordenes.length > 0 && (
+        <ul data-slot="trabajos" className="grid gap-2.5">
+          {ordenes.map((o) => (
+            <li
+              key={o.id}
+              data-slot="trabajo"
+              className="grid gap-1 rounded-lg border px-3.5 py-3 text-sm wrap-anywhere"
+            >
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <strong>{o.numero}</strong>
+                <span className="text-muted-foreground">
+                  {formatearFechaSola(o.fecha)} · {ETIQUETA_TIPO_TRABAJO[o.tipo]} ·{' '}
+                  {ETIQUETA_ESTADO_TRABAJO[o.estado]}
+                  {o.ejecutor === 'EXTERNO' && ` · ${ETIQUETA_EJECUTOR.EXTERNO}`}
+                  {o.proveedorNombre ? `: ${o.proveedorNombre}` : ''}
+                </span>
+              </div>
 
-          <p>
-            {o.titulo}
-            {equipoId && o.equipoId && o.equipoId !== equipoId && (
-              <span className="etiqueta etiqueta-aviso" style={{ marginLeft: '0.4rem' }}>
-                en: {o.equipoNombre ?? 'un componente'}
-              </span>
-            )}
-          </p>
-          {o.resolucion && (
-            <p className="texto-chico">
-              <span className="texto-suave">Se hizo: </span>
-              {o.resolucion}
-            </p>
-          )}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>{o.titulo}</span>
+                {equipoId && o.equipoId && o.equipoId !== equipoId && (
+                  <Badge variant="alerta" className="h-auto whitespace-normal">
+                    en: {o.equipoNombre ?? 'un componente'}
+                  </Badge>
+                )}
+              </div>
+              {o.resolucion && (
+                <div>
+                  <span className="text-muted-foreground">Se hizo: </span>
+                  {o.resolucion}
+                </div>
+              )}
 
-          {o.materiales.length > 0 && (
-            <p className="texto-suave texto-chico">
-              {o.materiales
-                .map((m) => `${m.materialNombre} (${formatearNumero(m.cantidad)} ${m.unidad})`)
-                .join(' · ')}
-            </p>
-          )}
+              {o.materiales.length > 0 && (
+                <div className="text-xs text-muted-foreground">
+                  {o.materiales
+                    .map((m) => `${m.materialNombre} (${formatearNumero(m.cantidad)} ${m.unidad})`)
+                    .join(' · ')}
+                </div>
+              )}
 
-          {(o.costoManoObra !== null || o.horasParada !== null) && (
-            <p className="texto-suave texto-chico">
-              {o.costoManoObra !== null && `Mano de obra $${formatearNumero(o.costoManoObra)}`}
-              {o.costoManoObra !== null && o.horasParada !== null && ' · '}
-              {o.horasParada !== null && `${formatearNumero(o.horasParada)} horas parada`}
-            </p>
-          )}
-        </div>
-      ))}
+              {(o.costoManoObra !== null || o.horasParada !== null) && (
+                <div className="text-xs text-muted-foreground">
+                  {o.costoManoObra !== null && `Mano de obra $${formatearNumero(o.costoManoObra)}`}
+                  {o.costoManoObra !== null && o.horasParada !== null && ' · '}
+                  {o.horasParada !== null && `${formatearNumero(o.horasParada)} horas parada`}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {abriendoOrden && equipoItId && (
         <ModalNuevaOrden

@@ -13,16 +13,23 @@ import {
   type ModeloEquipo,
 } from '@/api/catalogosEquipo';
 import { confirmar } from '@/lib/confirmar';
+import { AccionesVentana, CuerpoVentana, Nota } from './Campos';
+import { Lista } from './Datos';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { Pestanas } from './Pestanas';
+import { RenglonCatalogo } from './RenglonCatalogo';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 
 type Solapa = 'ubicaciones' | 'tipos' | 'marcas' | 'modelos';
 
-const SOLAPAS: { clave: Solapa; texto: string }[] = [
-  { clave: 'ubicaciones', texto: 'Sectores' },
-  { clave: 'tipos', texto: 'Tipos' },
-  { clave: 'marcas', texto: 'Marcas' },
-  { clave: 'modelos', texto: 'Modelos' },
+const SOLAPAS: { id: Solapa; titulo: string }[] = [
+  { id: 'ubicaciones', titulo: 'Sectores' },
+  { id: 'tipos', titulo: 'Tipos' },
+  { id: 'marcas', titulo: 'Marcas' },
+  { id: 'modelos', titulo: 'Modelos' },
 ];
 
 /**
@@ -42,53 +49,46 @@ export function CatalogosEquipo({ abierto, onCerrar }: { abierto: boolean; onCer
 
   return (
     <Modal titulo="Listas de equipos" abierto={abierto} tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <div className="solapas" role="tablist">
-          {SOLAPAS.map((s) => (
-            <button
-              key={s.clave}
-              role="tab"
-              aria-selected={solapa === s.clave}
-              className={solapa === s.clave ? 'solapa activa' : 'solapa'}
-              onClick={() => setSolapa(s.clave)}
-            >
-              {s.texto}
-            </button>
-          ))}
-        </div>
+      <CuerpoVentana>
+        <Pestanas
+          etiqueta="Qué lista"
+          pestanas={SOLAPAS}
+          elegida={solapa}
+          onCambio={setSolapa}
+        >
+          {solapa === 'ubicaciones' && (
+            <ListaSimple
+              catalogo="ubicaciones-equipo"
+              que="sector"
+              ejemplo="Caldera"
+              ayuda="Dónde está la máquina dentro de la planta."
+            />
+          )}
+          {solapa === 'tipos' && (
+            <ListaSimple
+              catalogo="tipos-equipo-planta"
+              que="tipo"
+              ejemplo="Bomba"
+              ayuda="Qué clase de máquina es. Sirve para preguntar después cuántas bombas hay y cuánto cuestan."
+            />
+          )}
+          {solapa === 'marcas' && (
+            <ListaSimple
+              catalogo="marcas-equipo"
+              que="marca"
+              ejemplo="Grundfos"
+              ayuda="Cada marca puede tener sus modelos, que se cargan en la solapa de al lado."
+            />
+          )}
+          {solapa === 'modelos' && <ListaModelos />}
+        </Pestanas>
 
-        {solapa === 'ubicaciones' && (
-          <ListaSimple
-            catalogo="ubicaciones-equipo"
-            que="sector"
-            ejemplo="Caldera"
-            ayuda="Dónde está la máquina dentro de la planta."
-          />
-        )}
-        {solapa === 'tipos' && (
-          <ListaSimple
-            catalogo="tipos-equipo-planta"
-            que="tipo"
-            ejemplo="Bomba"
-            ayuda="Qué clase de máquina es. Sirve para preguntar después cuántas bombas hay y cuánto cuestan."
-          />
-        )}
-        {solapa === 'marcas' && (
-          <ListaSimple
-            catalogo="marcas-equipo"
-            que="marca"
-            ejemplo="Grundfos"
-            ayuda="Cada marca puede tener sus modelos, que se cargan en la solapa de al lado."
-          />
-        )}
-        {solapa === 'modelos' && <ListaModelos />}
-
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cerrar
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }
@@ -140,10 +140,12 @@ function ListaSimple({
 
   return (
     <>
-      <p className="texto-suave texto-chico">{ayuda}</p>
+      <Nota>{ayuda}</Nota>
 
-      <div className="alta-rapida">
-        <input
+      <div className="flex flex-wrap gap-2">
+        <Input
+          className="w-auto min-w-0 flex-[1_1_14rem]"
+          aria-label={`Nuevo ${que}`}
           value={nombre}
           placeholder={`Nuevo ${que}. Por ejemplo: ${ejemplo}`}
           onChange={(e) => setNombre(e.target.value)}
@@ -154,10 +156,14 @@ function ListaSimple({
             }
           }}
         />
-        <button className="btn btn-primario" onClick={agregar} disabled={!nombre.trim() || crear.isPending}>
-          <Plus className="icono" aria-hidden />
+        <Button
+          className="max-sm:h-11 max-sm:w-full"
+          onClick={agregar}
+          disabled={!nombre.trim() || crear.isPending}
+        >
+          <Plus aria-hidden />
           {crear.isPending ? 'Agregando…' : 'Agregar'}
-        </button>
+        </Button>
       </div>
 
       {crear.error && <MensajeError error={crear.error} />}
@@ -166,35 +172,23 @@ function ListaSimple({
       {items.length === 0 ? (
         <EstadoVacio>Todavía no hay ningún {que} cargado.</EstadoVacio>
       ) : (
-        <ul className="lista-catalogo">
+        <Lista>
           {items.map((item) => (
-            <li key={item.id} className={item.activo ? undefined : 'inactivo'}>
-              <span>
-                {item.nombre}
-                {!item.activo && <span className="texto-suave texto-chico"> · desactivado</span>}
-              </span>
-              <span className="acciones-catalogo">
-                <span className="texto-suave texto-chico">
-                  {item.equipos === 0 ? 'sin uso' : `${item.equipos} equipo(s)`}
-                </span>
-                <button
-                  className="btn btn-chico"
-                  onClick={() => actualizar.mutate({ id: item.id, activo: !item.activo })}
-                >
-                  {item.activo ? 'Desactivar' : 'Activar'}
-                </button>
-                {/* Solo se borra lo que nadie usa: si está en uso, lo correcto
-                    es desactivarlo, que lo saca de los desplegables sin tocar
-                    los equipos que ya lo tienen. */}
-                {item.equipos === 0 && (
-                  <button className="btn btn-chico" onClick={() => borrar(item)}>
-                    Eliminar
-                  </button>
-                )}
-              </span>
-            </li>
+            // Solo se borra lo que nadie usa: si está en uso, lo correcto es
+            // desactivarlo, que lo saca de los desplegables sin tocar los
+            // equipos que ya lo tienen.
+            <RenglonCatalogo
+              key={item.id}
+              nombre={item.nombre}
+              uso={item.equipos === 0 ? 'sin uso' : `${item.equipos} equipo(s)`}
+              activo={item.activo}
+              onAlternar={() => actualizar.mutate({ id: item.id, activo: !item.activo })}
+              onEliminar={item.equipos === 0 ? () => borrar(item) : undefined}
+            >
+              {item.nombre}
+            </RenglonCatalogo>
           ))}
-        </ul>
+        </Lista>
       )}
     </>
   );
@@ -244,21 +238,28 @@ function ListaModelos() {
 
   return (
     <>
-      <p className="texto-suave texto-chico">
+      <Nota>
         Un modelo pertenece a una marca: un «5030» de Grundfos no es el mismo que uno de Siemens.
         Por eso el nombre puede repetirse entre marcas distintas, pero no dentro de la misma.
-      </p>
+      </Nota>
 
-      <div className="alta-rapida">
-        <select value={marcaId} onChange={(e) => setMarcaId(e.target.value)}>
-          <option value="">Marca…</option>
+      <div className="flex flex-wrap gap-2">
+        <NativeSelect
+          className="min-w-0 flex-[1_1_9rem]"
+          aria-label="Marca del modelo nuevo"
+          value={marcaId}
+          onChange={(e) => setMarcaId(e.target.value)}
+        >
+          <NativeSelectOption value="">Marca…</NativeSelectOption>
           {listaMarcas.map((m) => (
-            <option key={m.id} value={m.id}>
+            <NativeSelectOption key={m.id} value={m.id}>
               {m.nombre}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <input
+        </NativeSelect>
+        <Input
+          className="w-auto min-w-0 flex-[1_1_14rem]"
+          aria-label="Nuevo modelo"
           value={nombre}
           placeholder="Nuevo modelo. Por ejemplo: CR 5-10"
           onChange={(e) => setNombre(e.target.value)}
@@ -269,15 +270,15 @@ function ListaModelos() {
             }
           }}
         />
-        <button
-          className="btn btn-primario"
+        <Button
+          className="max-sm:h-11 max-sm:w-full"
           onClick={agregar}
           disabled={!nombre.trim() || !marcaId || crear.isPending}
           title={marcaId ? undefined : 'Elegí primero la marca'}
         >
-          <Plus className="icono" aria-hidden />
+          <Plus aria-hidden />
           {crear.isPending ? 'Agregando…' : 'Agregar'}
-        </button>
+        </Button>
       </div>
 
       {crear.error && <MensajeError error={crear.error} />}
@@ -286,33 +287,21 @@ function ListaModelos() {
       {lista.length === 0 ? (
         <EstadoVacio>Todavía no hay ningún modelo cargado.</EstadoVacio>
       ) : (
-        <ul className="lista-catalogo">
+        <Lista>
           {lista.map((m) => (
-            <li key={m.id} className={m.activo ? undefined : 'inactivo'}>
-              <span>
-                <span className="texto-suave">{m.marcaNombre} · </span>
-                {m.nombre}
-                {!m.activo && <span className="texto-suave texto-chico"> · desactivado</span>}
-              </span>
-              <span className="acciones-catalogo">
-                <span className="texto-suave texto-chico">
-                  {m.equipos === 0 ? 'sin uso' : `${m.equipos} equipo(s)`}
-                </span>
-                <button
-                  className="btn btn-chico"
-                  onClick={() => actualizar.mutate({ id: m.id, activo: !m.activo })}
-                >
-                  {m.activo ? 'Desactivar' : 'Activar'}
-                </button>
-                {m.equipos === 0 && (
-                  <button className="btn btn-chico" onClick={() => borrar(m)}>
-                    Eliminar
-                  </button>
-                )}
-              </span>
-            </li>
+            <RenglonCatalogo
+              key={m.id}
+              nombre={m.nombre}
+              uso={m.equipos === 0 ? 'sin uso' : `${m.equipos} equipo(s)`}
+              activo={m.activo}
+              onAlternar={() => actualizar.mutate({ id: m.id, activo: !m.activo })}
+              onEliminar={m.equipos === 0 ? () => borrar(m) : undefined}
+            >
+              <span className="text-muted-foreground">{m.marcaNombre} · </span>
+              {m.nombre}
+            </RenglonCatalogo>
           ))}
-        </ul>
+        </Lista>
       )}
     </>
   );

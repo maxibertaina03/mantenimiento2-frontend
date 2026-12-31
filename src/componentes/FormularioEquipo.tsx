@@ -15,9 +15,14 @@ import {
   type ClasificacionEquipo,
 } from '@/tipos/ordenCompra';
 import { CampoNumero } from './CampoNumero';
+import { AccionesVentana, Campo, CampoCompuesto, CuerpoVentana, GrillaCampos } from './Campos';
 import { MensajeError } from './Estados';
 import { Modal } from './Modal';
 import { SelectConAlta } from './SelectConAlta';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
+import { Textarea } from './ui/textarea';
 
 export function FormularioEquipo({ equipo, alCerrar }: { equipo?: Equipo; alCerrar: () => void }) {
   const esEdicion = equipo !== undefined;
@@ -94,102 +99,116 @@ export function FormularioEquipo({ equipo, alCerrar }: { equipo?: Equipo; alCerr
       tamano="ancho"
       onCerrar={alCerrar}
     >
-      <form onSubmit={enviar} className="formulario-modal">
-        <div className="fila-campos">
-          <div className="campo">
-            <label>Nombre *</label>
-            <input
-              value={form.nombre}
-              onChange={(e) => cambiar({ nombre: e.target.value })}
-              required
-              maxLength={120}
-              autoFocus
-              placeholder="Compresor 1"
-            />
-          </div>
+      <CuerpoVentana onEnviar={enviar}>
+        <GrillaCampos>
+          <Campo etiqueta="Nombre *">
+            {(p) => (
+              <Input
+                {...p}
+                value={form.nombre}
+                onChange={(e) => cambiar({ nombre: e.target.value })}
+                required
+                maxLength={120}
+                autoFocus
+                placeholder="Compresor 1"
+              />
+            )}
+          </Campo>
 
-          <div className="campo">
-            <label htmlFor="equipo-clasificacion">Qué es</label>
-            {/* Una categoria por encima del tipo: una prensa es un EQUIPO de
-                tipo "Prensa"; una amoladora es una HERRAMIENTA. Las
-                herramientas chicas y de consumo van al paniol como material. */}
-            <select
-              id="equipo-clasificacion"
-              value={form.clasificacion}
-              onChange={(e) => cambiar({ clasificacion: e.target.value as ClasificacionEquipo })}
-            >
-              {CLASIFICACIONES_EQUIPO.map((c) => (
-                <option key={c} value={c}>
-                  {ETIQUETA_CLASIFICACION[c]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="campo">
-            <label>Código interno</label>
-            <input
-              value={form.codigoInterno ?? ''}
-              onChange={(e) => cambiar({ codigoInterno: e.target.value })}
-              maxLength={40}
-              placeholder="COMP-01"
-            />
-          </div>
-        </div>
-
-        <div className="fila-campos">
-          <div className="campo">
-            <label>Ubicación</label>
-            <select
-              value={form.ubicacionId ?? ''}
-              onChange={(e) => cambiar({ ubicacionId: e.target.value })}
-            >
-              <option value="">Sin ubicación</option>
-              {(ubicaciones.data ?? []).map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="campo">
-            <label>Tipo</label>
-            <select value={form.tipoId ?? ''} onChange={(e) => cambiar({ tipoId: e.target.value })}>
-              <option value="">Sin tipo</option>
-              {(tipos.data ?? []).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="fila-campos">
-          {esEdicion && (
-            <div className="campo">
-              <label>Estado</label>
-              <select
-                value={form.estado ?? equipo.estado}
-                onChange={(e) => cambiar({ estado: e.target.value as EstadoEquipo })}
+          {/* Una categoria por encima del tipo: una prensa es un EQUIPO de
+              tipo "Prensa"; una amoladora es una HERRAMIENTA. Las
+              herramientas chicas y de consumo van al paniol como material. */}
+          <Campo etiqueta="Qué es">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={form.clasificacion}
+                onChange={(e) => cambiar({ clasificacion: e.target.value as ClasificacionEquipo })}
               >
-                {estadosPosibles.map((e) => (
-                  <option key={e} value={e}>
-                    {ETIQUETA_ESTADO_EQUIPO[e]}
-                  </option>
+                {CLASIFICACIONES_EQUIPO.map((c) => (
+                  <NativeSelectOption key={c} value={c}>
+                    {ETIQUETA_CLASIFICACION[c]}
+                  </NativeSelectOption>
                 ))}
-              </select>
-              {equipo.estado === 'DADO_DE_BAJA' && (
-                <span className="texto-suave texto-chico">
-                  Un equipo dado de baja no vuelve a otro estado.
-                </span>
-              )}
-            </div>
-          )}
-        </div>
+              </NativeSelect>
+            )}
+          </Campo>
+          <Campo etiqueta="Código interno">
+            {(p) => (
+              <Input
+                {...p}
+                value={form.codigoInterno ?? ''}
+                onChange={(e) => cambiar({ codigoInterno: e.target.value })}
+                maxLength={40}
+                placeholder="COMP-01"
+              />
+            )}
+          </Campo>
+        </GrillaCampos>
 
-        <div className="fila-campos">
-          <div className="campo">
-            <label>Marca</label>
+        <GrillaCampos>
+          <Campo etiqueta="Ubicación">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={form.ubicacionId ?? ''}
+                onChange={(e) => cambiar({ ubicacionId: e.target.value })}
+              >
+                <NativeSelectOption value="">Sin ubicación</NativeSelectOption>
+                {(ubicaciones.data ?? []).map((u) => (
+                  <NativeSelectOption key={u.id} value={u.id}>
+                    {u.nombre}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+          </Campo>
+          <Campo etiqueta="Tipo">
+            {(p) => (
+              <NativeSelect
+                {...p}
+                className="w-full"
+                value={form.tipoId ?? ''}
+                onChange={(e) => cambiar({ tipoId: e.target.value })}
+              >
+                <NativeSelectOption value="">Sin tipo</NativeSelectOption>
+                {(tipos.data ?? []).map((t) => (
+                  <NativeSelectOption key={t.id} value={t.id}>
+                    {t.nombre}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+          </Campo>
+          {esEdicion && (
+            <Campo
+              etiqueta="Estado"
+              ayuda={
+                equipo.estado === 'DADO_DE_BAJA' && 'Un equipo dado de baja no vuelve a otro estado.'
+              }
+            >
+              {(p) => (
+                <NativeSelect
+                  {...p}
+                  className="w-full"
+                  value={form.estado ?? equipo.estado}
+                  onChange={(e) => cambiar({ estado: e.target.value as EstadoEquipo })}
+                >
+                  {estadosPosibles.map((e) => (
+                    <NativeSelectOption key={e} value={e}>
+                      {ETIQUETA_ESTADO_EQUIPO[e]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              )}
+            </Campo>
+          )}
+        </GrillaCampos>
+
+        <GrillaCampos>
+          <CampoCompuesto etiqueta="Marca">
             <SelectConAlta
               etiqueta="Marca"
               valor={form.marcaId ?? ''}
@@ -202,9 +221,8 @@ export function FormularioEquipo({ equipo, alCerrar }: { equipo?: Equipo; alCerr
               onCambio={(id) => cambiar({ marcaId: id, modeloId: '' })}
               onAgregar={async (nombre) => (await crearMarca.mutateAsync({ nombre })).id}
             />
-          </div>
-          <div className="campo">
-            <label>Modelo</label>
+          </CampoCompuesto>
+          <CampoCompuesto etiqueta="Modelo">
             <SelectConAlta
               etiqueta="Modelo"
               masculino
@@ -220,66 +238,76 @@ export function FormularioEquipo({ equipo, alCerrar }: { equipo?: Equipo; alCerr
                 (await crearModelo.mutateAsync({ marcaId: form.marcaId as string, nombre })).id
               }
             />
-          </div>
-          <div className="campo">
-            <label>N° de serie</label>
-            <input
-              value={form.numeroSerie ?? ''}
-              onChange={(e) => cambiar({ numeroSerie: e.target.value })}
-            />
-          </div>
-        </div>
+          </CampoCompuesto>
+          <Campo etiqueta="N° de serie">
+            {(p) => (
+              <Input
+                {...p}
+                value={form.numeroSerie ?? ''}
+                onChange={(e) => cambiar({ numeroSerie: e.target.value })}
+              />
+            )}
+          </Campo>
+        </GrillaCampos>
 
-        <div className="fila-campos">
-          <div className="campo">
-            <label>Horas de uso</label>
-            <CampoNumero
-              min={0}
-              step="0.1"
-              placeholder="opcional"
-              valor={form.horasUso ?? undefined}
-              onCambio={(v) => cambiar({ horasUso: v })}
-            />
-          </div>
-          <div className="campo">
-            <label>Fecha de alta</label>
-            <input
-              type="date"
-              value={form.fechaAlta ?? ''}
-              onChange={(e) => cambiar({ fechaAlta: e.target.value })}
-            />
-          </div>
-          <div className="campo">
-            <label>Garantía hasta</label>
-            <input
-              type="date"
-              value={form.garantiaHasta ?? ''}
-              onChange={(e) => cambiar({ garantiaHasta: e.target.value })}
-            />
-          </div>
-        </div>
+        <GrillaCampos>
+          <Campo etiqueta="Horas de uso">
+            {(p) => (
+              <CampoNumero
+                {...p}
+                min={0}
+                step="0.1"
+                placeholder="opcional"
+                valor={form.horasUso ?? undefined}
+                onCambio={(v) => cambiar({ horasUso: v })}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Fecha de alta">
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                value={form.fechaAlta ?? ''}
+                onChange={(e) => cambiar({ fechaAlta: e.target.value })}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Garantía hasta">
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                value={form.garantiaHasta ?? ''}
+                onChange={(e) => cambiar({ garantiaHasta: e.target.value })}
+              />
+            )}
+          </Campo>
+        </GrillaCampos>
 
-        <div className="campo">
-          <label>Descripción</label>
-          <textarea
-            rows={3}
-            value={form.descripcion ?? ''}
-            onChange={(e) => cambiar({ descripcion: e.target.value })}
-            placeholder="Para qué se usa, particularidades, dónde está exactamente…"
-          />
-        </div>
+        <Campo etiqueta="Descripción">
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={3}
+              value={form.descripcion ?? ''}
+              onChange={(e) => cambiar({ descripcion: e.target.value })}
+              placeholder="Para qué se usa, particularidades, dónde está exactamente…"
+            />
+          )}
+        </Campo>
 
         {error && <MensajeError error={error} />}
 
-        <div className="acciones">
-          <button type="button" className="btn" onClick={alCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={alCerrar}>
             Cancelar
-          </button>
-          <button type="submit" className="btn btn-primario" disabled={guardando}>
+          </Button>
+          <Button type="submit" disabled={guardando}>
             {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear equipo'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

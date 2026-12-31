@@ -1,19 +1,28 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Images,
-  List,
-  Plus,
-  QrCode,
-  SlidersHorizontal,
-  Upload,
-  X,
-} from 'lucide-react';
+import { Images, List, Plus, QrCode, Upload, X } from 'lucide-react';
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useEliminarEquipo, useEquipos, useResumenEquipos } from '@/api/equipos';
 import { AccionesFila } from '@/componentes/AccionesFila';
+import { Casilla } from '@/componentes/Campos';
+import { EstadoDelEquipo } from '@/componentes/equipos/Insignias';
 import { Cargando, EstadoVacio, MensajeError } from '@/componentes/Estados';
+import {
+  BarraFiltros,
+  CabeceraPagina,
+  CampoBuscar,
+  Paginacion,
+  Resumen,
+} from '@/componentes/Pagina';
+import {
+  Celda,
+  CeldaAcciones,
+  CeldaTitulo,
+  Fila,
+  TablaTarjetas,
+} from '@/componentes/TablaTarjetas';
+import { Button } from '@/componentes/ui/button';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
+import { ToggleGroup, ToggleGroupItem } from '@/componentes/ui/toggle-group';
 import { FormularioEquipo } from '@/componentes/FormularioEquipo';
 import { ImportarEquiposPlanta } from '@/componentes/ImportarEquiposPlanta';
 import { CatalogosEquipo } from '@/componentes/CatalogosEquipo';
@@ -21,7 +30,7 @@ import { EtiquetasQr } from '@/componentes/EtiquetasQr';
 import { CargarFotosPlanta } from '@/componentes/CargarFotosPlanta';
 import { ESTADOS_EQUIPO, ETIQUETA_ESTADO_EQUIPO } from '@/tipos/equipo';
 import type { Equipo, EstadoEquipo, FiltrosEquipos } from '@/tipos/equipo';
-import { ETIQUETA_CLASIFICACION_PLURAL } from '@/tipos/ordenCompra';
+import { ETIQUETA_CLASIFICACION_PLURAL, type ClasificacionEquipo } from '@/tipos/ordenCompra';
 import {
   estadoParaVolver,
   useBusquedaDemorada,
@@ -63,7 +72,6 @@ export function EquiposPage() {
   const [buscar, setBuscar] = useBusquedaDemorada(busquedaDebounced, (b) =>
     cambiarFiltros({ buscar: b }),
   );
-  const [panelFiltros, setPanelFiltros] = useState(false);
   const [editando, setEditando] = useState<Equipo | null>(null);
   const [creando, setCreando] = useState(false);
   const [importando, setImportando] = useState(false);
@@ -116,211 +124,187 @@ export function EquiposPage() {
 
   return (
     <>
-      <div className="cabecera-pagina">
-        <div>
-          <h1>Equipos y herramientas</h1>
-          <p className="texto-suave">
-            Las máquinas e instalaciones de la planta y las herramientas con ficha propia: sus
-            fotos, su historial y sus planes de mantenimiento.
-          </p>
-        </div>
-        <div className="fila-acciones">
-          <button className="btn" onClick={() => setFotos(true)}>
-            <Images className="icono" aria-hidden />
-            Cargar fotos
-          </button>
-          <button className="btn" onClick={() => setEtiquetas(true)}>
-            <QrCode className="icono" aria-hidden />
-            Etiquetas QR
-          </button>
-          <button className="btn" onClick={() => setCatalogos(true)}>
-            <List className="icono" aria-hidden />
-            Listas
-          </button>
-          <button className="btn" onClick={() => setImportando(true)}>
-            <Upload className="icono" aria-hidden />
-            Importar carpeta
-          </button>
-          <button className="btn btn-primario" onClick={() => setCreando(true)}>
-            <Plus className="icono" aria-hidden />
-            Nuevo equipo
-          </button>
-        </div>
-      </div>
+      <CabeceraPagina
+        titulo="Equipos y herramientas"
+        detalle="Las máquinas e instalaciones de la planta y las herramientas con ficha propia: sus fotos, su historial y sus planes de mantenimiento."
+      >
+        <Button variant="outline" className="bg-card" onClick={() => setFotos(true)}>
+          <Images aria-hidden />
+          Cargar fotos
+        </Button>
+        <Button variant="outline" className="bg-card" onClick={() => setEtiquetas(true)}>
+          <QrCode aria-hidden />
+          Etiquetas QR
+        </Button>
+        <Button variant="outline" className="bg-card" onClick={() => setCatalogos(true)}>
+          <List aria-hidden />
+          Listas
+        </Button>
+        <Button variant="outline" className="bg-card" onClick={() => setImportando(true)}>
+          <Upload aria-hidden />
+          Importar carpeta
+        </Button>
+        <Button onClick={() => setCreando(true)}>
+          <Plus aria-hidden />
+          Nuevo equipo
+        </Button>
+      </CabeceraPagina>
 
       {/* Las tarjetas dicen lo que en este modulo se puede accionar. Copiar las
           de informatica tal cual daria "326 equipos, 326 Operativo", que ocupa
           lugar sin decir nada: aca los 326 estan en el mismo estado. Lo que si
           hay para hacer es cargar los planes de mantenimiento. */}
       {resumen && (resumen.total ?? 0) > 0 && (
-        <div className="tarjetas-resumen">
-          <div className="tarjeta-resumen">
-            <span className="tarjeta-numero">{resumen.total}</span>
-            {/* La etiqueta sigue a la pestania: estando en Herramientas, decir
-                "18 equipos" es contradecir lo que la persona acaba de elegir. */}
-            <span className="texto-suave">
-              {filtros.clasificacion
-                ? ETIQUETA_CLASIFICACION_PLURAL[filtros.clasificacion].toLowerCase()
-                : 'en total'}
-            </span>
-          </div>
-          {/* `?? {}`: una pantalla no puede romperse porque una parte del
-              resumen no vino. Antes reventaba entera y no se veia ni la tabla. */}
-          {Object.entries(resumen.porEstado ?? {})
-            .filter(([, cantidad]) => cantidad > 0)
-            .map(([estado, cantidad]) => (
-              <div className="tarjeta-resumen" key={estado}>
-                <span className="tarjeta-numero">{cantidad}</span>
-                <span className="texto-suave">
-                  {ETIQUETA_ESTADO_EQUIPO[estado as EstadoEquipo] ?? estado}
-                </span>
-              </div>
-            ))}
-          {(resumen.sinPlan ?? 0) > 0 && (
-            <div className="tarjeta-resumen">
-              <span className="tarjeta-numero">{resumen.sinPlan}</span>
-              <span className="texto-suave">sin plan de mantenimiento</span>
-            </div>
-          )}
+        <div className="mb-5">
+          <Resumen
+            datos={[
+              {
+                numero: resumen.total,
+                // La etiqueta sigue a lo elegido: estando en Herramientas, decir
+                // "18 equipos" es contradecir lo que la persona acaba de elegir.
+                texto: filtros.clasificacion
+                  ? ETIQUETA_CLASIFICACION_PLURAL[filtros.clasificacion].toLowerCase()
+                  : 'en total',
+              },
+              // `?? {}`: una pantalla no puede romperse porque una parte del
+              // resumen no vino. Antes reventaba entera y no se veia ni la tabla.
+              ...Object.entries(resumen.porEstado ?? {})
+                .filter(([, cantidad]) => cantidad > 0)
+                .map(([estado, cantidad]) => ({
+                  numero: cantidad,
+                  texto: ETIQUETA_ESTADO_EQUIPO[estado as EstadoEquipo] ?? estado,
+                })),
+              ...((resumen.sinPlan ?? 0) > 0
+                ? [{ numero: resumen.sinPlan, texto: 'sin plan de mantenimiento' }]
+                : []),
+            ]}
+          />
         </div>
       )}
 
       {/* Maquinas y herramientas son dos cosas distintas y se buscan por
-          separado. Van como pestanias y no como un desplegable mas: es un
-          clic, y de entrada se ve cuantas hay de cada una. */}
-      <div className="pestanias-clasificacion">
-        {([undefined, 'EQUIPO', 'HERRAMIENTA'] as const).map((c) => {
-          const cantidad =
-            c === undefined
-              ? Object.values(resumen?.porClasificacion ?? {}).reduce((a, b) => a + b, 0)
-              : (resumen?.porClasificacion?.[c] ?? 0);
-          const activa = filtros.clasificacion === c;
-          return (
-            <button
-              key={c ?? 'todos'}
-              className={activa ? 'pestania activa' : 'pestania'}
-              aria-pressed={activa}
-              onClick={() =>
-                cambiarFiltro({ clasificacion: c, tipoId: undefined, ubicacionId: undefined })
-              }
-            >
-              {c === undefined ? 'Todos' : ETIQUETA_CLASIFICACION_PLURAL[c]}
-              <span className="pestania-cuenta">{cantidad}</span>
-            </button>
-          );
-        })}
-      </div>
+          separado. Van a la vista y no como un desplegable mas: es un clic, y
+          de entrada se ve cuantas hay de cada una. */}
+      <ToggleGroup
+        aria-label="Qué mostrar"
+        variant="outline"
+        className="mb-3 max-w-full flex-wrap"
+        value={[filtros.clasificacion ?? 'todos']}
+        onValueChange={([elegida]) => {
+          // Tocar la que ya está puesta no la saca: siempre hay una elegida.
+          if (!elegida) return;
+          cambiarFiltro({
+            clasificacion: elegida === 'todos' ? undefined : (elegida as ClasificacionEquipo),
+            tipoId: undefined,
+            ubicacionId: undefined,
+          });
+        }}
+      >
+        {([undefined, 'EQUIPO', 'HERRAMIENTA'] as const).map((c) => (
+          <ToggleGroupItem
+            key={c ?? 'todos'}
+            value={c ?? 'todos'}
+            className="bg-card px-3.5 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground max-sm:h-11 max-sm:px-3"
+          >
+            {c === undefined ? 'Todos' : ETIQUETA_CLASIFICACION_PLURAL[c]}{' '}
+            <span className="text-xs tabular-nums opacity-75">
+              {c === undefined
+                ? Object.values(resumen?.porClasificacion ?? {}).reduce((a, b) => a + b, 0)
+                : (resumen?.porClasificacion?.[c] ?? 0)}
+            </span>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
 
-      <div className="buscador">
-        <input
-          type="search"
-          inputMode="search"
-          placeholder="Buscar por nombre o código…"
-          value={buscar}
-          onChange={(e) => setBuscar(e.target.value)}
-        />
-        <button
-          className={puestos > 0 ? 'btn btn-primario' : 'btn'}
-          onClick={() => setPanelFiltros((v) => !v)}
-        >
-          <SlidersHorizontal className="icono" aria-hidden />
-          Filtros{puestos > 0 ? ` (${puestos})` : ''}
-        </button>
-        {isFetching && <span className="texto-suave">buscando…</span>}
-      </div>
-
-      {/* Los tres que se usan todos los dias van a la vista, como en
-          informatica. Los otros siguen detras del boton: tenerlos siempre
-          desplegados hace que no se vea la tabla en una pantalla de notebook. */}
-      <div className="grilla-filtros">
-        <select
+      <BarraFiltros
+        activos={puestos}
+        buscador={
+          <CampoBuscar
+            valor={buscar}
+            onCambio={setBuscar}
+            buscando={isFetching}
+            placeholder="Buscar por nombre o código…"
+          />
+        }
+      >
+        <NativeSelect
+          className="w-full"
           value={filtros.tipoId ?? ''}
           onChange={(e) => cambiarFiltro({ tipoId: e.target.value || undefined })}
           aria-label="Filtrar por tipo"
         >
-          <option value="">Todos los tipos</option>
+          <NativeSelectOption value="">Todos los tipos</NativeSelectOption>
           {(resumen?.tipos ?? []).map((t) => (
-            <option key={t.id} value={t.id}>
+            <NativeSelectOption key={t.id} value={t.id}>
               {t.nombre} ({t.cantidad})
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
+          className="w-full"
           value={filtros.estado ?? ''}
           onChange={(e) => cambiarFiltro({ estado: (e.target.value || undefined) as EstadoEquipo })}
           aria-label="Filtrar por estado"
         >
-          <option value="">Todos los estados</option>
+          <NativeSelectOption value="">Todos los estados</NativeSelectOption>
           {ESTADOS_EQUIPO.map((e) => (
-            <option key={e} value={e}>
+            <NativeSelectOption key={e} value={e}>
               {ETIQUETA_ESTADO_EQUIPO[e]}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
+          className="w-full"
           value={filtros.ubicacionId ?? ''}
           onChange={(e) => cambiarFiltro({ ubicacionId: e.target.value || undefined })}
           aria-label="Filtrar por ubicación"
         >
-          <option value="">Todas las ubicaciones</option>
+          <NativeSelectOption value="">Todas las ubicaciones</NativeSelectOption>
           {(resumen?.ubicaciones ?? []).map((u) => (
-            <option key={u.id} value={u.id}>
+            <NativeSelectOption key={u.id} value={u.id}>
               {u.nombre} ({u.cantidad})
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-      </div>
-
-      {panelFiltros && (
-        <div className="panel filtros-materiales">
-          <div className="filtros-grilla">
-            <label>
-              Ordenar por
-              <select
-                value={filtros.ordenarPor ?? 'nombre'}
-                onChange={(e) =>
-                  cambiarFiltro({ ordenarPor: e.target.value as FiltrosEquipos['ordenarPor'] })
-                }
-              >
-                <option value="nombre">Nombre</option>
-                <option value="codigo">Código</option>
-                <option value="ubicacion">Ubicación</option>
-              </select>
-            </label>
-
-            <label>
-              Orden
-              <select
-                value={filtros.direccion ?? 'asc'}
-                onChange={(e) => cambiarFiltro({ direccion: e.target.value as 'asc' | 'desc' })}
-              >
-                <option value="asc">Ascendente</option>
-                <option value="desc">Descendente</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="filtros-pie">
-            <label className="filtro-check">
-              <input
-                type="checkbox"
-                checked={filtros.garantiaVencida ?? false}
-                onChange={(e) => cambiarFiltro({ garantiaVencida: e.target.checked })}
-              />
-              Solo los que ya no están en garantía
-            </label>
-            {puestos > 0 && (
-              <button
-                className="btn btn-chico"
-                onClick={() => reemplazarFiltros({ buscar: busquedaDebounced || undefined })}
-              >
-                <X className="icono" aria-hidden />
-                Limpiar filtros ({puestos})
-              </button>
-            )}
-          </div>
+        </NativeSelect>
+        <NativeSelect
+          className="w-full"
+          value={filtros.ordenarPor ?? 'nombre'}
+          onChange={(e) => 
+            cambiarFiltro({ ordenarPor: e.target.value as FiltrosEquipos['ordenarPor'] })
+          }
+          aria-label="Ordenar por"
+        >
+          <NativeSelectOption value="nombre">Ordenar por nombre</NativeSelectOption>
+          <NativeSelectOption value="codigo">Ordenar por código</NativeSelectOption>
+          <NativeSelectOption value="ubicacion">Ordenar por ubicación</NativeSelectOption>
+        </NativeSelect>
+        <NativeSelect
+          className="w-full"
+          value={filtros.direccion ?? 'asc'}
+          onChange={(e) => cambiarFiltro({ direccion: e.target.value as 'asc' | 'desc' })}
+          aria-label="Orden"
+        >
+          <NativeSelectOption value="asc">Ascendente</NativeSelectOption>
+          <NativeSelectOption value="desc">Descendente</NativeSelectOption>
+        </NativeSelect>
+        <div className="col-span-full flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+          <Casilla
+            etiqueta="Solo los que ya no están en garantía"
+            marcada={filtros.garantiaVencida ?? false}
+            onCambio={(garantiaVencida) => cambiarFiltro({ garantiaVencida })}
+          />
+          {puestos > 0 && (
+            <Button
+              variant="outline"
+              className="bg-card max-sm:h-11 max-sm:w-full"
+              onClick={() => reemplazarFiltros({ buscar: busquedaDebounced || undefined })}
+            >
+              <X aria-hidden />
+              Limpiar filtros ({puestos})
+            </Button>
+          )}
         </div>
-      )}
+      </BarraFiltros>
 
       {isLoading && <Cargando />}
       {error && <MensajeError error={error} />}
@@ -335,86 +319,71 @@ export function EquiposPage() {
       )}
 
       {data && data.datos.length > 0 && (
-        <div className="tabla-scroll tabla-cards-contenedor">
-          <table className="tabla tabla-cards">
-            <thead>
-              <tr>
-                <th>Equipo</th>
-                <th>Tipo</th>
-                <th>Marca y modelo</th>
-                <th>Ubicación</th>
-                <th>Estado</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.datos.map((e) => (
-                <tr
-                  key={e.id}
-                  onClick={() => navegar(`/equipos/${e.id}`, { state: estadoParaVolver(ubicacion) })}
-                  style={{ cursor: 'pointer' }}
+        <TablaTarjetas
+          columnas={['Equipo', 'Tipo', 'Marca y modelo', 'Ubicación', 'Estado', '']}
+        >
+          {data.datos.map((e) => (
+            <Fila
+              key={e.id}
+              onClick={() => navegar(`/equipos/${e.id}`, { state: estadoParaVolver(ubicacion) })}
+            >
+              <CeldaTitulo>
+                {/* Con enlace, y no solo el clic en la fila: así también se
+                    entra con el teclado. */}
+                <Link
+                  data-slot="enlace"
+                  to={`/equipos/${e.id}`}
+                  state={estadoParaVolver(ubicacion)}
+                  onClick={(ev) => ev.stopPropagation()}
+                  className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                  <td data-etiqueta="Equipo">
-                    {/* Un solo bloque: en el celular la celda es «etiqueta | valor», y
-                        cada renglón suelto se ponía al lado del nombre y se cortaba. */}
-                    <div>
-                      <strong>{e.nombre}</strong>
-                      {e.codigoInterno && (
-                        <div className="texto-suave texto-chico">{e.codigoInterno}</div>
-                      )}
-                      {e.equipoPadreNombre && (
-                        <div className="texto-suave texto-chico">en {e.equipoPadreNombre}</div>
-                      )}
-                    </div>
-                  </td>
-                  <td data-etiqueta="Tipo">{e.tipoNombre ?? '—'}</td>
-                  <td data-etiqueta="Marca y modelo">
-                    {e.marcaNombre ? (
-                      <>
-                        <strong>{e.marcaNombre}</strong> {e.modeloNombre ?? ''}
-                      </>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td data-etiqueta="Ubicación">{e.ubicacionNombre ?? '—'}</td>
-                  <td data-etiqueta="Estado">
-                    <span className={`etiqueta estado-${e.estado.toLowerCase()}`}>
-                      {ETIQUETA_ESTADO_EQUIPO[e.estado]}
-                    </span>
-                  </td>
-                  <td className="celda-acciones" onClick={(ev) => ev.stopPropagation()}>
-                    <AccionesFila
-                      descripcion={`el equipo ${e.nombre}`}
-                      onEditar={() => setEditando(e)}
-                      onEliminar={() => borrar(e)}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  {e.nombre}
+                </Link>
+                {e.codigoInterno && (
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    {e.codigoInterno}
+                  </span>
+                )}
+                {e.equipoPadreNombre && (
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    en {e.equipoPadreNombre}
+                  </span>
+                )}
+              </CeldaTitulo>
+              <Celda etiqueta="Tipo">{e.tipoNombre ?? '—'}</Celda>
+              <Celda etiqueta="Marca y modelo">
+                {e.marcaNombre ? (
+                  <>
+                    <strong className="font-medium">{e.marcaNombre}</strong> {e.modeloNombre ?? ''}
+                  </>
+                ) : (
+                  '—'
+                )}
+              </Celda>
+              <Celda etiqueta="Ubicación">{e.ubicacionNombre ?? '—'}</Celda>
+              <Celda etiqueta="Estado">
+                <EstadoDelEquipo estado={e.estado} />
+              </Celda>
+              <CeldaAcciones menu onClick={(ev) => ev.stopPropagation()}>
+                <AccionesFila
+                  menuEnTarjeta
+                  descripcion={`el equipo ${e.nombre}`}
+                  onEditar={() => setEditando(e)}
+                  onEliminar={() => borrar(e)}
+                />
+              </CeldaAcciones>
+            </Fila>
+          ))}
+        </TablaTarjetas>
       )}
 
-      {data && totalPaginas > 1 && (
-        <div className="paginacion">
-          <button className="btn" disabled={pagina <= 1} onClick={() => irAPagina(pagina - 1)}>
-            <ChevronLeft className="icono" aria-hidden />
-            Anterior
-          </button>
-          <span className="texto-suave">
-            Página {pagina} de {totalPaginas} · {data.total} equipos
-          </span>
-          <button
-            className="btn"
-            disabled={pagina >= totalPaginas}
-            onClick={() => irAPagina(pagina + 1)}
-          >
-            Siguiente
-            <ChevronRight className="icono" aria-hidden />
-          </button>
-        </div>
+      {data && (
+        <Paginacion
+          pagina={pagina}
+          paginas={totalPaginas}
+          total={`${data.total} equipos`}
+          onCambiar={irAPagina}
+        />
       )}
 
       {(creando || editando) && (
@@ -426,7 +395,6 @@ export function EquiposPage() {
           }}
         />
       )}
-
 
       {importando && <ImportarEquiposPlanta onCerrar={() => setImportando(false)} />}
       <CatalogosEquipo abierto={catalogos} onCerrar={() => setCatalogos(false)} />

@@ -10,8 +10,13 @@ import {
   FORMATOS,
   imprimirEtiquetas,
 } from '@/lib/etiquetaQr';
+import { AccionesVentana, Campo, Casilla, CuerpoVentana, Nota } from './Campos';
+import { Cifras, Lista, Renglon } from './Datos';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 
 /** Entran 21 por hoja, no 24: antes el numero estaba escrito a mano y mentia. */
 const POR_HOJA = etiquetasPorHoja(FORMATOS.equipo);
@@ -79,49 +84,52 @@ export function EtiquetasQr({ onCerrar }: { onCerrar: () => void }) {
 
   return (
     <Modal titulo="Etiquetas QR" abierto tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <p className="texto-suave texto-chico">
+      <CuerpoVentana>
+        <Nota>
           Cada etiqueta lleva el nombre de la máquina, su sector y un código QR. Al escanearlo con
           la cámara del celular se abre la ficha del equipo en el sistema.
-        </p>
+        </Nota>
 
-        <p className="texto-suave texto-chico">
+        <Nota>
           Los códigos van a apuntar a <code>{base}</code>
-        </p>
+        </Nota>
 
         {/* Una etiqueta impresa con la dirección local es papel tirado: en el
             celular esa dirección no es ningún lado, y no se descubre hasta
             tenerlas pegadas en la planta. */}
         {direccionInservible && (
-          <div className="alerta alerta-aviso">
-            <strong>Esa dirección solo funciona en esta computadora.</strong> Si imprimís así, los
-            códigos no van a abrir nada desde el celular. Entrá al sistema por su dirección real y
-            generá las etiquetas desde ahí, o configurá <code>VITE_URL_PUBLICA</code>.
-          </div>
+          <Alert variant="aviso" role="note">
+            <AlertDescription>
+              <strong>Esa dirección solo funciona en esta computadora.</strong> Si imprimís así, los
+              códigos no van a abrir nada desde el celular. Entrá al sistema por su dirección real y
+              generá las etiquetas desde ahí, o configurá <code>VITE_URL_PUBLICA</code>.
+            </AlertDescription>
+          </Alert>
         )}
 
-        <div className="fila-campos">
-          <div className="campo">
-            <label>Sector</label>
-            <select value={ubicacionId} onChange={(e) => setUbicacionId(e.target.value)}>
-              <option value="">Todos los sectores</option>
+        <Campo etiqueta="Sector">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              className="w-full"
+              value={ubicacionId}
+              onChange={(e) => setUbicacionId(e.target.value)}
+            >
+              <NativeSelectOption value="">Todos los sectores</NativeSelectOption>
               {(ubicaciones.data ?? []).map((u) => (
-                <option key={u.id} value={u.id}>
+                <NativeSelectOption key={u.id} value={u.id}>
                   {u.nombre}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-          </div>
-        </div>
+            </NativeSelect>
+          )}
+        </Campo>
 
-        <label className="filtro-check">
-          <input
-            type="checkbox"
-            checked={soloSinEtiqueta}
-            onChange={(e) => setSoloSinEtiqueta(e.target.checked)}
-          />
-          Solo las máquinas que todavía no tienen etiqueta
-        </label>
+        <Casilla
+          etiqueta="Solo las máquinas que todavía no tienen etiqueta"
+          marcada={soloSinEtiqueta}
+          onCambio={setSoloSinEtiqueta}
+        />
 
         {isLoading && <Cargando />}
         {error && <MensajeError error={error} />}
@@ -136,42 +144,48 @@ export function EtiquetasQr({ onCerrar }: { onCerrar: () => void }) {
 
         {equipos.length > 0 && (
           <>
-            <div className="resumen-mantenimiento">
-              <span>
-                <b>{equipos.length}</b> etiqueta(s) a imprimir
-              </span>
-              <span className="texto-suave">
-                {Math.ceil(equipos.length / POR_HOJA)} hoja(s) A4, {POR_HOJA} por hoja
-              </span>
-            </div>
+            <Cifras
+              cifras={[
+                { numero: equipos.length, texto: 'etiqueta(s) a imprimir' },
+                {
+                  numero: Math.ceil(equipos.length / POR_HOJA),
+                  texto: `hoja(s) A4, ${POR_HOJA} por hoja`,
+                },
+              ]}
+            />
 
             {hayMasQueUnaTanda && (
-              <p className="texto-suave texto-chico">
+              <Nota>
                 Hay {total} máquinas que cumplen el filtro. Se imprimen las primeras{' '}
                 {equipos.length}; al terminar, volvé a entrar acá y van a aparecer las que faltan.
-              </p>
+              </Nota>
             )}
 
-            <ul className="lista-catalogo lista-etiquetas">
+            <Lista className="max-h-64 overflow-y-auto">
               {equipos.map((e) => (
-                <li key={e.id}>
+                <Renglon key={e.id}>
                   <span>{e.nombre}</span>
-                  <span className="texto-suave texto-chico">{e.ubicacionNombre ?? 'sin sector'}</span>
-                </li>
+                  <span className="text-right text-muted-foreground">
+                    {e.ubicacionNombre ?? 'sin sector'}
+                  </span>
+                </Renglon>
               ))}
-            </ul>
+            </Lista>
           </>
         )}
 
-        {aviso && <div className="alerta alerta-aviso">{aviso}</div>}
+        {aviso && (
+          <Alert variant="aviso">
+            <AlertDescription>{aviso}</AlertDescription>
+          </Alert>
+        )}
         {marcar.error && <MensajeError error={marcar.error} />}
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cerrar
-          </button>
-          <button
-            className="btn btn-primario"
+          </Button>
+          <Button
             onClick={imprimir}
             disabled={equipos.length === 0 || preparando || marcar.isPending || direccionInservible}
             title={
@@ -180,11 +194,11 @@ export function EtiquetasQr({ onCerrar }: { onCerrar: () => void }) {
                 : undefined
             }
           >
-            <Printer className="icono" aria-hidden />
+            <Printer aria-hidden />
             {preparando ? 'Generando…' : `Generar e imprimir ${equipos.length}`}
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

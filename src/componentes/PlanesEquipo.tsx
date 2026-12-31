@@ -1,5 +1,6 @@
+import { cn } from 'cn';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { describirDias, LUNES_A_VIERNES } from '@/lib/diasDeTrabajo';
 import { SelectorDias } from './SelectorDias';
 import {
@@ -10,12 +11,38 @@ import {
 } from '@/api/equipos';
 import { AccionesFila } from './AccionesFila';
 import { CampoNumero } from './CampoNumero';
+import {
+  AccionesVentana,
+  Campo,
+  CampoCompuesto,
+  CuerpoVentana,
+  GrillaCampos,
+} from './Campos';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { TituloSeccion } from './Pagina';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { RadioGroup, RadioGroupItem } from './ui/radio-group';
+import { Textarea } from './ui/textarea';
 import { formatearFechaSola } from '@/lib/formato';
 import { ETIQUETA_ESTADO_PLAN } from '@/tipos/equipo';
-import type { CrearPlanInput, Equipo, PlanMantenimiento } from '@/tipos/equipo';
+import type { CrearPlanInput, Equipo, EstadoPlan, PlanMantenimiento } from '@/tipos/equipo';
 import { confirmar } from '@/lib/confirmar';
+
+const COLOR_PLAN = {
+  VENCIDO: 'peligro',
+  POR_VENCER: 'alerta',
+  AL_DIA: 'exito',
+} as const satisfies Record<EstadoPlan, string>;
+
+/** El borde izquierdo: se ve de lejos cuál está vencido. */
+const BORDE_PLAN: Record<EstadoPlan, string> = {
+  VENCIDO: 'border-l-peligro',
+  POR_VENCER: 'border-l-alerta-borde',
+  AL_DIA: 'border-l-exito',
+};
 
 /** Cuántos días faltan, en palabras. */
 export function textoVencimiento(dias: number): string {
@@ -54,12 +81,12 @@ export function PlanesEquipo({ equipo }: { equipo: Equipo }) {
 
   return (
     <>
-      <div className="cabecera-historial">
-        <h3 className="subtitulo-form">Mantenimiento programado</h3>
-        <button className="btn btn-chico btn-primario" onClick={() => setCreando(true)}>
-          <Plus className="icono" aria-hidden />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TituloSeccion>Mantenimiento programado</TituloSeccion>
+        <Button className="max-sm:h-11" onClick={() => setCreando(true)}>
+          <Plus aria-hidden />
           Definir plan
-        </button>
+        </Button>
       </div>
 
       {isLoading && <Cargando />}
@@ -75,44 +102,57 @@ export function PlanesEquipo({ equipo }: { equipo: Equipo }) {
       )}
 
       {data && data.length > 0 && (
-        <ul className="lista-planes">
+        <ul data-slot="planes" className="grid gap-2.5">
           {data.map((p) => (
-            <li key={p.id} className={`plan plan-${p.estado.toLowerCase()} ${p.activo ? '' : 'fila-inactiva'}`}>
-              <div className="plan-datos">
-                <div className="hito-cabecera">
-                  <strong>{p.nombre}</strong>
-                  <span className={`etiqueta plan-etq-${p.estado.toLowerCase()}`}>
-                    {ETIQUETA_ESTADO_PLAN[p.estado]}
-                  </span>
-                  {!p.activo && <span className="etiqueta etiqueta-aviso">Desactivado</span>}
+            <li
+              key={p.id}
+              data-slot="plan"
+              className={cn(
+                'flex flex-wrap items-start justify-between gap-3 rounded-lg border border-l-3 px-3.5 py-3 text-sm',
+                BORDE_PLAN[p.estado],
+                !p.activo && 'border-l-border bg-muted/40',
+              )}
+            >
+              <div className={cn('grid min-w-0 flex-[1_1_16rem] gap-1', !p.activo && 'opacity-60')}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="wrap-anywhere">{p.nombre}</strong>
+                  <Badge variant={COLOR_PLAN[p.estado]}>{ETIQUETA_ESTADO_PLAN[p.estado]}</Badge>
+                  {!p.activo && <Badge variant="outline">Desactivado</Badge>}
                 </div>
 
-                <p className="texto-suave texto-chico">
+                <span className="text-xs text-muted-foreground">
                   Cada {p.periodicidadDias} {p.periodicidadDias === 1 ? 'día' : 'días'} ·{' '}
                   {describirDias(p.diasSemana).toLowerCase()} · próximo{' '}
                   {formatearFechaSola(p.proximaFecha)}
                   {p.postergadoDesde && ` (postergado, era el ${formatearFechaSola(p.postergadoDesde)})`}
                   {p.activo && ` · ${textoVencimiento(p.diasParaVencer)}`}
                   {p.modoProxima === 'CALENDARIO' && ' · respeta el calendario'}
-                </p>
+                </span>
 
-                {p.tareas && <p className="hito-descripcion">{p.tareas}</p>}
+                {p.tareas && (
+                  <span className="wrap-anywhere whitespace-pre-line">{p.tareas}</span>
+                )}
               </div>
 
-              <div className="plan-acciones">
+              <div className="flex items-center gap-1.5 max-sm:w-full max-sm:justify-end">
                 {/* Desactivar es la salida cuando el plan dejó de usarse pero
                     tiene trabajos registrados que lo referencian. */}
-                <button
-                  className="btn btn-chico"
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="bg-card max-sm:h-11"
+                  title={`${p.activo ? 'Desactivar' : 'Activar'} el plan ${p.nombre}`}
                   onClick={() => actualizar.mutate({ planId: p.id, activo: !p.activo })}
                 >
                   {p.activo ? 'Desactivar' : 'Activar'}
-                </button>
-                <AccionesFila
-                  descripcion={`el plan ${p.nombre}`}
-                  onEditar={() => setEditando(p)}
-                  onEliminar={() => borrar(p)}
-                />
+                </Button>
+                <div className="max-sm:[&_button]:size-11">
+                  <AccionesFila
+                    descripcion={`el plan ${p.nombre}`}
+                    onEditar={() => setEditando(p)}
+                    onEliminar={() => borrar(p)}
+                  />
+                </div>
               </div>
             </li>
           ))}
@@ -192,119 +232,137 @@ function FormularioPlan({
       tamano="ancho"
       onCerrar={alCerrar}
     >
-      <form onSubmit={enviar} className="formulario-modal">
-        <div className="campo">
-          <label>¿Qué trabajo es? *</label>
-          <input
-            value={form.nombre}
-            onChange={(e) => cambiar({ nombre: e.target.value })}
-            required
-            maxLength={120}
-            placeholder="Cambio de aceite"
-            autoFocus
-          />
-        </div>
-
-        <div className="fila-campos">
-          <div className="campo">
-            <label>¿Cada cuántos días? *</label>
-            <CampoNumero
-              min={1}
-              step="1"
-              valor={form.periodicidadDias}
-              onCambio={(v) => cambiar({ periodicidadDias: v ?? 1 })}
-            />
-            <div className="sugerencias-periodicidad">
-              {SUGERENCIAS.map((s) => (
-                <button
-                  key={s.dias}
-                  type="button"
-                  className="btn btn-chico"
-                  onClick={() => cambiar({ periodicidadDias: s.dias })}
-                >
-                  {s.texto}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="campo">
-            <label>¿Cuándo toca la próxima vez? *</label>
-            <input
-              type="date"
-              value={form.proximaFecha}
-              onChange={(e) => cambiar({ proximaFecha: e.target.value })}
+      <CuerpoVentana onEnviar={enviar}>
+        <Campo etiqueta="¿Qué trabajo es? *">
+          {(p) => (
+            <Input
+              {...p}
+              value={form.nombre}
+              onChange={(e) => cambiar({ nombre: e.target.value })}
               required
+              maxLength={120}
+              placeholder="Cambio de aceite"
+              autoFocus
             />
-            <span className="texto-suave texto-chico">
-              Después se adelanta sola cada vez que registres el trabajo.
-            </span>
-          </div>
-        </div>
+          )}
+        </Campo>
+
+        <GrillaCampos>
+          <Campo etiqueta="¿Cada cuántos días? *">
+            {(p) => (
+              <>
+                <CampoNumero
+                  {...p}
+                  min={1}
+                  step="1"
+                  valor={form.periodicidadDias}
+                  onCambio={(v) => cambiar({ periodicidadDias: v ?? 1 })}
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {SUGERENCIAS.map((s) => (
+                    <Button
+                      key={s.dias}
+                      size="sm"
+                      variant={form.periodicidadDias === s.dias ? 'default' : 'outline'}
+                      className="max-sm:h-11"
+                      onClick={() => cambiar({ periodicidadDias: s.dias })}
+                    >
+                      {s.texto}
+                    </Button>
+                  ))}
+                </div>
+              </>
+            )}
+          </Campo>
+
+          <Campo
+            etiqueta="¿Cuándo toca la próxima vez? *"
+            ayuda="Después se adelanta sola cada vez que registres el trabajo."
+          >
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                value={form.proximaFecha}
+                onChange={(e) => cambiar({ proximaFecha: e.target.value })}
+                required
+              />
+            )}
+          </Campo>
+        </GrillaCampos>
 
         <SelectorDias
           dias={form.diasSemana ?? [...LUNES_A_VIERNES]}
           onCambio={(diasSemana) => cambiar({ diasSemana })}
         />
 
-        <fieldset className="campo modo-proxima">
-          <legend>Si se hace tarde, ¿cómo se cuenta el próximo?</legend>
-          <label className="casilla">
-            <input
-              type="radio"
-              name="modoProxima"
-              checked={form.modoProxima !== 'CALENDARIO'}
-              onChange={() => cambiar({ modoProxima: 'DESDE_TRABAJO' })}
-            />
-            <span>
-              <strong>Desde que se hizo.</strong>{' '}
-              <span className="texto-suave">
-                Tocaba el 10/10 y se hizo el 14/10, cada 14 días → el próximo el 28/10.
-              </span>
-            </span>
-          </label>
-          <label className="casilla">
-            <input
-              type="radio"
-              name="modoProxima"
-              checked={form.modoProxima === 'CALENDARIO'}
-              onChange={() => cambiar({ modoProxima: 'CALENDARIO' })}
-            />
-            <span>
-              <strong>Respetar el calendario.</strong>{' '}
-              <span className="texto-suave">
-                El mismo caso → el 24/10: se mantienen las fechas aunque haya atrasos. Para lo que
-                va atado a un día fijo.
-              </span>
-            </span>
-          </label>
-        </fieldset>
+        <CampoCompuesto etiqueta="Si se hace tarde, ¿cómo se cuenta el próximo?">
+          <RadioGroup
+            aria-label="Si se hace tarde, ¿cómo se cuenta el próximo?"
+            className="gap-2"
+            value={form.modoProxima ?? 'DESDE_TRABAJO'}
+            onValueChange={(v) => cambiar({ modoProxima: v as CrearPlanInput['modoProxima'] })}
+          >
+            <ModoProxima valor="DESDE_TRABAJO" titulo="Desde que se hizo.">
+              Tocaba el 10/10 y se hizo el 14/10, cada 14 días → el próximo el 28/10.
+            </ModoProxima>
+            <ModoProxima valor="CALENDARIO" titulo="Respetar el calendario.">
+              El mismo caso → el 24/10: se mantienen las fechas aunque haya atrasos. Para lo que va
+              atado a un día fijo.
+            </ModoProxima>
+          </RadioGroup>
+        </CampoCompuesto>
 
-        <div className="campo">
-          <label>Tareas</label>
-          <textarea
-            rows={3}
-            value={form.tareas ?? ''}
-            onChange={(e) => cambiar({ tareas: e.target.value })}
-            maxLength={2000}
-            placeholder="Vaciar, cambiar filtro, cargar 5 lt de ISO 68"
-          />
-          <span className="texto-suave texto-chico">
-            Lo que hay que hacer, para que no dependa de quién lo haga.
-          </span>
-        </div>
+        <Campo
+          etiqueta="Tareas"
+          ayuda="Lo que hay que hacer, para que no dependa de quién lo haga."
+        >
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={3}
+              value={form.tareas ?? ''}
+              onChange={(e) => cambiar({ tareas: e.target.value })}
+              maxLength={2000}
+              placeholder="Vaciar, cambiar filtro, cargar 5 lt de ISO 68"
+            />
+          )}
+        </Campo>
 
         {error && <MensajeError error={error} />}
 
-        <div className="acciones">
-          <button type="button" className="btn" onClick={alCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={alCerrar}>
             Cancelar
-          </button>
-          <button type="submit" className="btn btn-primario" disabled={guardando}>
+          </Button>
+          <Button type="submit" disabled={guardando}>
             {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear plan'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
+  );
+}
+
+/** Una de las dos formas de contar el próximo, con su ejemplo. */
+function ModoProxima({
+  valor,
+  titulo,
+  children,
+}: {
+  valor: NonNullable<CrearPlanInput['modoProxima']>;
+  titulo: string;
+  children: ReactNode;
+}) {
+  return (
+    <label
+      data-slot="modo-proxima"
+      className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm has-data-checked:border-primary has-data-checked:bg-primary/5"
+    >
+      <RadioGroupItem value={valor} className="mt-0.5 bg-card" />
+      <span>
+        <strong>{titulo}</strong> <span className="text-muted-foreground">{children}</span>
+      </span>
+    </label>
   );
 }

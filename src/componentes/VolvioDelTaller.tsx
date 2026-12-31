@@ -3,8 +3,12 @@ import { useState } from "react";
 import { useCerrarOrdenTrabajo } from "@/api/ordenesTrabajo";
 import type { OrdenTrabajo } from "@/tipos/ordenTrabajo";
 import { CampoNumero } from "./CampoNumero";
+import { AccionesVentana, Campo, CuerpoVentana, GrillaCampos, Nota } from "./Campos";
 import { MensajeError } from "./Estados";
 import { Modal } from "./Modal";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Textarea } from "./ui/textarea";
 
 /**
  * El equipo volvió del taller de afuera: se cierra la orden con lo que hizo
@@ -46,8 +50,8 @@ export function VolvioDelTaller({
       abierto
       onCerrar={onCerrar}
     >
-      <form className="formulario-modal" onSubmit={confirmar}>
-        <p>
+      <CuerpoVentana onEnviar={confirmar}>
+        <p data-slot="que-vuelve" className="text-sm">
           <strong>
             {orden.equipoNombre ?? orden.equipoItNombre ?? "El equipo"}
           </strong>{" "}
@@ -55,63 +59,65 @@ export function VolvioDelTaller({
           {orden.titulo}.
         </p>
 
-        <label className="campo">
-          ¿Qué le hizo el taller? *
-          <textarea
-            rows={3}
-            value={resolucion}
-            maxLength={2000}
-            required
-            placeholder="Ej: lo llenaron y probaron la válvula; bobinado nuevo y rodamientos"
-            onChange={(e) => setResolucion(e.target.value)}
-          />
-        </label>
-
-        <div className="grilla-2">
-          <label className="campo">
-            Remito o factura del taller
-            <input
-              value={comprobante}
-              maxLength={100}
-              placeholder="R-0001-00004930"
-              onChange={(e) => setComprobante(e.target.value)}
+        <Campo etiqueta="¿Qué le hizo el taller? *">
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={3}
+              value={resolucion}
+              maxLength={2000}
+              required
+              placeholder="Ej: lo llenaron y probaron la válvula; bobinado nuevo y rodamientos"
+              onChange={(e) => setResolucion(e.target.value)}
             />
-          </label>
-          <label className="campo">
-            Lo que cobró
-            <CampoNumero
-              step="0.01"
-              min="0"
-              placeholder="opcional"
-              valor={costo}
-              onCambio={setCosto}
-            />
-          </label>
-        </div>
+          )}
+        </Campo>
 
-        <p className="texto-suave texto-chico">
+        <GrillaCampos>
+          <Campo etiqueta="Remito o factura del taller">
+            {(p) => (
+              <Input
+                {...p}
+                value={comprobante}
+                maxLength={100}
+                placeholder="R-0001-00004930"
+                onChange={(e) => setComprobante(e.target.value)}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Lo que cobró">
+            {(p) => (
+              <CampoNumero
+                {...p}
+                step="0.01"
+                min="0"
+                placeholder="opcional"
+                valor={costo}
+                onCambio={setCosto}
+              />
+            )}
+          </Campo>
+        </GrillaCampos>
+
+        <Nota>
           La orden se cierra y queda en el historial del equipo.{" "}
           {orden.equipoItId
             ? "Si figuraba «En reparación» por este trabajo, vuelve a «En uso», o a «En depósito» si no lo tiene nadie."
             : "Si el equipo figuraba «En reparación» por este trabajo, vuelve a «Operativo»."}
-        </p>
+        </Nota>
 
         {cerrar.error && <MensajeError error={cerrar.error} />}
 
-        <div className="acciones">
-          <button type="button" className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cancelar
-          </button>
-          <button
-            type="submit"
-            className="btn btn-primario"
-            disabled={cerrar.isPending || resolucion.trim() === ""}
-          >
-            <Check className="icono" aria-hidden />
+          </Button>
+          <Button type="submit" disabled={cerrar.isPending || resolucion.trim() === ""}>
+            <Check aria-hidden />
             {cerrar.isPending ? "Cerrando…" : "Volvió: cerrar la orden"}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

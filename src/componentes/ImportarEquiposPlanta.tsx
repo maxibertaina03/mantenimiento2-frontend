@@ -1,9 +1,16 @@
-import { FolderOpen } from 'lucide-react';
+import { ChevronRight, FolderOpen } from 'lucide-react';
 import { useState } from 'react';
 import { useDetectarImportacion, useImportarEquiposPlanta } from '@/api/equipos';
+import { AccionesVentana, Casilla, CuerpoVentana, Nota } from './Campos';
+import { Cifras } from './Datos';
 import { Cargando, MensajeError } from './Estados';
 import { Modal } from './Modal';
 import { SelectorArchivo } from './SelectorArchivo';
+import { Celda, CeldaTitulo, Fila, TablaTarjetas } from './TablaTarjetas';
+import { Alert, AlertDescription } from './ui/alert';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 import type { Advertencia, ResultadoImportacionEquipos } from '@/tipos/equipo';
 
 const ETIQUETA_ADVERTENCIA: Record<Advertencia, string> = {
@@ -88,52 +95,52 @@ export function ImportarEquiposPlanta({ onCerrar }: { onCerrar: () => void }) {
   if (hecho) {
     return (
       <Modal titulo="Importación terminada" abierto tamano="ancho" onCerrar={onCerrar}>
-        <div className="formulario-modal">
-          <div className="alerta alerta-exito">
-            Se crearon <strong>{hecho.creados} equipos</strong>.
-            {hecho.yaExistian > 0 && (
-              <> {hecho.yaExistian} ya estaban cargados y no se tocaron.</>
-            )}
-          </div>
+        <CuerpoVentana>
+          <Alert variant="exito" role="status">
+            <AlertDescription>
+              Se crearon <strong>{hecho.creados} equipos</strong>.
+              {hecho.yaExistian > 0 && (
+                <> {hecho.yaExistian} ya estaban cargados y no se tocaron.</>
+              )}
+            </AlertDescription>
+          </Alert>
 
           {hecho.ubicacionesCreadas.length > 0 && (
-            <p className="texto-suave texto-chico">
-              Sectores nuevos: {hecho.ubicacionesCreadas.join(', ')}.
-            </p>
+            <Nota>Sectores nuevos: {hecho.ubicacionesCreadas.join(', ')}.</Nota>
           )}
 
           {hecho.fallidos.length > 0 && (
-            <div className="alerta alerta-aviso">
-              <strong>{hecho.fallidos.length} no se pudieron cargar:</strong>
-              <ul>
-                {hecho.fallidos.slice(0, 10).map((f, i) => (
-                  <li key={`${f.nombre}-${i}`}>
-                    {f.nombre || '(sin nombre)'} — {f.motivo}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <Alert variant="aviso">
+              <AlertDescription>
+                <strong>{hecho.fallidos.length} no se pudieron cargar:</strong>
+                <ul data-slot="fallidos" className="list-disc pl-5">
+                  {hecho.fallidos.slice(0, 10).map((f, i) => (
+                    <li key={`${f.nombre}-${i}`}>
+                      {f.nombre || '(sin nombre)'} — {f.motivo}
+                    </li>
+                  ))}
+                </ul>
+              </AlertDescription>
+            </Alert>
           )}
 
-          <div className="acciones">
-            <button className="btn btn-primario" onClick={onCerrar}>
-              Listo
-            </button>
-          </div>
-        </div>
+          <AccionesVentana>
+            <Button onClick={onCerrar}>Listo</Button>
+          </AccionesVentana>
+        </CuerpoVentana>
       </Modal>
     );
   }
 
   return (
     <Modal titulo="Importar equipos desde una carpeta" abierto tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <p className="texto-suave">
+      <CuerpoVentana>
+        <Nota>
           Elegí la carpeta con las fotos de la planta. Cada subcarpeta se toma como el sector y
           cada nombre de archivo como el nombre del equipo. Lo que esté en la carpeta{' '}
           <strong>Taller</strong> entra como herramienta.{' '}
           <strong>Las fotos todavía no se suben</strong>: eso viene en la fase siguiente.
-        </p>
+        </Nota>
 
         <SelectorArchivo
           carpeta
@@ -149,122 +156,125 @@ export function ImportarEquiposPlanta({ onCerrar }: { onCerrar: () => void }) {
 
         {deteccion && (
           <>
-            <div className="cifras-importacion">
-              <span>
-                <b>{deteccion.equipos.length}</b> detectados
-              </span>
-              <span>
-                <b>{deteccion.ubicaciones.length}</b> sectores
-              </span>
-              <span>
-                <b>{deteccion.descartados.length}</b> descartados
-              </span>
-              <span>
-                <b>{seleccionados.length}</b> se importan
-              </span>
-            </div>
+            <Cifras
+              cifras={[
+                { numero: deteccion.equipos.length, texto: 'detectados' },
+                { numero: deteccion.ubicaciones.length, texto: 'sectores' },
+                { numero: deteccion.descartados.length, texto: 'descartados' },
+                { numero: seleccionados.length, texto: 'se importan' },
+              ]}
+            />
 
             {hayAdvertencias && (
-              <div className="alerta alerta-aviso">
-                Las filas con advertencia vienen <strong>destildadas</strong>. Es más seguro
-                dejarlas afuera y cargarlas a mano que importar algo repetido. Revisalas y tildá
-                las que sí quieras.
-              </div>
+              <Alert variant="aviso" role="note">
+                <AlertDescription>
+                  Las filas con advertencia vienen <strong>destildadas</strong>. Es más seguro
+                  dejarlas afuera y cargarlas a mano que importar algo repetido. Revisalas y tildá
+                  las que sí quieras.
+                </AlertDescription>
+              </Alert>
             )}
 
-            <div className="tabla-scroll tabla-cards-contenedor" style={{ maxHeight: 400 }}>
-              <table className="tabla tabla-cards">
-                <thead>
-                  <tr>
-                    <th>Importar</th>
-                    <th>Equipo</th>
-                    <th>Qué es</th>
-                    <th>Sector</th>
-                    <th>Advertencias</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {deteccion.equipos.map((eq) => (
-                    <tr
-                      key={eq.ruta}
-                      className={descartadas.has(eq.ruta) ? 'fila-inactiva' : undefined}
-                    >
-                      <td data-etiqueta="Importar">
-                        <input
-                          type="checkbox"
-                          checked={!descartadas.has(eq.ruta)}
-                          onChange={() => alternar(eq.ruta)}
-                          aria-label={`Importar ${eq.nombre}`}
-                        />
-                      </td>
-                      <td data-etiqueta="Equipo">{eq.nombre}</td>
-                      <td data-etiqueta="Qué es">
-                        {eq.clasificacion === 'HERRAMIENTA' ? (
-                          <span className="etiqueta">Herramienta</span>
-                        ) : (
-                          <span className="texto-suave">Equipo</span>
-                        )}
-                      </td>
-                      <td data-etiqueta="Sector">{eq.ubicacion}</td>
-                      <td data-etiqueta="Advertencias">
-                        {eq.advertencias.map((a) => (
-                          <span
-                            key={a}
-                            className="etiqueta etiqueta-aviso"
-                            title={EXPLICACION_ADVERTENCIA[a]}
-                          >
-                            {ETIQUETA_ADVERTENCIA[a]}
+            <div className="max-h-100 overflow-y-auto">
+              <TablaTarjetas angosta columnas={['Importar', 'Qué es', 'Sector', 'Advertencias']}>
+                {deteccion.equipos.map((eq) => (
+                  <Fila
+                    key={eq.ruta}
+                    className={descartadas.has(eq.ruta) ? 'text-muted-foreground' : undefined}
+                  >
+                    <CeldaTitulo className="py-1">
+                      <Casilla
+                        className="font-semibold"
+                        etiqueta={
+                          <span>
+                            <span className="sr-only">Importar </span>
+                            {eq.nombre}
                           </span>
-                        ))}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        }
+                        marcada={!descartadas.has(eq.ruta)}
+                        onCambio={() => alternar(eq.ruta)}
+                      />
+                    </CeldaTitulo>
+                    <Celda etiqueta="Qué es">
+                      {eq.clasificacion === 'HERRAMIENTA' ? (
+                        <Badge variant="info">Herramienta</Badge>
+                      ) : (
+                        <span className="text-muted-foreground">Equipo</span>
+                      )}
+                    </Celda>
+                    <Celda etiqueta="Sector">{eq.ubicacion}</Celda>
+                    <Celda etiqueta="Advertencias">
+                      {eq.advertencias.length === 0
+                        ? '—'
+                        : eq.advertencias.map((a) => (
+                            <Badge key={a} variant="alerta" title={EXPLICACION_ADVERTENCIA[a]}>
+                              {ETIQUETA_ADVERTENCIA[a]}
+                            </Badge>
+                          ))}
+                    </Celda>
+                  </Fila>
+                ))}
+              </TablaTarjetas>
             </div>
 
             {deteccion.descartados.length > 0 && (
-              <details>
-                <summary className="texto-suave texto-chico">
+              <Collapsible>
+                <CollapsibleTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="-ml-2 h-auto min-h-8 text-left whitespace-normal text-muted-foreground max-sm:min-h-11"
+                    />
+                  }
+                >
+                  <ChevronRight
+                    className="transition-transform group-aria-expanded/button:rotate-90"
+                    aria-hidden
+                  />
                   Ver por qué se descartaron {deteccion.descartados.length} archivos
-                </summary>
-                <ul className="texto-suave texto-chico">
-                  {Object.entries(
-                    deteccion.descartados.reduce<Record<string, number>>((acc, d) => {
-                      acc[d.motivo] = (acc[d.motivo] ?? 0) + 1;
-                      return acc;
-                    }, {}),
-                  ).map(([motivo, cuantos]) => (
-                    <li key={motivo}>
-                      {ETIQUETA_DESCARTE[motivo] ?? motivo}: {cuantos}
-                    </li>
-                  ))}
-                </ul>
-              </details>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <ul
+                    data-slot="descartados"
+                    className="list-disc pt-1 pl-6 text-sm text-muted-foreground"
+                  >
+                    {Object.entries(
+                      deteccion.descartados.reduce<Record<string, number>>((acc, d) => {
+                        acc[d.motivo] = (acc[d.motivo] ?? 0) + 1;
+                        return acc;
+                      }, {}),
+                    ).map(([motivo, cuantos]) => (
+                      <li key={motivo}>
+                        {ETIQUETA_DESCARTE[motivo] ?? motivo}: {cuantos}
+                      </li>
+                    ))}
+                  </ul>
+                </CollapsibleContent>
+              </Collapsible>
             )}
+
+            <Nota>
+              Se puede correr de nuevo sin problema: un equipo que ya existe con el mismo nombre
+              en el mismo sector no se duplica.
+            </Nota>
 
             {importar.error && <MensajeError error={importar.error} />}
 
-            <div className="acciones">
-              <button className="btn" onClick={onCerrar}>
+            <AccionesVentana>
+              <Button variant="outline" onClick={onCerrar}>
                 Cancelar
-              </button>
-              <button
-                className="btn btn-primario"
+              </Button>
+              <Button
                 onClick={confirmar}
                 disabled={seleccionados.length === 0 || importar.isPending}
               >
                 {importar.isPending ? 'Importando…' : `Importar ${seleccionados.length} equipos`}
-              </button>
-            </div>
-
-            <p className="texto-suave texto-chico">
-              Se puede correr de nuevo sin problema: un equipo que ya existe con el mismo nombre
-              en el mismo sector no se duplica.
-            </p>
+              </Button>
+            </AccionesVentana>
           </>
         )}
-      </div>
+      </CuerpoVentana>
     </Modal>
   );
 }

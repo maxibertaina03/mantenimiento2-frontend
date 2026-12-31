@@ -1,5 +1,5 @@
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, Plus } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import {
   useComponentes,
   useDesmontarEquipo,
@@ -9,9 +9,17 @@ import {
 } from '@/api/equipos';
 import { formatearFechaSola } from '@/lib/formato';
 import { P, usePuede } from '@/lib/permisos';
-import { ETIQUETA_ESTADO_EQUIPO, type Equipo } from '@/tipos/equipo';
+import type { Equipo } from '@/tipos/equipo';
+import { Acciones, Campo, CampoCompuesto, Nota, Recuadro } from './Campos';
 import { ComboEquipo } from './ComboEquipo';
+import { Lista, Renglon } from './Datos';
+import { EstadoDelEquipo } from './equipos/Insignias';
 import { Cargando, MensajeError } from './Estados';
+import { TituloSeccion } from './Pagina';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
+import { Input } from './ui/input';
 
 type Elegido = { id: string; nombre: string } | null;
 
@@ -91,205 +99,253 @@ export function ComponentesEquipo({
   return (
     <>
       {/* ── Dónde está montado ── */}
-      <div className="cabecera-historial">
-        <h3 className="subtitulo-form">Dónde está montado</h3>
-      </div>
+      <TituloSeccion>Dónde está montado</TituloSeccion>
 
       {equipo.equipoPadreId ? (
-        <p>
+        <p data-slot="montado-en" className="text-sm">
           Montado en{' '}
-          <button
-            type="button"
-            className="btn-enlace"
-            onClick={() => onAbrir(equipo.equipoPadreId as string)}
-          >
+          <EnlaceEquipo onClick={() => onAbrir(equipo.equipoPadreId as string)}>
             {equipo.equipoPadreNombre}
-          </button>
+          </EnlaceEquipo>
         </p>
       ) : (
-        <p className="texto-suave texto-chico">
-          Va suelto: no está montado dentro de ninguna máquina.
-        </p>
+        <Nota>Va suelto: no está montado dentro de ninguna máquina.</Nota>
       )}
 
       {puedeEditar && !dadoDeBaja && abierto === null && (
-        <div className="fila-acciones">
-          <button type="button" className="btn btn-chico" onClick={() => setAbierto('montar')}>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            className="bg-card max-sm:h-11"
+            onClick={() => setAbierto('montar')}
+          >
             {equipo.equipoPadreId ? 'Trasladar a otra máquina' : 'Montar en una máquina'}
-          </button>
+          </Button>
           {equipo.equipoPadreId && (
-            <button type="button" className="btn btn-chico" onClick={() => setAbierto('desmontar')}>
+            <Button
+              variant="outline"
+              className="bg-card max-sm:h-11"
+              onClick={() => setAbierto('desmontar')}
+            >
               Desmontar
-            </button>
+            </Button>
           )}
         </div>
       )}
 
       {abierto === 'montar' && (
-        <div className="panel formulario-modal">
-          <label className="campo">
-            {equipo.equipoPadreId ? '¿A qué máquina lo pasás?' : '¿En qué máquina va montado?'}
-            <ComboEquipo onCambio={setElegido} />
-          </label>
-          <label className="campo">
-            Motivo (opcional)
-            <input
-              type="text"
-              maxLength={300}
-              value={motivo}
-              placeholder="Se cambió por la de repuesto"
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </label>
-          <div className="acciones">
-            <button type="button" className="btn" onClick={cerrar}>
+        <Recuadro>
+          <CampoEquipo
+            etiqueta={
+              equipo.equipoPadreId ? '¿A qué máquina lo pasás?' : '¿En qué máquina va montado?'
+            }
+            onCambio={setElegido}
+          />
+          <CampoMotivo
+            etiqueta="Motivo (opcional)"
+            ejemplo="Se cambió por la de repuesto"
+            valor={motivo}
+            onCambio={setMotivo}
+          />
+          <Acciones>
+            <Button variant="outline" className="bg-card" onClick={cerrar}>
               Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn btn-primario"
+            </Button>
+            <Button
+              className={CON_NOMBRE}
               disabled={!elegido || ocupado}
               onClick={confirmarMontaje}
             >
               {ocupado ? 'Guardando…' : elegido ? `Montar en «${elegido.nombre}»` : 'Elegí la máquina'}
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Acciones>
+        </Recuadro>
       )}
 
       {abierto === 'desmontar' && (
-        <div className="panel formulario-modal">
-          <label className="campo">
-            ¿Por qué se desmonta? (opcional)
-            <input
-              type="text"
-              maxLength={300}
-              value={motivo}
-              placeholder="Se mandó a rebobinar"
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </label>
-          <div className="acciones">
-            <button type="button" className="btn" onClick={cerrar}>
+        <Recuadro>
+          <CampoMotivo
+            etiqueta="¿Por qué se desmonta? (opcional)"
+            ejemplo="Se mandó a rebobinar"
+            valor={motivo}
+            onCambio={setMotivo}
+          />
+          <Acciones>
+            <Button variant="outline" className="bg-card" onClick={cerrar}>
               Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn btn-peligro"
+            </Button>
+            <Button
+              variant="destructive"
+              className={CON_NOMBRE}
               disabled={ocupado}
               onClick={confirmarDesmontaje}
             >
               {ocupado ? 'Guardando…' : `Desmontar de «${equipo.equipoPadreNombre}»`}
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Acciones>
+        </Recuadro>
       )}
 
-      <details onToggle={(e) => setVerTramos((e.target as HTMLDetailsElement).open)}>
-        <summary className="texto-suave texto-chico">Por dónde pasó</summary>
-        {tramos.isLoading && <Cargando />}
-        {tramos.error && <MensajeError error={tramos.error} />}
-        {tramos.data && tramos.data.length === 0 && (
-          <p className="texto-suave texto-chico">Nunca estuvo montado en ninguna máquina.</p>
-        )}
-        {tramos.data && tramos.data.length > 0 && (
-          <ul className="lista-catalogo">
-            {tramos.data.map((t) => (
-              <li key={t.id}>
-                <span>
-                  <strong>{t.equipoPadreNombre}</strong>
-                  <div className="texto-suave texto-chico">
-                    {formatearFechaSola(t.desde)} → {t.hasta ? formatearFechaSola(t.hasta) : 'hoy'}
-                    {t.motivo ? ` · ${t.motivo}` : ''}
-                    {t.registradoPorNombre ? ` · ${t.registradoPorNombre}` : ''}
-                  </div>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </details>
+      <Collapsible open={verTramos} onOpenChange={setVerTramos}>
+        <CollapsibleTrigger
+          render={
+            <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground max-sm:h-11" />
+          }
+        >
+          <ChevronRight
+            className="transition-transform group-aria-expanded/button:rotate-90"
+            aria-hidden
+          />
+          Por dónde pasó
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pt-1">
+          {tramos.isLoading && <Cargando />}
+          {tramos.error && <MensajeError error={tramos.error} />}
+          {tramos.data && tramos.data.length === 0 && (
+            <Nota>Nunca estuvo montado en ninguna máquina.</Nota>
+          )}
+          {tramos.data && tramos.data.length > 0 && (
+            <Lista>
+              {tramos.data.map((t) => (
+                <Renglon key={t.id}>
+                  <span className="min-w-0 wrap-anywhere">
+                    <strong>{t.equipoPadreNombre}</strong>
+                    <span className="block text-xs text-muted-foreground">
+                      {formatearFechaSola(t.desde)} → {t.hasta ? formatearFechaSola(t.hasta) : 'hoy'}
+                      {t.motivo ? ` · ${t.motivo}` : ''}
+                      {t.registradoPorNombre ? ` · ${t.registradoPorNombre}` : ''}
+                    </span>
+                  </span>
+                </Renglon>
+              ))}
+            </Lista>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
 
       {/* ── Componentes ── */}
-      <div className="cabecera-historial">
-        <h3 className="subtitulo-form">
-          Componentes{lista.length > 0 ? ` (${lista.length})` : ''}
-        </h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TituloSeccion>Componentes{lista.length > 0 ? ` (${lista.length})` : ''}</TituloSeccion>
         {puedeEditar && !dadoDeBaja && abierto === null && (
-          <button
-            type="button"
-            className="btn btn-chico btn-primario"
-            onClick={() => setAbierto('agregar')}
-          >
-            <Plus className="icono" aria-hidden />
+          <Button className="max-sm:h-11" onClick={() => setAbierto('agregar')}>
+            <Plus aria-hidden />
             Agregar componente
-          </button>
+          </Button>
         )}
       </div>
 
       {abierto === 'agregar' && (
-        <div className="panel formulario-modal">
-          <label className="campo">
-            ¿Qué equipo va montado en «{equipo.nombre}»?
-            <ComboEquipo onCambio={setElegido} />
-          </label>
-          <p className="texto-suave texto-chico">
-            Si ese equipo ya estaba montado en otra máquina, se traslada acá y queda registrado.
-          </p>
-          <label className="campo">
-            Motivo (opcional)
-            <input
-              type="text"
-              maxLength={300}
-              value={motivo}
-              placeholder="Instalación"
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </label>
-          <div className="acciones">
-            <button type="button" className="btn" onClick={cerrar}>
+        <Recuadro>
+          <CampoEquipo
+            etiqueta={`¿Qué equipo va montado en «${equipo.nombre}»?`}
+            ayuda="Si ese equipo ya estaba montado en otra máquina, se traslada acá y queda registrado."
+            onCambio={setElegido}
+          />
+          <CampoMotivo
+            etiqueta="Motivo (opcional)"
+            ejemplo="Instalación"
+            valor={motivo}
+            onCambio={setMotivo}
+          />
+          <Acciones>
+            <Button variant="outline" className="bg-card" onClick={cerrar}>
               Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn btn-primario"
+            </Button>
+            <Button
+              className={CON_NOMBRE}
               disabled={!elegido || ocupado}
               onClick={confirmarComponente}
             >
               {ocupado ? 'Guardando…' : elegido ? `Montar «${elegido.nombre}» acá` : 'Elegí el equipo'}
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Acciones>
+        </Recuadro>
       )}
 
       {componentes.isLoading && <Cargando />}
       {componentes.error && <MensajeError error={componentes.error} />}
       {componentes.data && lista.length === 0 && abierto !== 'agregar' && (
-        <p className="texto-suave texto-chico">No tiene otros equipos montados.</p>
+        <Nota>No tiene otros equipos montados.</Nota>
       )}
       {lista.length > 0 && (
-        <ul className="lista-catalogo">
+        <Lista>
           {lista.map((c) => (
-            <li key={c.id}>
-              <span>
-                <button type="button" className="btn-enlace" onClick={() => onAbrir(c.id)}>
-                  {c.nombre}
-                </button>
-                <div className="texto-suave texto-chico">
+            <Renglon key={c.id}>
+              <span className="min-w-0">
+                <EnlaceEquipo onClick={() => onAbrir(c.id)}>{c.nombre}</EnlaceEquipo>
+                <span className="block text-xs text-muted-foreground">
                   {c.tipoNombre ?? 'Sin tipo'}
                   {c.montadoDesde ? ` · desde ${formatearFechaSola(c.montadoDesde)}` : ''}
                   {c.cantidadComponentes > 0 ? ` · tiene ${c.cantidadComponentes} adentro` : ''}
-                </div>
+                </span>
               </span>
-              <span className={`etiqueta estado-${c.estado.toLowerCase()}`}>
-                {ETIQUETA_ESTADO_EQUIPO[c.estado]}
-              </span>
-            </li>
+              <EstadoDelEquipo estado={c.estado} />
+            </Renglon>
           ))}
-        </ul>
+        </Lista>
       )}
 
-      {aviso && <p className="aviso-escaneo es-error">{aviso}</p>}
+      {aviso && (
+        <Alert variant="error">
+          <AlertDescription>{aviso}</AlertDescription>
+        </Alert>
+      )}
     </>
+  );
+}
+
+/** El botón que lleva el nombre de la máquina: si es largo, pasa de renglón. */
+const CON_NOMBRE = 'h-auto min-h-9 py-1.5 whitespace-normal max-sm:h-auto! max-sm:min-h-11';
+
+/** El nombre de otra máquina, que lleva a su ficha. */
+function EnlaceEquipo(props: { onClick: () => void; children: ReactNode }) {
+  return (
+    <Button
+      variant="link"
+      className="h-auto p-0 text-left text-sm font-semibold wrap-anywhere whitespace-normal max-sm:min-h-11"
+      {...props}
+    />
+  );
+}
+
+function CampoEquipo({
+  etiqueta,
+  ayuda,
+  onCambio,
+}: {
+  etiqueta: string;
+  ayuda?: string;
+  onCambio: (equipo: Elegido) => void;
+}) {
+  return (
+    <CampoCompuesto etiqueta={etiqueta} ayuda={ayuda}>
+      <ComboEquipo etiqueta={etiqueta} onCambio={onCambio} />
+    </CampoCompuesto>
+  );
+}
+
+function CampoMotivo({
+  etiqueta,
+  ejemplo,
+  valor,
+  onCambio,
+}: {
+  etiqueta: string;
+  ejemplo: string;
+  valor: string;
+  onCambio: (motivo: string) => void;
+}) {
+  return (
+    <Campo etiqueta={etiqueta}>
+      {(p) => (
+        <Input
+          {...p}
+          maxLength={300}
+          value={valor}
+          placeholder={ejemplo}
+          onChange={(e) => onCambio(e.target.value)}
+        />
+      )}
+    </Campo>
   );
 }

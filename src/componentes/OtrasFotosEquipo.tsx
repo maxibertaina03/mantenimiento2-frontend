@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { Camera, Pencil, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -14,6 +15,9 @@ import { P, usePuede } from '@/lib/permisos';
 import { confirmar } from '@/lib/confirmar';
 import { MensajeError } from './Estados';
 import { SelectorArchivo } from './SelectorArchivo';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 import { VisorFoto } from './VisorFoto';
 
 /**
@@ -110,35 +114,44 @@ export function OtrasFotosEquipo({
   const error = subir.error ?? describir.error ?? principal.error ?? borrar.error;
 
   return (
-    <div className="campo otras-fotos">
-      <span className="otras-fotos-titulo">
+    <div data-slot="otras-fotos" className="grid gap-3">
+      <span className="text-sm font-medium">
         Más fotos
-        <span className="texto-suave texto-chico"> · la chapa con los datos, el tablero…</span>
+        <span className="font-normal text-muted-foreground"> · la chapa con los datos, el tablero…</span>
       </span>
 
       {lista.length > 0 && (
-        <ul className="galeria-fotos">
+        <ul
+          data-slot="galeria"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-3 max-sm:grid-cols-1"
+        >
           {lista.map((f) => (
-            <li key={f.id} className="galeria-foto">
+            <li key={f.id} className="flex min-w-0 flex-col gap-1.5">
               <button
                 type="button"
-                className="galeria-foto-ver"
+                data-slot="foto"
+                className="block cursor-zoom-in overflow-hidden rounded-lg border bg-background outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
                 onClick={() => setViendo(f)}
                 aria-label={`Ver grande: ${titulo(f)}`}
               >
-                <img src={f.url} alt={titulo(f)} loading="lazy" />
+                <img
+                  src={f.url}
+                  alt={titulo(f)}
+                  className="block aspect-4/3 w-full object-cover"
+                  loading="lazy"
+                />
               </button>
 
               {editando?.id === f.id ? (
                 <form
-                  className="galeria-foto-editar"
+                  data-slot="editar-foto"
+                  className="flex flex-wrap gap-1.5"
                   onSubmit={(e) => {
                     e.preventDefault();
                     void guardarDescripcion();
                   }}
                 >
-                  <input
-                    className="input"
+                  <Input
                     aria-label="Qué se ve en la foto"
                     list="sugerencias-foto"
                     maxLength={100}
@@ -147,55 +160,52 @@ export function OtrasFotosEquipo({
                     onChange={(e) => setEditando({ id: f.id, texto: e.target.value })}
                     onKeyDown={(e) => e.key === 'Escape' && setEditando(null)}
                   />
-                  <button
-                    type="submit"
-                    className="btn btn-chico btn-primario"
-                    disabled={describir.isPending}
-                  >
+                  <Button type="submit" size="sm" className="max-sm:h-11" disabled={describir.isPending}>
                     Guardar
-                  </button>
+                  </Button>
                 </form>
               ) : (
                 <span
-                  className={
-                    f.descripcion ? 'galeria-foto-nombre' : 'galeria-foto-nombre texto-suave'
-                  }
+                  className={cn('text-sm wrap-anywhere', !f.descripcion && 'text-muted-foreground')}
                 >
                   {f.descripcion ?? 'Sin descripción'}
                 </span>
               )}
 
               {puedeEditar && editando?.id !== f.id && (
-                <div className="galeria-foto-acciones">
-                  <button
-                    type="button"
-                    className="btn btn-chico"
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted-foreground max-sm:size-11"
                     title="Escribir qué se ve"
                     aria-label={`Escribir qué se ve en ${titulo(f)}`}
                     onClick={() => setEditando({ id: f.id, texto: f.descripcion ?? '' })}
                   >
-                    <Pencil className="icono" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-chico"
+                    <Pencil aria-hidden />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground max-sm:h-11"
                     title="Que sea la foto de la lista. La que está ahora queda acá."
                     disabled={principal.isPending}
                     onClick={() => principal.mutate(f.id)}
                   >
-                    <Star className="icono" aria-hidden />
+                    <Star aria-hidden />
                     Principal
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-chico btn-peligro"
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="icon-sm"
+                    className="ml-auto bg-transparent text-muted-foreground hover:text-destructive max-sm:size-11"
                     aria-label={`Borrar ${titulo(f)}`}
                     title="Borrar"
                     disabled={borrar.isPending}
                     onClick={() => quitar(f)}
                   >
-                    <Trash2 className="icono" aria-hidden />
-                  </button>
+                    <Trash2 aria-hidden />
+                  </Button>
                 </div>
               )}
             </li>
@@ -204,9 +214,9 @@ export function OtrasFotosEquipo({
       )}
 
       {puedeEditar && almacenDisponible && lugar > 0 && (
-        <div className="otras-fotos-alta">
-          <input
-            className="input"
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            className="w-auto min-w-0 flex-[1_1_13.75rem]"
             aria-label="Qué se ve en la foto nueva"
             placeholder="¿Qué se ve? Ej: Chapa característica"
             list="sugerencias-foto"
@@ -233,7 +243,11 @@ export function OtrasFotosEquipo({
         ))}
       </datalist>
 
-      {errorLocal && <div className="alerta alerta-error">{errorLocal}</div>}
+      {errorLocal && (
+        <Alert variant="error">
+          <AlertDescription>{errorLocal}</AlertDescription>
+        </Alert>
+      )}
       {error && <MensajeError error={error} />}
       {viendo && (
         <VisorFoto url={viendo.url} titulo={titulo(viendo)} alCerrar={() => setViendo(null)} />

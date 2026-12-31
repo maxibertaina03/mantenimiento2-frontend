@@ -262,4 +262,13 @@ describe('EquiposPage — los filtros viven en la dirección', () => {
       ),
     );
   });
+
+  it('a un equipo se entra también con el teclado: el nombre es un enlace', async () => {
+    servidor();
+    mostrar('/equipos');
+    expect(await screen.findByRole('link', { name: compresor.nombre })).toHaveAttribute(
+      'href',
+      `/equipos/${compresor.id}`,
+    );
+  });
 });
