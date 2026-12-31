@@ -7,8 +7,13 @@ import {
   useTiposEquipo,
 } from '@/api/equiposIt';
 import { AccionesFila } from './AccionesFila';
+import { AccionesVentana, Campo, Casilla, CuerpoVentana, Nota } from './Campos';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { Celda, CeldaAcciones, CeldaTitulo, Fila, TablaTarjetas } from './TablaTarjetas';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 import type { CrearTipoEquipoInput, TipoEquipo } from '@/tipos/equipoIt';
 import { confirmar } from '@/lib/confirmar';
 
@@ -43,11 +48,11 @@ export function TiposEquipo({ abierto, onCerrar }: { abierto: boolean; onCerrar:
 
   return (
     <Modal titulo="Tipos de equipo" abierto={abierto} tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <p className="texto-suave">
+      <CuerpoVentana>
+        <Nota>
           Los tipos que se usan al cargar un equipo. Los <strong>alias</strong> son los términos
           que reconoce la importación de planillas.
-        </p>
+        </Nota>
 
         {isLoading && <Cargando />}
         {error && <MensajeError error={error} />}
@@ -56,68 +61,54 @@ export function TiposEquipo({ abierto, onCerrar }: { abierto: boolean; onCerrar:
         {tipos && tipos.length === 0 && <EstadoVacio>No hay tipos cargados.</EstadoVacio>}
 
         {tipos && tipos.length > 0 && (
-          <div className="tabla-scroll tabla-cards-contenedor">
-            <table className="tabla tabla-cards">
-              <thead>
-                <tr>
-                  <th>Tipo</th>
-                  <th>Alias</th>
-                  <th>Especificaciones</th>
-                  <th>Equipos</th>
-                  <th>Estado</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {tipos.map((t) => (
-                  <tr key={t.id}>
-                    <td data-etiqueta="Tipo">
-                      <strong>{t.nombre}</strong>
-                    </td>
-                    <td data-etiqueta="Alias" className="texto-suave">
-                      {t.alias || '—'}
-                    </td>
-                    <td data-etiqueta="Especificaciones">
-                      {t.llevaEspecificaciones ? 'Pide RAM y disco' : 'No'}
-                    </td>
-                    <td data-etiqueta="Equipos">{t.equipos}</td>
-                    <td data-etiqueta="Estado">
-                      {t.activo ? (
-                        <span className="badge badge-ok">Activo</span>
-                      ) : (
-                        <span className="badge">Inactivo</span>
-                      )}
-                    </td>
-                    <td className="celda-acciones">
-                      <AccionesFila
-                        descripcion={`el tipo ${t.nombre}`}
-                        onEditar={() => setEditando(t)}
-                        // Un tipo en uso no se borra: se desactiva.
-                        onEliminar={t.equipos === 0 ? () => borrar(t) : undefined}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TablaTarjetas
+            angosta
+            columnas={['Tipo', 'Alias', 'Especificaciones', 'Equipos', 'Estado', '']}
+          >
+            {tipos.map((t) => (
+              <Fila key={t.id}>
+                <CeldaTitulo>{t.nombre}</CeldaTitulo>
+                <Celda etiqueta="Alias" className="min-w-32 whitespace-normal wrap-anywhere text-muted-foreground">
+                  {t.alias ? t.alias.split(',').join(', ') : '—'}
+                </Celda>
+                <Celda etiqueta="Especificaciones">
+                  {t.llevaEspecificaciones ? 'Pide RAM y disco' : 'No'}
+                </Celda>
+                <Celda etiqueta="Equipos">{t.equipos}</Celda>
+                <Celda etiqueta="Estado">
+                  <Badge variant={t.activo ? 'exito' : 'outline'}>
+                    {t.activo ? 'Activo' : 'Inactivo'}
+                  </Badge>
+                </Celda>
+                <CeldaAcciones menu>
+                  <AccionesFila
+                    menuEnTarjeta
+                    descripcion={`el tipo ${t.nombre}`}
+                    onEditar={() => setEditando(t)}
+                    // Un tipo en uso no se borra: se desactiva.
+                    onEliminar={t.equipos === 0 ? () => borrar(t) : undefined}
+                  />
+                </CeldaAcciones>
+              </Fila>
+            ))}
+          </TablaTarjetas>
         )}
 
-        <p className="texto-suave texto-chico">
+        <Nota>
           Un tipo que ya usan equipos no se puede eliminar: desactivalo y deja de ofrecerse al
           cargar, sin perder la clasificación de los que ya lo tienen.
-        </p>
+        </Nota>
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cerrar
-          </button>
-          <button className="btn btn-primario" onClick={() => setCreando(true)}>
-            <Plus className="icono" aria-hidden />
+          </Button>
+          <Button onClick={() => setCreando(true)}>
+            <Plus aria-hidden />
             Nuevo tipo
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
 
       {(creando || editando) && (
         <FormularioTipo
@@ -164,60 +155,58 @@ function FormularioTipo({ tipo, alCerrar }: { tipo?: TipoEquipo; alCerrar: () =>
       abierto
       onCerrar={alCerrar}
     >
-      <form onSubmit={enviar} className="formulario-modal">
-        <label>
-          Nombre *
-          <input
-            value={form.nombre}
-            onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-            required
-            minLength={2}
-            placeholder="Proyector"
-          />
-        </label>
+      <CuerpoVentana onEnviar={enviar}>
+        <Campo etiqueta="Nombre *">
+          {(p) => (
+            <Input
+              {...p}
+              value={form.nombre}
+              onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+              required
+              minLength={2}
+              placeholder="Proyector"
+            />
+          )}
+        </Campo>
 
-        <label>
-          Alias
-          <input
-            value={form.alias ?? ''}
-            onChange={(e) => setForm({ ...form, alias: e.target.value })}
-            placeholder="proyector,cañon"
-          />
-          <span className="texto-suave texto-chico">
-            Separados por coma. Sirven para que la importación de planillas reconozca este tipo
-            aunque esté escrito distinto.
-          </span>
-        </label>
+        <Campo
+          etiqueta="Alias"
+          ayuda="Separados por coma. Sirven para que la importación de planillas reconozca este tipo aunque esté escrito distinto."
+        >
+          {(p) => (
+            <Input
+              {...p}
+              value={form.alias ?? ''}
+              onChange={(e) => setForm({ ...form, alias: e.target.value })}
+              placeholder="proyector,cañon"
+            />
+          )}
+        </Campo>
 
-        <label className="campo-check">
-          <input
-            type="checkbox"
-            checked={form.llevaEspecificaciones ?? true}
-            onChange={(e) => setForm({ ...form, llevaEspecificaciones: e.target.checked })}
+        <div className="grid">
+          <Casilla
+            etiqueta="Pedir procesador, RAM y disco al cargar un equipo de este tipo"
+            marcada={form.llevaEspecificaciones ?? true}
+            onCambio={(llevaEspecificaciones) => setForm({ ...form, llevaEspecificaciones })}
           />
-          Pedir procesador, RAM y disco al cargar un equipo de este tipo
-        </label>
-
-        <label className="campo-check">
-          <input
-            type="checkbox"
-            checked={form.activo ?? true}
-            onChange={(e) => setForm({ ...form, activo: e.target.checked })}
+          <Casilla
+            etiqueta="Activo (se ofrece al cargar equipos)"
+            marcada={form.activo ?? true}
+            onCambio={(activo) => setForm({ ...form, activo })}
           />
-          Activo (se ofrece al cargar equipos)
-        </label>
+        </div>
 
         {error && <MensajeError error={error} />}
 
-        <div className="acciones">
-          <button type="button" className="btn" onClick={alCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={alCerrar}>
             Cancelar
-          </button>
-          <button type="submit" className="btn btn-primario" disabled={guardando}>
+          </Button>
+          <Button type="submit" disabled={guardando}>
             {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear tipo'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }

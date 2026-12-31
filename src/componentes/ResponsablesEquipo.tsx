@@ -9,8 +9,14 @@ import {
   type Responsable,
 } from '@/api/responsables';
 import { confirmar } from '@/lib/confirmar';
+import { AccionesVentana, Campo, CuerpoVentana, Nota } from './Campos';
+import { Lista } from './Datos';
 import { Cargando, EstadoVacio, MensajeError } from './Estados';
 import { Modal } from './Modal';
+import { RenglonCatalogo } from './RenglonCatalogo';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 /** La clave con la que se comparan dos nombres: sin acentos ni mayúsculas. */
 function clave(nombre: string): string {
@@ -102,47 +108,47 @@ export function ResponsablesEquipo({ onCerrar }: { onCerrar: () => void }) {
 
   return (
     <Modal titulo="Responsables de equipos" abierto tamano="ancho" onCerrar={onCerrar}>
-      <div className="formulario-modal">
-        <p className="texto-suave texto-chico">
+      <CuerpoVentana>
+        <Nota>
           Quién tiene cada equipo de informática. <strong>No son usuarios del sistema</strong>: no
           tienen clave ni entran a ningún lado. Puede ser una persona, o un sector entero.
-        </p>
+        </Nota>
 
-        <div className="fila-campos">
-          <div className="campo">
-            <label htmlFor="resp-nombre">Nombre</label>
-            <input
-              id="resp-nombre"
-              value={nombre}
-              placeholder="Julieta Redolfi, Operarios de expedición…"
-              onChange={(e) => setNombre(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  void agregar();
-                }
-              }}
-            />
-          </div>
-          <div className="campo">
-            <label htmlFor="resp-sector">Sector (opcional)</label>
-            <input
-              id="resp-sector"
-              value={sector}
-              placeholder="Administración"
-              onChange={(e) => setSector(e.target.value)}
-            />
-          </div>
-          <div className="campo" style={{ justifyContent: 'flex-end' }}>
-            <button
-              className="btn btn-primario"
-              onClick={agregar}
-              disabled={!nombre.trim() || crear.isPending}
-            >
-              <Plus className="icono" aria-hidden />
-              {crear.isPending ? 'Agregando…' : 'Agregar'}
-            </button>
-          </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <Campo etiqueta="Nombre" className="w-auto min-w-0 flex-[1_1_14rem]">
+            {(p) => (
+              <Input
+                {...p}
+                value={nombre}
+                placeholder="Julieta Redolfi, Operarios de expedición…"
+                onChange={(e) => setNombre(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void agregar();
+                  }
+                }}
+              />
+            )}
+          </Campo>
+          <Campo etiqueta="Sector (opcional)" className="w-auto min-w-0 flex-[1_1_11rem]">
+            {(p) => (
+              <Input
+                {...p}
+                value={sector}
+                placeholder="Administración"
+                onChange={(e) => setSector(e.target.value)}
+              />
+            )}
+          </Campo>
+          <Button
+            className="max-sm:h-11 max-sm:w-full"
+            onClick={agregar}
+            disabled={!nombre.trim() || crear.isPending}
+          >
+            <Plus aria-hidden />
+            {crear.isPending ? 'Agregando…' : 'Agregar'}
+          </Button>
         </div>
 
         {crear.error && <MensajeError error={crear.error} />}
@@ -150,30 +156,37 @@ export function ResponsablesEquipo({ onCerrar }: { onCerrar: () => void }) {
         {unificar.error && <MensajeError error={unificar.error} />}
 
         {sospechosos.length > 0 && (
-          <div className="alerta alerta-aviso">
-            <strong>Puede que alguno esté cargado dos veces.</strong> La importación original tomó
-            los nombres como venían en la planilla. Revisá estos casos: si son la misma persona,
-            juntalos; si no, dejalos como están.
-            <ul className="lista-catalogo" style={{ marginTop: '0.6rem' }}>
-              {sospechosos.map(([largo, corto]) => (
-                <li key={`${largo.id}-${corto.id}`}>
-                  <span>
-                    <strong>{corto.nombre}</strong> ({corto.equipos} equipo(s)) y{' '}
-                    <strong>{largo.nombre}</strong> ({largo.equipos} equipo(s))
-                  </span>
-                  <span className="acciones-catalogo">
-                    <button
-                      className="btn btn-sm"
+          <Alert variant="aviso" role="note">
+            <AlertDescription className="grid gap-3">
+              <span>
+                <strong>Puede que alguno esté cargado dos veces.</strong> La importación original
+                tomó los nombres como venían en la planilla. Revisá estos casos: si son la misma
+                persona, juntalos; si no, dejalos como están.
+              </span>
+              <ul data-slot="repetidos" className="grid gap-2 text-foreground">
+                {sospechosos.map(([largo, corto]) => (
+                  <li
+                    key={`${largo.id}-${corto.id}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2"
+                  >
+                    <span>
+                      <strong>{corto.nombre}</strong> ({corto.equipos} equipo(s)) y{' '}
+                      <strong>{largo.nombre}</strong> ({largo.equipos} equipo(s))
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-auto min-h-8 py-1.5 whitespace-normal max-sm:min-h-11 max-sm:w-full"
                       disabled={unificar.isPending}
                       onClick={() => juntar(largo, corto)}
                     >
                       Son la misma: dejar «{largo.nombre}»
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
         )}
 
         {isLoading && <Cargando />}
@@ -184,44 +197,34 @@ export function ResponsablesEquipo({ onCerrar }: { onCerrar: () => void }) {
         )}
 
         {responsables.length > 0 && (
-          <ul className="lista-catalogo">
+          <Lista>
             {responsables.map((r) => (
-              <li key={r.id} className={r.activo ? undefined : 'inactivo'}>
-                <span>
-                  {r.nombre}
-                  {r.sector && <span className="texto-suave texto-chico"> · {r.sector}</span>}
-                  {!r.activo && <span className="texto-suave texto-chico"> · desactivado</span>}
-                </span>
-                <span className="acciones-catalogo">
-                  <span className="texto-suave texto-chico">
-                    {r.equipos === 0 ? 'sin equipos' : `${r.equipos} equipo(s)`}
-                  </span>
-                  <button
-                    className="btn btn-sm"
-                    onClick={() => actualizar.mutate({ id: r.id, activo: !r.activo })}
-                  >
-                    {r.activo ? 'Desactivar' : 'Activar'}
-                  </button>
-                  {/* Solo se borra al que nunca tuvo nada. Si figura en el
-                      historial, borrarlo dejaría tramos sin decir quién tenía
-                      el equipo; lo correcto es desactivarlo. */}
-                  {r.equipos === 0 && r.asignaciones === 0 && (
-                    <button className="btn btn-sm" onClick={() => borrar(r)}>
-                      Eliminar
-                    </button>
-                  )}
-                </span>
-              </li>
+              // Solo se borra al que nunca tuvo nada. Si figura en el historial,
+              // borrarlo dejaría tramos sin decir quién tenía el equipo; lo
+              // correcto es desactivarlo.
+              <RenglonCatalogo
+                key={r.id}
+                nombre={r.nombre}
+                uso={r.equipos === 0 ? 'sin equipos' : `${r.equipos} equipo(s)`}
+                activo={r.activo}
+                onAlternar={() => actualizar.mutate({ id: r.id, activo: !r.activo })}
+                onEliminar={
+                  r.equipos === 0 && r.asignaciones === 0 ? () => borrar(r) : undefined
+                }
+              >
+                {r.nombre}
+                {r.sector && <span className="text-xs text-muted-foreground"> · {r.sector}</span>}
+              </RenglonCatalogo>
             ))}
-          </ul>
+          </Lista>
         )}
 
-        <div className="acciones">
-          <button className="btn" onClick={onCerrar}>
+        <AccionesVentana>
+          <Button variant="outline" onClick={onCerrar}>
             Cerrar
-          </button>
-        </div>
-      </div>
+          </Button>
+        </AccionesVentana>
+      </CuerpoVentana>
     </Modal>
   );
 }
