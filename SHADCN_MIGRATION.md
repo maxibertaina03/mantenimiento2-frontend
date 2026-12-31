@@ -202,7 +202,7 @@ Las fases 6 a 10 arman sus pantallas con estas piezas, de `src/componentes`. Se 
 
 | Parte | Pieza | Archivo |
 |---|---|---|
-| Título, aclaración y botones | `CabeceraPagina`; el botón principal, al final. En una ficha, `volver` lleva al listado e `insignia` muestra el estado | `Pagina` |
+| Título, aclaración y botones | `CabeceraPagina`; el botón principal, al final. En una ficha, `volver` lleva al listado e `insignia` muestra el estado; `imagen`, la foto | `Pagina` |
 | Números de arriba | `Resumen` | `Pagina` |
 | Buscador y filtros | `BarraFiltros` con `CampoBuscar`; en el celular los filtros quedan detrás de un botón que dice cuántos hay puestos | `Pagina` |
 | Listado | `TablaTarjetas`, `Fila`, `CeldaTitulo`, `Celda` y `CeldaAcciones` | `TablaTarjetas` |
@@ -215,9 +215,11 @@ Las fases 6 a 10 arman sus pantallas con estas piezas, de `src/componentes`. Se 
 | Varios campos por fila | `GrillaCampos` | `Campos` |
 | Ficha | `Datos` y `Dato`; un dato vacío no se muestra | `Datos` |
 | Lista corta | `Lista` y `Renglon` | `Datos` |
+| Números en una línea | `Cifras` | `Datos` |
+| Ítem de una lista que se administra | `RenglonCatalogo`: desactivar y, si no se usa, eliminar | `RenglonCatalogo` |
 | Correo o dirección web | `Correo` y `TextoOEnlace` | `Datos` |
 | Filtros a un toque | `Atajos` | `Pagina` |
-| Pestañas | `Pestanas`; con una sola no aparecen | `Pestanas` |
+| Pestañas | `Pestanas`; con una sola no aparecen. `alerta` pone la cuenta en ámbar | `Pestanas` |
 | Un paso adentro de una ventana | `Recuadro` y, al final, `Acciones` | `Campos` |
 | Botón que pide un archivo | `BotonArchivo`; si es lo principal de la ventana, `SelectorArchivo` | `BotonArchivo` |
 | A quién se le mandó | `ListaEnvios` | `ListaEnvios` |
@@ -401,7 +403,7 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 | 5 | Terminada, sin publicar | — | Patrón aprobado (sección 5). Ver abajo |
 | 6 | Terminada, sin publicar | — | Antes de publicarla: probar la pistola QR en una orden nueva, con dos materiales seguidos. Ver abajo |
 | 7 | Terminada, sin publicar | — | Antes de publicarla: probar la pistola QR en una toma de inventario. Ver abajo |
-| 8 | Pendiente | — | |
+| 8 | Terminada, sin publicar | — | Antes de publicarla: escanear con un celular la etiqueta de una máquina y subirle una foto. Ver abajo |
 | 9 | Pendiente | — | |
 | 10 | Pendiente | — | |
 | 11 | Pendiente | — | |
@@ -514,3 +516,18 @@ El 29/12 una corrida completa dejó 6 archivos de tests sin ejecutar; repetida e
 
 1. Al corregir un movimiento, su fecha pierde los segundos. Si hubo otro en el mismo minuto, puede quedar antes que él y cambiar el stock recalculado.
 2. Al entrar a «Registrar movimiento» desde la ficha de un material no se ve el stock actual, ni el aviso de que la salida lo supera.
+
+### Fase 8, equipos y sectores (31/12/2026)
+
+- **Alcance:** Equipos y herramientas, su ficha y sus ventanas; sectores; y las listas de tipos y responsables de informática. Los permisos, los pedidos a la API y los datos que se envían son los mismos.
+- **Al escanear el QR:** se conserva el modo «al pie de la máquina», con sus botones grandes y «Ver ficha completa».
+- **Teclado:** el nombre de cada equipo ahora es un enlace; antes solo se entraba con el mouse.
+- **Ficha partida, sin cambiar su lógica:** el resumen, lo que hay que mirar y el modo rápido están en `componentes/equipos`.
+- **Circuito completo en la base local**, en la versión anterior y en la nueva: listas, alta, filtros, etiquetas, fotos y manuales (con el servidor simulado), repuestos, planes, componentes, trabajos, mandar a un taller y volver, sectores e importación de una carpeta. La versión nueva se recorrió entera en computadora y en celular. Lo que se envía es idéntico en todo lo que se pudo comparar; cada parte se comparó al menos en uno de los dos, porque el guion no pudo terminar en la versión anterior ni los repuestos, planes y manuales en la computadora, ni la importación en el celular.
+- **Tests:** 786 pasan, en 87 archivos (1 nuevo). TypeScript sin errores; ESLint con los mismos 8 avisos.
+- **Pantallas:** 59 comparaciones contra la fase 7. Cambian las de equipos y sectores; en Materiales, el borde de las fotos pasó de negro a gris, y en el celular los números de arriba van con letra más chica. La diferencia de Informes y Mis resultados es la animación del gráfico.
+- **Celular (360 px):** nada se sale de la pantalla y todo lo que se toca mide 44 px o más, salvo los siete días del plan, que siguen en 40 px para entrar en una línea.
+- **Bordes:** un `border` sin color ahora sale gris en toda la página, lleve o no `data-slot`.
+- **Peso del CSS:** 173,6 kB (28,3 kB comprimido); en la fase 7 eran 183,6 kB. Se quitaron unas 760 líneas viejas.
+
+**No se probó:** escanear una etiqueta con un celular real, ni sacar y subir una foto de verdad.
